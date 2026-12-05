@@ -31,6 +31,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
@@ -701,8 +702,8 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
 
    public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final Climate.Sampler sampler) {
       ChunkPos pos = this.getPos();
-      int quartMinX = Math.toIntExact(pos.getMinBlockX() >> 2);
-      int quartMinZ = Math.toIntExact(pos.getMinBlockZ() >> 2);
+      int quartMinX = Mth.saturateToInt(pos.getMinBlockX() >> 2);
+      int quartMinZ = Mth.saturateToInt(pos.getMinBlockZ() >> 2);
       LevelHeightAccessor heightAccessor = this.getHeightAccessorForGeneration();
 
       for (int sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {

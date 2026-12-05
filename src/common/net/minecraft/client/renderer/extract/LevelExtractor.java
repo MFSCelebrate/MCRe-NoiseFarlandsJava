@@ -463,12 +463,12 @@ public class LevelExtractor implements ResourceManagerReloadListener {
         // 🔧 256bit 坐标链：方块坐标用 long（int 版在宽坐标下会饱和成错误范围）
         final long blockX = pos.getXAsLong();
         final long blockZ = pos.getZAsLong();
-        final int minX = Math.toIntExact(SectionPos.blockToSectionCoord(blockX - 1L));
-        final int maxX = Math.toIntExact(SectionPos.blockToSectionCoord(blockX + 1L));
+        final int minX = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockX - 1L));
+        final int maxX = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockX + 1L));
         final int minY = SectionPos.blockToSectionCoord(pos.getY() - 1);
         final int maxY = SectionPos.blockToSectionCoord(pos.getY() + 1);
-        final int minZ = Math.toIntExact(SectionPos.blockToSectionCoord(blockZ - 1L));
-        final int maxZ = Math.toIntExact(SectionPos.blockToSectionCoord(blockZ + 1L));
+        final int minZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockZ - 1L));
+        final int maxZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockZ + 1L));
 
         for (int z = minZ; z <= maxZ; z++) {
             for (int x = minX; x <= maxX; x++) {

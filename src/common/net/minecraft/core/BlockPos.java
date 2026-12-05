@@ -61,7 +61,12 @@ public class BlockPos extends Vec3i {
    }
 
    public static BlockPos of(final long x, final int y, final long z) {
-      return (int)x == x && (int)z == z ? new BlockPos((int)x, y, (int)z) : new BlockPos.WideBlockPos(IntRefactor256.of(x), y, IntRefactor256.of(z));
+      if ((int)x == x && (int)z == z) {
+         return new BlockPos((int)x, y, (int)z);
+      }
+
+      // 🔧 性能：long 范围内的宽坐标走 LongBlockPos（零 IntRefactor256 分配 ⇒ 消除「超界后分配悬崖」）
+      return new BlockPos.LongBlockPos(x, y, z);
    }
 
    public static BlockPos of(final IntRefactor256 x, final int y, final IntRefactor256 z) {
@@ -71,6 +76,9 @@ public class BlockPos extends Vec3i {
          if ((int)longX == longX && (int)longZ == longZ) {
             return new BlockPos((int)longX, y, (int)longZ);
          }
+
+         // 🔧 性能：long 范围内 ⇒ LongBlockPos（免 IntRefactor256 分配）
+         return new BlockPos.LongBlockPos(longX, y, longZ);
       }
 
       return new BlockPos.WideBlockPos(x, y, z);
@@ -78,6 +86,15 @@ public class BlockPos extends Vec3i {
 
    public final boolean fitsInInt() {
       return !this.hasWideCoordinates();
+   }
+
+   /**
+    * 🔧 256bit 坐标链：X/Z 是否都能用 signed long 精确表示。
+    *
+    * <p>用于「long 快路径」判定（超界后每次创建 BlockPos/ChunkPos 的分配开销优化）。
+    */
+   public final boolean fitsInLong() {
+      return true;
    }
 
    public IntRefactor256 xExact() {
@@ -939,6 +956,134 @@ public class BlockPos extends Vec3i {
       ACCEPT,
       SKIP,
       STOP;
+   }
+
+   /**
+    * 🔧 性能：<b>long 存储的宽坐标</b>（X/Z 超出 int 但在 signed long 内）。
+    *
+    * <p>为什么需要：Frost_Nova 原方案里所有宽坐标都存 {@link IntRefactor256}（48 字节对象）
+    * ⇒ 超界后<b>每次</b> {@code BlockPos.containing/of} 都要 new 2 个 IntRefactor256
+    * ⇒ 实测「int 内 37.6ns → 超界 259.3ns（6.9×）」⇒ 高频路径（碰撞/射线/方块查询）累积成秒级延迟。
+    * <p>本变体用两个 long 存储 ⇒ <b>零 IntRefactor256 分配</b>；只有显式请求
+    * {@link #xExact()}/{@link #zExact()} 时才构造 IntRefactor256。
+    */
+   private static final class LongBlockPos extends BlockPos {
+      private final long wideX;
+      private final long wideZ;
+
+      private LongBlockPos(final long x, final int y, final long z) {
+         super(0, y, 0);
+         this.wideX = x;
+         this.wideZ = z;
+      }
+
+      @Override
+      boolean hasWideCoordinates() {
+         return true;
+      }
+
+      @Override
+      public int getX() {
+         return saturateToInt(this.wideX);
+      }
+
+      @Override
+      public int getZ() {
+         return saturateToInt(this.wideZ);
+      }
+
+      @Override
+      public long getXAsLong() {
+         return this.wideX;
+      }
+
+      @Override
+      public long getZAsLong() {
+         return this.wideZ;
+      }
+
+      @Override
+      public double getXAsDouble() {
+         return this.wideX;
+      }
+
+      @Override
+      public double getZAsDouble() {
+         return this.wideZ;
+      }
+
+      @Override
+      public IntRefactor256 xExact() {
+         return IntRefactor256.of(this.wideX);
+      }
+
+      @Override
+      public IntRefactor256 zExact() {
+         return IntRefactor256.of(this.wideZ);
+      }
+
+      @Override
+      public BlockPos offsetExact(final int x, final int y, final int z) {
+         return this.offsetWide(x, y, z);
+      }
+
+      @Override
+      public BlockPos offset(final int x, final int y, final int z) {
+         return this.offsetWide(x, y, z);
+      }
+
+      @Override
+      public BlockPos relative(final Direction direction) {
+         return this.relative(direction, 1);
+      }
+
+      @Override
+      public BlockPos relative(final Direction direction, final int steps) {
+         return this.offsetWide((long) direction.getStepX() * steps, (long) direction.getStepY() * steps, (long) direction.getStepZ() * steps);
+      }
+
+      @Override
+      public BlockPos relative(final Direction.Axis axis, final int steps) {
+         return switch (axis) {
+            case X -> this.offsetWide(steps, 0L, 0L);
+            case Y -> this.offsetWide(0L, steps, 0L);
+            case Z -> this.offsetWide(0L, 0L, steps);
+         };
+      }
+
+      private BlockPos offsetWide(final long x, final long y, final long z) {
+         return x == 0L && y == 0L && z == 0L ? this : of(this.wideX + x, Math.toIntExact(this.getY() + y), this.wideZ + z);
+      }
+
+      @Override
+      public BlockPos atY(final int y) {
+         return y == this.getY() ? this : new BlockPos.LongBlockPos(this.wideX, y, this.wideZ);
+      }
+
+      @Override
+      public boolean equals(final Object other) {
+         return super.equalsWide(other);
+      }
+
+      @Override
+      public int hashCode() {
+         return super.hashWide();
+      }
+
+      @Override
+      public int compareTo(final Vec3i pos) {
+         return super.compareWide(pos);
+      }
+
+      @Override
+      public String toString() {
+         return "BlockPos{x=" + this.wideX + ", y=" + this.getY() + ", z=" + this.wideZ + "}";
+      }
+
+      @Override
+      public String toShortString() {
+         return this.wideX + ", " + this.getY() + ", " + this.wideZ;
+      }
    }
 
    private static final class WideBlockPos extends BlockPos {

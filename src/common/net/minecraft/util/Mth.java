@@ -67,6 +67,23 @@ public class Mth {
         return (int)Math.floor(v);
     }
 
+    /**
+     * 🔧 256bit 坐标链：long → int <b>饱和</b>窄化（超 int 范围钳到边界，<b>不抛</b>）。
+     *
+     * <p>坐标收窄到 int 域时用饱和而非 {@link Math#toIntExact(long)}——后者会抛
+     * {@link ArithmeticException} 把整局游戏带走（例如 2^33 处的群系采样）。
+     * 需要精确坐标的路径请用 {@code getXAsLong()/xExact()}。
+     */
+    public static int saturateToInt(final long value) {
+        if (value > Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        } else if (value < Integer.MIN_VALUE) {
+            return Integer.MIN_VALUE;
+        } else {
+            return (int) value;
+        }
+    }
+
     public static long lfloor(final double v) {
         return (long)Math.floor(v);
     }

@@ -32,9 +32,10 @@ public class BiomeManager {
       long absX = pos.getXAsLong() - 2L;
       int absY = pos.getY() - 2;
       long absZ = pos.getZAsLong() - 2L;
-      int parentX = Math.toIntExact(absX >> 2);
+      // 🔧 256bit 坐标链：群系四分位坐标收窄用饱和（2^33 处 toIntExact 会抛 ⇒ 整局崩溃）
+      int parentX = Mth.saturateToInt(absX >> 2);
       int parentY = absY >> 2;
-      int parentZ = Math.toIntExact(absZ >> 2);
+      int parentZ = Mth.saturateToInt(absZ >> 2);
       double fractX = (absX & 3L) / 4.0;
       double fractY = (absY & 3) / 4.0;
       double fractZ = (absZ & 3L) / 4.0;
@@ -65,16 +66,16 @@ public class BiomeManager {
    }
 
    public Holder<Biome> getNoiseBiomeAtPosition(final double x, final double y, final double z) {
-      int quartX = Math.toIntExact(Mth.lfloor(x) >> 2);
+      int quartX = Mth.saturateToInt(Mth.lfloor(x) >> 2);
       int quartY = QuartPos.fromBlock(Mth.floor(y));
-      int quartZ = Math.toIntExact(Mth.lfloor(z) >> 2);
+      int quartZ = Mth.saturateToInt(Mth.lfloor(z) >> 2);
       return this.getNoiseBiomeAtQuart(quartX, quartY, quartZ);
    }
 
    public Holder<Biome> getNoiseBiomeAtPosition(final BlockPos blockPos) {
-      int quartX = Math.toIntExact(blockPos.getXAsLong() >> 2);
+      int quartX = Mth.saturateToInt(blockPos.getXAsLong() >> 2);
       int quartY = QuartPos.fromBlock(blockPos.getY());
-      int quartZ = Math.toIntExact(blockPos.getZAsLong() >> 2);
+      int quartZ = Mth.saturateToInt(blockPos.getZAsLong() >> 2);
       return this.getNoiseBiomeAtQuart(quartX, quartY, quartZ);
    }
 

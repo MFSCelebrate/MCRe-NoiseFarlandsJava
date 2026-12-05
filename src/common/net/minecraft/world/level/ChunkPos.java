@@ -103,9 +103,16 @@ public final class ChunkPos {
    }
 
    public static ChunkPos containing(final BlockPos pos) {
-      return pos.fitsInInt()
-         ? new ChunkPos(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))
-         : containing(pos.xExact(), pos.zExact());
+      if (pos.fitsInInt()) {
+         return new ChunkPos(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+      }
+
+      // 🔧 性能：long 范围内直接用 long 移位（免 IntRefactor256 分配 ⇒ 消除超界后的分配悬崖）
+      if (pos.fitsInLong()) {
+         return new ChunkPos(pos.getXAsLong() >> 4, pos.getZAsLong() >> 4);
+      }
+
+      return containing(pos.xExact(), pos.zExact());
    }
 
    public static ChunkPos containing(final IntRefactor256 blockX, final IntRefactor256 blockZ) {

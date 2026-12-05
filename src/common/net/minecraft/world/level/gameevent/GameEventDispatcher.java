@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.debug.DebugGameEventInfo;
 import net.minecraft.util.debug.DebugSubscriptions;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -22,12 +23,12 @@ public class GameEventDispatcher {
    public void post(final Holder<GameEvent> gameEvent, final Vec3 position, final GameEvent.Context context) {
       int radius = gameEvent.value().notificationRadius();
       BlockPos center = BlockPos.containing(position);
-      int sectionMinX = Math.toIntExact(SectionPos.blockToSectionCoord(center.getXAsLong() - radius));
+      int sectionMinX = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getXAsLong() - radius));
       int sectionMinY = SectionPos.blockToSectionCoord(center.getY() - radius);
-      int sectionMinZ = Math.toIntExact(SectionPos.blockToSectionCoord(center.getZAsLong() - radius));
-      int sectionMaxX = Math.toIntExact(SectionPos.blockToSectionCoord(center.getXAsLong() + radius));
+      int sectionMinZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getZAsLong() - radius));
+      int sectionMaxX = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getXAsLong() + radius));
       int sectionMaxY = SectionPos.blockToSectionCoord(center.getY() + radius);
-      int sectionMaxZ = Math.toIntExact(SectionPos.blockToSectionCoord(center.getZAsLong() + radius));
+      int sectionMaxZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getZAsLong() + radius));
       List<GameEvent.ListenerInfo> toHandleByDistance = new ArrayList<>();
       GameEventListenerRegistry.ListenerVisitor visitListeners = (listener, pos) -> {
          if (listener.getDeliveryMode() == GameEventListener.DeliveryMode.BY_DISTANCE) {

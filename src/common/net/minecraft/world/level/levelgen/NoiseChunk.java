@@ -240,17 +240,38 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    @Override
    public BigDecimal blockXExact() {
-      return this.exactSample(this.exactFirstCellBlockX, this.firstCellX, this.blockX());
+      // 🔧 性能：缓存上一次结果（同一采样点重复调用时零分配）
+      final int projected = this.blockX();
+      if (projected != this.lastExactX) {
+         this.lastExactX = projected;
+         this.lastExactXValue = this.exactSample(this.exactFirstCellBlockX, this.firstCellX, projected);
+      }
+
+      return this.lastExactXValue;
    }
 
    @Override
    public BigDecimal blockYExact() {
-      return BigDecimal.valueOf(this.blockY());
+      // 🔧 性能：缓存上一次结果（原先每次采样都 BigDecimal.valueOf ⇒ 一次分配）
+      final int projected = this.blockY();
+      if (projected != this.lastExactY) {
+         this.lastExactY = projected;
+         this.lastExactYValue = BigDecimal.valueOf(projected);
+      }
+
+      return this.lastExactYValue;
    }
 
    @Override
    public BigDecimal blockZExact() {
-      return this.exactSample(this.exactFirstCellBlockZ, this.firstCellZ, this.blockZ());
+      // 🔧 性能：缓存上一次结果
+      final int projected = this.blockZ();
+      if (projected != this.lastExactZ) {
+         this.lastExactZ = projected;
+         this.lastExactZValue = this.exactSample(this.exactFirstCellBlockZ, this.firstCellZ, projected);
+      }
+
+      return this.lastExactZValue;
    }
 
    private static @Nullable BigDecimal alignToCell(final @Nullable IntRefactor256 origin, final int cellWidth) {
@@ -276,13 +297,41 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       return remainder == 0 ? coordinate : coordinate.subtract(BigDecimal.valueOf(remainder));
    }
 
+   /**
+    * 🔧 性能：精确采样坐标的 <b>offset 预缓存</b>（cellWidth ≤ 16 ⇒ offset ∈ [0,15]）。
+    *
+    * <p>原先每次采样都要 {@code BigDecimal.valueOf(offset)} 分配一个临时对象 ⇒
+    * 每方块 3 轴各多一次分配 ⇒ 超界后噪声链整体变慢。
+    */
+   private static final BigDecimal[] OFFSET_BIG_DECIMALS = new BigDecimal[17];
+
+   static {
+      for (int k = 0; k < OFFSET_BIG_DECIMALS.length; k++) {
+         OFFSET_BIG_DECIMALS[k] = BigDecimal.valueOf(k);
+      }
+   }
+
+   /** 🔧 性能：精确 X 采样结果缓存（同一采样点复用 BigDecimal 实例）。 */
+   private int lastExactX = Integer.MIN_VALUE;
+   private @Nullable BigDecimal lastExactXValue;
+   /** 🔧 性能：精确 Z 采样结果缓存。 */
+   private int lastExactZ = Integer.MIN_VALUE;
+   private @Nullable BigDecimal lastExactZValue;
+   /** 🔧 性能：精确 Y 采样结果缓存。 */
+   private int lastExactY = Integer.MIN_VALUE;
+   private @Nullable BigDecimal lastExactYValue;
+
    private BigDecimal exactSample(final @Nullable BigDecimal firstCellBlock, final int firstCell, final int projectedSample) {
       if (firstCellBlock == null) {
          return BigDecimal.valueOf(projectedSample);
       }
 
       int offset = this.offsetFromFirstCell(firstCell, projectedSample);
-      return offset == 0 ? firstCellBlock : firstCellBlock.add(BigDecimal.valueOf(offset));
+      if (offset == 0) {
+         return firstCellBlock;
+      }
+
+      return firstCellBlock.add(offset >= 0 && offset < OFFSET_BIG_DECIMALS.length ? OFFSET_BIG_DECIMALS[offset] : BigDecimal.valueOf(offset));
    }
 
    private int offsetFromFirstCell(final int firstCell, final int projectedSample) {
