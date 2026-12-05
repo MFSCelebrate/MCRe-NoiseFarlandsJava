@@ -393,6 +393,30 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
         }
     }
 
+    /**
+     * 🔧 MCRe「256bit 坐标」——<b>局部</b>方块坐标 → <b>绝对</b>方块坐标（256 位）。
+     *
+     * <p>用法：feature / 实体逻辑拿到的是<b>局部</b>（窗口内）的 int 坐标 ⇒ 需要「世界原点类」判定时
+     * （例如末地祭坛、冰山、虚空起始平台是否在绝对原点）必须先换算成绝对坐标，否则 int 截断会误判。
+     *
+     * @param localBlockX 局部方块 X
+     * @return 绝对方块 X（256 位）
+     */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockX(final int localBlockX) {
+        final int localChunkX = localBlockX >> 4;
+        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkX =
+            this.coordinateWindowState.absoluteChunkX(localChunkX);
+        return absoluteChunkX.shiftLeft(4).add(net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long)(localBlockX & 15)));
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——局部方块 Z → 绝对方块 Z（256 位）。 */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockZ(final int localBlockZ) {
+        final int localChunkZ = localBlockZ >> 4;
+        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkZ =
+            this.coordinateWindowState.absoluteChunkZ(localChunkZ);
+        return absoluteChunkZ.shiftLeft(4).add(net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long)(localBlockZ & 15)));
+    }
+
     @Override
     public int getNextEntityId() {
         int id = 0;

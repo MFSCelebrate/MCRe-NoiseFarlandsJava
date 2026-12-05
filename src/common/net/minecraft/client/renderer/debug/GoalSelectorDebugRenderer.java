@@ -27,9 +27,13 @@ public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRende
         final double camX, final double camY, final double camZ, final DebugValueAccess debugValues, final Frustum frustum, final float partialTicks
     ) {
         Camera camera = this.minecraft.gameRenderer.mainCamera();
-        BlockPos playerPos = BlockPos.containing(camera.position().x, 0.0, camera.position().z);
+        // 🔧 MCRe「256bit 坐标」：距离过滤改用【double】距离 —— BlockPos.containing 在远坐标下截断成镜像位置 ⇒ 过滤错
+        final double cameraX = camera.position().x;
+        final double cameraZ = camera.position().z;
         debugValues.forEachEntity(DebugSubscriptions.GOAL_SELECTORS, (entity, goalInfo) -> {
-            if (playerPos.closerThan(entity.blockPosition(), 160.0)) {
+            final double dx = entity.getX() - cameraX;
+            final double dz = entity.getZ() - cameraZ;
+            if (Math.sqrt(dx * dx + dz * dz) <= 160.0) {
                 for (int i = 0; i < goalInfo.goals().size(); i++) {
                     DebugGoalInfo.DebugGoal goal = goalInfo.goals().get(i);
                     double x = entity.getBlockX() + 0.5;

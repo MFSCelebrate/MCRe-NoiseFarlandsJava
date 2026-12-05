@@ -3922,6 +3922,49 @@ public abstract class Entity
         return this.blockPosition.getX();
     }
 
+    /**
+     * 🔧 MCRe「256bit 坐标」——本实体的<b>局部</b>方块坐标（int，安全）。
+     *
+     * <p>⚠ vanilla 的碰撞 / 射线拾取 / 方块查询链都用 <b>int</b> 的 {@code BlockPos}
+     * ⇒ 实体坐标一旦超出 ±2³¹ 格，{@code blockPosition()} 会截断成「镜像位置」⇒
+     * <b>碰撞失效（穿墙）、射线碰不到方块</b>。
+     * ⇒ 正解是让实体坐标保持<b>局部</b>（窗口内），绝对坐标由锚点还原（1.18.1 BigInteger 版即如此）。
+     *
+     * @return 局部方块 X（int）
+     */
+    public int getLocalBlockX() {
+        return Mth.floor(this.position.x);
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——本实体的局部方块 Z（int，安全）。 */
+    public int getLocalBlockZ() {
+        return Mth.floor(this.position.z);
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——本实体的<b>绝对</b>方块坐标（256 位）。
+     *
+     * <p>需要「绝对坐标」判定时（存档、网络、跨区块逻辑）用它，避免 int 截断。
+     *
+     * @return 绝对方块 X（256 位）
+     */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockX() {
+        if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            return serverLevel.absoluteBlockX(this.getLocalBlockX());
+        }
+
+        return net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long) this.getLocalBlockX());
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——本实体的绝对方块 Z（256 位）。 */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockZ() {
+        if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            return serverLevel.absoluteBlockZ(this.getLocalBlockZ());
+        }
+
+        return net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long) this.getLocalBlockZ());
+    }
+
     public final double getX() {
         // 🔧 MCRe「高精度位置」：有精确值时返回其 double 投影（出口仍是 double）
         final PrecisePosition precise = this.precisePosition;

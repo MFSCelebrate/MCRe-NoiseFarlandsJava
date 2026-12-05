@@ -452,6 +452,12 @@ public class Camera implements TrackedWaypoint.Camera {
 
         Camera.NearPlane plane = this.getNearPlane(this.minecraft.options.fov().get().intValue());
 
+        // 🔧 MCRe「256bit 坐标」：近平面要做【方块级】流体/岩浆/粉雪查询 ⇒ 远坐标下 BlockPos.containing 会截断成
+        //   「镜像位置」的方块 ⇒ 摄像机异常 ⇒ 超界时直接跳过这组查询（不做流体判定）✓
+        if (net.MinecraftTools.coordinates.Coordinate256Mode.exceedsIntBlockRange(this.position.x, this.position.z)) {
+            return FogType.NONE;
+        }
+
         for (Vec3 point : Arrays.asList(plane.forward, plane.getTopLeft(), plane.getTopRight(), plane.getBottomLeft(), plane.getBottomRight())) {
             Vec3 offsetPos = this.position.add(point);
             BlockPos checkPos = BlockPos.containing(offsetPos);

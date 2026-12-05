@@ -142,7 +142,10 @@ public class LevelRenderer implements AutoCloseable {
     private final RenderTarget entityOutlineTarget;
     private final LevelTargetBundle targets = new LevelTargetBundle();
     private @Nullable SectionRenderDispatcher sectionRenderDispatcher;
-    private @Nullable BlockPos lastTranslucentSortBlockPos;
+    /** 🔧 MCRe「256bit 坐标」：相机区块坐标（long，double 比较 ⇒ 远坐标不截断）。 */
+    private long lastTranslucentSortBlockX;
+    private long lastTranslucentSortBlockY;
+    private long lastTranslucentSortBlockZ;
     private int translucencyResortIterationIndex;
     private @Nullable GpuSampler chunkLayerSampler;
     private final SimpleGizmoCollector renderThreadGizmos = new SimpleGizmoCollector();
@@ -1032,8 +1035,14 @@ public class LevelRenderer implements AutoCloseable {
 
     private void scheduleTranslucentSectionResort(final Vec3 cameraPos) {
         if (!this.visibleSections.isEmpty()) {
-            BlockPos cameraBlockPos = BlockPos.containing(cameraPos);
-            boolean blockPosChanged = !cameraBlockPos.equals(this.lastTranslucentSortBlockPos);
+            // 🔧 MCRe「256bit 坐标」：相机区块坐标用【double】比较 —— BlockPos.containing 在远坐标下会截断成
+            //   「镜像位置」⇒ 半透明重排序的触发条件永远为假 ⇒ 排序失效 ✓
+            final long cameraBlockX = (long) Mth.floor(cameraPos.x);
+            final long cameraBlockY = (long) Mth.floor(cameraPos.y);
+            final long cameraBlockZ = (long) Mth.floor(cameraPos.z);
+            boolean blockPosChanged = cameraBlockX != this.lastTranslucentSortBlockX
+                || cameraBlockY != this.lastTranslucentSortBlockY
+                || cameraBlockZ != this.lastTranslucentSortBlockZ;
             TranslucencyPointOfView pointOfView = new TranslucencyPointOfView();
 
             for (SectionRenderDispatcher.RenderSection section : this.nearbyVisibleSections) {
@@ -1048,7 +1057,9 @@ public class LevelRenderer implements AutoCloseable {
                 this.scheduleResort(this.visibleSections.get(index), pointOfView, cameraPos, blockPosChanged, false);
             }
 
-            this.lastTranslucentSortBlockPos = cameraBlockPos;
+            this.lastTranslucentSortBlockX = cameraBlockX;
+            this.lastTranslucentSortBlockY = cameraBlockY;
+            this.lastTranslucentSortBlockZ = cameraBlockZ;
         }
     }
 

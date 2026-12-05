@@ -24,6 +24,20 @@ public final class Coordinate256Mode {
     public static final double INT_BLOCK_LIMIT = 2147483647.0;
 
     /**
+     * ⭐ 相机/玩家坐标是否<b>超出 int 可表示范围</b>（±2³¹ 格）。
+     *
+     * <p>方块级查询（{@code BlockPos.containing(...)}）会把 double 截断成 int ⇒ 远坐标下查到的是
+     * 「镜像位置」的方块 ⇒ 亮度/水下效果/近平面流体判定全错 ⇒ 摄像机异常。
+     *
+     * @param x 绝对 X（double）
+     * @param z 绝对 Z（double）
+     * @return true = 超出 int 范围 ⇒ 禁止做方块级查询
+     */
+    public static boolean exceedsIntBlockRange(final double x, final double z) {
+        return Math.abs(x) > INT_BLOCK_LIMIT || Math.abs(z) > INT_BLOCK_LIMIT;
+    }
+
+    /**
      * ⭐ 该实体是否<b>需要</b>精确位置（分级启用的判定）。
      *
      * <p>实体的方块/区块坐标（{@code blockPosition()} / {@code chunkPosition()}）是 <b>int</b> ⇒
