@@ -55,9 +55,10 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    private boolean fillingCell;
    private final @Nullable BigDecimal exactFirstCellBlockX;
    private final @Nullable BigDecimal exactFirstCellBlockZ;
-   private int cellStartBlockX;
+   // 🔧 256bit 坐标链：插值网格起点用 long（int 版在超 2^31 格时溢出 ⇒ 网格整体错位）
+   private long cellStartBlockX;
    private int cellStartBlockY;
-   private int cellStartBlockZ;
+   private long cellStartBlockZ;
    private int inCellX;
    private int inCellY;
    private int inCellZ;
@@ -105,15 +106,15 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       IntRefactor256 blockX = pos.getBlockXExact(0);
       IntRefactor256 blockZ = pos.getBlockZExact(0);
       return new NoiseChunk(
-         cellCountXZ, randomState, blockX.toInt(), blockZ.toInt(), noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ
+         cellCountXZ, randomState, blockX.toLong(), blockZ.toLong(), noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ
       );
    }
 
    public NoiseChunk(
       final int cellCountXZ,
       final RandomState randomState,
-      final int chunkMinBlockX,
-      final int chunkMinBlockZ,
+      final long chunkMinBlockX,
+      final long chunkMinBlockZ,
       final NoiseSettings noiseSettings,
       final DensityFunctions.BeardifierOrMarker beardifier,
       final NoiseGeneratorSettings settings,
@@ -130,8 +131,10 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       this.cellCountXZ = cellCountXZ;
       this.cellCountY = Mth.floorDiv(noiseSettings.height(), this.cellHeight);
       this.cellNoiseMinY = Mth.floorDiv(noiseSettings.minY(), this.cellHeight);
-      this.firstCellX = Math.floorDiv(chunkMinBlockX, this.cellWidth);
-      this.firstCellZ = Math.floorDiv(chunkMinBlockZ, this.cellWidth);
+      // 🔧 256bit 坐标链：区块原点用 long（原先 int 参数在超 2^31 格时被截断
+      //    ⇒ 插值网格原点错位 ⇒ 与精确路径（blockXAsLong）给出两个世界）
+      this.firstCellX = (int)Math.floorDiv(chunkMinBlockX, this.cellWidth);
+      this.firstCellZ = (int)Math.floorDiv(chunkMinBlockZ, this.cellWidth);
       this.firstCellBlockX = this.exactFirstCellBlockX == null ? (long)this.firstCellX * this.cellWidth : this.exactFirstCellBlockX.longValue();
       this.firstCellBlockZ = this.exactFirstCellBlockZ == null ? (long)this.firstCellZ * this.cellWidth : this.exactFirstCellBlockZ.longValue();
       this.interpolators = Lists.newArrayList();
@@ -166,8 +169,9 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       if (!settings.isAquifersEnabled()) {
          this.aquifer = Aquifer.createDisabled(globalFluidPicker);
       } else {
-         int chunkX = SectionPos.blockToSectionCoord(chunkMinBlockX);
-         int chunkZ = SectionPos.blockToSectionCoord(chunkMinBlockZ);
+         // 🔧 256bit 坐标链：区块坐标用 long（int 版会截断）
+         long chunkX = SectionPos.blockToSectionCoord(chunkMinBlockX);
+         long chunkZ = SectionPos.blockToSectionCoord(chunkMinBlockZ);
          ChunkPos aquiferChunk = exactChunkMinBlockX == null && exactChunkMinBlockZ == null
             ? new ChunkPos(chunkX, chunkZ)
             : ChunkPos.containing(
@@ -215,7 +219,8 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    @Override
    public int blockX() {
-      return this.cellStartBlockX + this.inCellX;
+      // ⚠ 接口仍是 int（超 2^31 格时截断）——精确坐标请用 blockXAsLong()
+      return (int)(this.cellStartBlockX + this.inCellX);
    }
 
    @Override
@@ -225,17 +230,20 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    @Override
    public int blockZ() {
-      return this.cellStartBlockZ + this.inCellZ;
+      // ⚠ 接口仍是 int（超 2^31 格时截断）——精确坐标请用 blockZAsLong()
+      return (int)(this.cellStartBlockZ + this.inCellZ);
    }
 
    @Override
    public long blockXAsLong() {
-      return this.firstCellBlockX + this.offsetFromFirstCell(this.firstCellX, this.blockX());
+      // 🔧 256bit 坐标链：直接用 long 网格起点（不再经 int 截断路径）
+      return this.cellStartBlockX + this.inCellX;
    }
 
    @Override
    public long blockZAsLong() {
-      return this.firstCellBlockZ + this.offsetFromFirstCell(this.firstCellZ, this.blockZ());
+      // 🔧 256bit 坐标链：直接用 long 网格起点
+      return this.cellStartBlockZ + this.inCellZ;
    }
 
    @Override
@@ -364,12 +372,12 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    private void fillSlice(final boolean slice0, final int cellX) {
-      this.cellStartBlockX = cellX * this.cellWidth;
+      this.cellStartBlockX = (long)cellX * this.cellWidth;
       this.inCellX = 0;
 
       for (int cellZIndex = 0; cellZIndex < this.cellCountXZ + 1; cellZIndex++) {
          int cellZ = this.firstCellZ + cellZIndex;
-         this.cellStartBlockZ = cellZ * this.cellWidth;
+         this.cellStartBlockZ = (long)cellZ * this.cellWidth;
          this.inCellZ = 0;
          this.arrayInterpolationCounter++;
 
@@ -394,7 +402,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    public void advanceCellX(final int cellXIndex) {
       this.fillSlice(false, this.firstCellX + cellXIndex + 1);
-      this.cellStartBlockX = (this.firstCellX + cellXIndex) * this.cellWidth;
+      this.cellStartBlockX = (long)(this.firstCellX + cellXIndex) * this.cellWidth;
    }
 
    public NoiseChunk forIndex(final int cellIndex) {
@@ -434,7 +442,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
       this.fillingCell = true;
       this.cellStartBlockY = (cellYIndex + this.cellNoiseMinY) * this.cellHeight;
-      this.cellStartBlockZ = (this.firstCellZ + cellZIndex) * this.cellWidth;
+      this.cellStartBlockZ = (long)(this.firstCellZ + cellZIndex) * this.cellWidth;
       this.arrayInterpolationCounter++;
 
       for (NoiseChunk.CacheAllInCell cellCache : this.cellCaches) {
@@ -453,16 +461,18 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       }
    }
 
-   public void updateForX(final int posX, final double factorX) {
-      this.inCellX = posX - this.cellStartBlockX;
+   public void updateForX(final long posX, final double factorX) {
+      // 🔧 256bit 坐标链：只取区块内偏移（差值恒在 0..cellWidth-1）
+      this.inCellX = (int)(posX - this.cellStartBlockX);
 
       for (NoiseChunk.NoiseInterpolator i : this.interpolators) {
          i.updateForX(factorX);
       }
    }
 
-   public void updateForZ(final int posZ, final double factorZ) {
-      this.inCellZ = posZ - this.cellStartBlockZ;
+   public void updateForZ(final long posZ, final double factorZ) {
+      // 🔧 256bit 坐标链：只取区块内偏移
+      this.inCellZ = (int)(posZ - this.cellStartBlockZ);
       this.interpolationCounter++;
 
       for (NoiseChunk.NoiseInterpolator i : this.interpolators) {

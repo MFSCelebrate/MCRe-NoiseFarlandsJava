@@ -204,8 +204,9 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
          int localZ = Math.floorMod(blockZ, wCellWidth);
          long originX = blockX - localX;
          long originZ = blockZ - localZ;
-         int projectedOriginX = Math.floorDiv((int)originX, wCellWidth) * wCellWidth;
-         int projectedOriginZ = Math.floorDiv((int)originZ, wCellWidth) * wCellWidth;
+         // 🔧 256bit 坐标链：投影原点用 long（(int) 强转会截断超界坐标 ⇒ 网格错位）
+         long projectedOriginX = Math.floorDiv(originX, wCellWidth) * wCellWidth;
+         long projectedOriginZ = Math.floorDiv(originZ, wCellWidth) * wCellWidth;
          NoiseChunk noiseChunk = new NoiseChunk(
             1,
             randomState,
@@ -285,12 +286,13 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       }
 
       int cellWidth = noiseSettings.getCellWidth();
-      int noiseChunkX = Math.floorDiv(blockX, cellWidth);
-      int noiseChunkZ = Math.floorDiv(blockZ, cellWidth);
+      // 🔧 256bit 坐标链：cell 起点用 long（int 截断会让超界区块的插值网格整体错位）
+      long noiseChunkX = Math.floorDiv(blockX, cellWidth);
+      long noiseChunkZ = Math.floorDiv(blockZ, cellWidth);
       int xInCell = Math.floorMod(blockX, cellWidth);
       int zInCell = Math.floorMod(blockZ, cellWidth);
-      int firstBlockX = noiseChunkX * cellWidth;
-      int firstBlockZ = noiseChunkZ * cellWidth;
+      long firstBlockX = noiseChunkX * cellWidth;
+      long firstBlockZ = noiseChunkZ * cellWidth;
       double factorX = (double)xInCell / cellWidth;
       double factorZ = (double)zInCell / cellWidth;
       NoiseChunk noiseChunk = new NoiseChunk(

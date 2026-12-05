@@ -633,6 +633,20 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
       chunkHolder.decreaseGenerationRefCount();
    }
 
+   /**
+    * 🔧 256bit 诊断：区块生成失败累计次数。
+    *
+    * <p>失败时 {@code applyStep} 返回 {@code completedFuture(null)} ⇒ 区块未生成 ⇒
+    * 客户端会<b>反复请求</b> ⇒ 形成「重试风暴」⇒ 服务端延迟累积（实测可达几万 ms）。
+    * <p>此计数用于复测时一眼判断延迟是否来自重试风暴。
+    */
+   private static final java.util.concurrent.atomic.AtomicLong FAILED_GENERATION_COUNT = new java.util.concurrent.atomic.AtomicLong();
+
+   /** 🔧 256bit 诊断：读取区块生成失败累计次数（调试/日志用）。 */
+   public static long getFailedGenerationCount() {
+      return FAILED_GENERATION_COUNT.get();
+   }
+
    @Override
    public CompletableFuture<ChunkAccess> applyStep(
       final GenerationChunkHolder chunkHolder, final ChunkStep step, final StaticCache2D<GenerationChunkHolder> cache
@@ -652,7 +666,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
       } catch (Exception e) {
          if (WorldMainSettingScreen.FarLandsConfigData.activeConfig != null && WorldMainSettingScreen.FarLandsConfigData.activeConfig.preventGenerationFails) {
-            LOGGER.error("[MCRe] Chunk generation failed at {} ({}), skipping crash", new Object[]{pos, step.targetStatus().getName(), e});
+            final long failureCount = FAILED_GENERATION_COUNT.incrementAndGet();
+            LOGGER.error(
+                "[MCRe] Chunk generation failed at {} ({}), skipping crash (total failures: {} — 若该数持续增长即为重试风暴)",
+                new Object[]{pos, step.targetStatus().getName(), e, failureCount}
+            );
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
                ChunkPos toastPos = pos;
