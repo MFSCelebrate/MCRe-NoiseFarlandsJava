@@ -282,7 +282,7 @@ public class LevelExtractor implements ResourceManagerReloadListener {
                     ModelFeatureRenderer.CrumblingOverlay breakProgress;
                     if (progresses != null && !progresses.isEmpty()) {
                         poseStack.pushPose();
-                        poseStack.translate(blockPos.getX() - camX, blockPos.getY() - camY, blockPos.getZ() - camZ);
+                        poseStack.translate(blockPos.getXAsDouble() - camX, blockPos.getY() - camY, blockPos.getZAsDouble() - camZ);
                         breakProgress = new ModelFeatureRenderer.CrumblingOverlay(progresses.last().getProgress(), poseStack.last());
                         poseStack.popPose();
                     } else {

@@ -29,6 +29,14 @@ public class PathfindingContext {
         return this.cache == null ? WalkNodeEvaluator.getPathTypeFromState(this.level, pos) : this.cache.getOrCompute(this.level, pos);
     }
 
+    /**
+     * 🔧 256bit 坐标链：long 版路径类型查询（超 int 坐标不截断）。
+     */
+    public PathType getPathTypeFromState(final long x, final int y, final long z) {
+        BlockPos pos = this.mutablePos.set(x, y, z);
+        return this.cache == null ? WalkNodeEvaluator.getPathTypeFromState(this.level, pos) : this.cache.getOrCompute(this.level, pos);
+    }
+
     public BlockState getBlockState(final BlockPos pos) {
         return this.level.getBlockState(pos);
     }

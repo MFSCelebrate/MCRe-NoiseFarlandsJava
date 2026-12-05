@@ -94,7 +94,7 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
         int chunkRadius = Math.floorDiv(radius, 16) + 1;
         return ChunkPos.rangeClosed(ChunkPos.containing(center), chunkRadius).flatMap(pos -> this.getInChunk(predicate, pos, occupancy)).filter(record -> {
             BlockPos pos = record.getPos();
-            return Math.abs(pos.getX() - center.getX()) <= radius && Math.abs(pos.getZ() - center.getZ()) <= radius;
+            return Math.abs(pos.getXAsLong() - center.getXAsLong()) <= radius && Math.abs(pos.getZAsLong() - center.getZAsLong()) <= radius;
         });
     }
 

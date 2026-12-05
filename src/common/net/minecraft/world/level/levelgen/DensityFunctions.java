@@ -1328,24 +1328,11 @@ public final class DensityFunctions {
             // 禁用 Offset 噪声开关开启时，跳过 shiftX/Y/Z 偏移（等同于 NoOffset 数据包将 shift_x/y/z 设为 constant(0)）
             final boolean disableOffset = WorldMainSettingScreen.FarLandsConfigData.activeConfig != null
                     && WorldMainSettingScreen.FarLandsConfigData.activeConfig.disableOffsetNoise;
-            // 🔧 MCRe「256bit 坐标」：气候通道改用【绝对坐标】采样 —— int 截断的局部坐标会把远处的气候带偏
-            //   （1.18.1 BigInteger 版同款：气候用 absoluteNoiseX/Z 的 double 投影）
-            final double baseX;
-            final double baseZ;
-
-            if (net.MinecraftTools.coordinates.Coordinate256Mode.enabled() && context instanceof NoiseChunk noiseChunk) {
-                baseX = noiseChunk.absoluteBlockXDouble();
-                baseZ = noiseChunk.absoluteBlockZDouble();
-            } else {
-                baseX = context.blockX();
-                baseZ = context.blockZ();
-            }
-
-            final double x = WorldReposition.reposition(baseX, Direction.Axis.X) * this.xzScale
+            final double x = WorldReposition.reposition(context.blockX(), Direction.Axis.X) * this.xzScale
                     + (disableOffset ? 0.0 : this.shiftX.compute(context));
             final double y = WorldReposition.reposition(context.blockY(), Direction.Axis.Y) * this.yScale
                     + (disableOffset ? 0.0 : this.shiftY.compute(context));
-            final double z = WorldReposition.reposition(baseZ, Direction.Axis.Z) * this.xzScale
+            final double z = WorldReposition.reposition(context.blockZ(), Direction.Axis.Z) * this.xzScale
                     + (disableOffset ? 0.0 : this.shiftZ.compute(context));
             return this.noise.getValue(x, y, z);
         }

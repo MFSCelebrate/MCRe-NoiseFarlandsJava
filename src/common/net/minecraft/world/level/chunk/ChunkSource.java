@@ -18,6 +18,23 @@ public abstract class ChunkSource implements AutoCloseable, LightChunkGetter {
         return this.getChunk(x, z, false);
     }
 
+    /**
+     * 🔧 256bit 坐标链：按区块坐标取已加载区块（超 int 范围 ⇒ 无缓存可取，返回 null）。
+     *
+     * <p>宽坐标下的区块不在 int 键缓存里 ⇒ 只能走「已加载区块表」；本实现保守返回 null，
+     * 由调用方回落（与 vanilla「未加载」语义一致）。
+     */
+    public @Nullable LevelChunk getChunkNow(final ChunkPos pos) {
+        return pos.fitsInInt() ? this.getChunkNow((int)pos.x(), (int)pos.z()) : null;
+    }
+
+    /**
+     * 🔧 256bit 坐标链：按区块坐标取光照区块（超 int 范围 ⇒ 无缓存可取，返回 null）。
+     */
+    public @Nullable LightChunk getChunkForLighting(final ChunkPos pos) {
+        return pos.fitsInInt() ? this.getChunkForLighting((int) pos.x(), (int) pos.z()) : null;
+    }
+
     @Override
     public @Nullable LightChunk getChunkForLighting(final int x, final int z) {
         return this.getChunk(x, z, ChunkStatus.EMPTY, false);
@@ -30,6 +47,15 @@ public abstract class ChunkSource implements AutoCloseable, LightChunkGetter {
     public abstract @Nullable ChunkAccess getChunk(int x, int z, ChunkStatus targetStatus, boolean loadOrGenerate);
 
     public abstract void tick(BooleanSupplier haveTime, final boolean tickChunks);
+
+    /**
+     * 🔧 256bit 坐标链：按区块坐标回调空段变化（超 int 范围 ⇒ 无 int 键缓存可更新）。
+     */
+    public void onSectionEmptinessChanged(final ChunkPos pos, final int sectionY, final boolean empty) {
+        if (pos.fitsInInt()) {
+            this.onSectionEmptinessChanged((int) pos.x(), sectionY, (int) pos.z(), empty);
+        }
+    }
 
     public void onSectionEmptinessChanged(final int sectionX, final int sectionY, final int sectionZ, final boolean empty) {
     }

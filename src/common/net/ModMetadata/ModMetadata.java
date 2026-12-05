@@ -23,7 +23,7 @@ public final class ModMetadata {
 
     // ==================== 原版 version.json 字段（硬编码） ====================
     private static final String ID = "26.2";
-    private static final String NAME = "26.2 [Permanent]";
+    private static final String NAME = "26.2 [FloatRefactor256/Permanent]";
     private static final int WORLD_VERSION = 4903;
     private static final String SERIES_ID = "main";
     public static final int PROTOCOL_VERSION = 776; // ← 改为 public
@@ -31,12 +31,12 @@ public final class ModMetadata {
     private static final int RESOURCE_MINOR = 0;
     private static final int DATA_MAJOR = 107;
     private static final int DATA_MINOR = 1;
-    private static final Date BUILD_TIME = Date.from(ZonedDateTime.parse("2026-11-27T13:48:19.378877575Z").toInstant());
+    private static final Date BUILD_TIME = Date.from(ZonedDateTime.parse("2026-12-05T09:19:50.447620207Z").toInstant());
     private static final boolean STABLE = true;
 
     // ==================== MCRe Mod 扩展字段（硬编码） ====================
-    private static final String MOD_ID = "MCRe_NoiseFarlandsJava__";
-    private static final String MOD_VERSION = "1.0.0 - 32bit";
+    private static final String MOD_ID = "MCRe_NoiseFarlandsJava";
+    private static final String MOD_VERSION = "256bit";
     private static final String DISPLAY_NAME = "MCRe NoiseFarlandsJava";
     private static final List<String> AUTHORS = List.of("MFSCelebrate_", "More.....");
     private static final String DESCRIPTION = "A Farlands Mod, designed to fully overcome the limitations of 32-bit and 64-bit integers.";

@@ -249,16 +249,6 @@ public class WorldMainSettingScreen extends Screen {
                         + "§7默认关闭（= 26.2 原版行为，零变化）。"
         ));
         skyGridBuilder.addSwitch(
-                Component.literal("256bit 坐标（折叠相位 + 绝对坐标 + 边缘之地）"),
-                () -> this.configData.enabled256bitCoordinates,
-                val -> this.configData.enabled256bitCoordinates = val
-        ).withInfo(Component.literal(
-                "§e让世界坐标走 256bit：基础三维噪声改用【折叠相位】采样（周期 2^42 格），\n"
-                        + "§f气候通道改用【绝对坐标】采样，绝对坐标达到 2^152 格时显式 NaN ⇒\n"
-                        + "§b复刻原版【边缘之地】的墙（并根治「平面边境之地」）。\n"
-                        + "§7默认关闭（= 26.2 原版行为，零变化）。"
-        ));
-        skyGridBuilder.addSwitch(
                 Component.literal("使用 BigDecimal / BigInteger 重写地形"),
                 () -> this.configData.exactTerrainRewrite,
                 val -> this.configData.exactTerrainRewrite = val
@@ -999,15 +989,6 @@ public class WorldMainSettingScreen extends Screen {
          * <p>默认关闭（= 26.2 原版行为，零变化）。
          */
         public boolean disableCubicSplineLinearExtend = false;
-
-        /**
-         * 🔧 MCRe「256bit 坐标」（大佬 2026-11-28 派活）。
-         * <p>开启后：基础三维噪声改用<b>折叠相位</b>采样（周期 2^42 格）⇒ 远处采样不再因 int 格点越界
-         * 而崩坏（「平面边境之地」/「渐消之地」的根因）；气候通道改用<b>绝对坐标</b>采样；
-         * 绝对坐标达到 2^152 格时显式返回 NaN ⇒ 复刻原版<b>边缘之地</b>的墙。
-         * <p>默认关闭（= 26.2 原版行为，零变化）。
-         */
-        public boolean enabled256bitCoordinates = false;
 
         // 🔧 MCRe：第二页「地形偏移与缩放」——
         // scaler 默认 1（无缩放），offset 默认 0（无偏移）。用 String 存 BigDecimal.toString()，

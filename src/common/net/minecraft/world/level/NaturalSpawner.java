@@ -106,16 +106,14 @@ public final class NaturalSpawner {
 
     // 修改后的 getRoughBiome 方法，支持 LevelChunk 并避免类型转换问题
     private static Biome getRoughBiome(final BlockPos pos, final ChunkAccess chunk) {
+        // 🔧 256bit 坐标链：群系采样用绝对 long 坐标（int 截断会让远坐标群系错乱）
+        final int quartX = Math.toIntExact(QuartPos.fromBlock(pos.getXAsLong()));
+        final int quartY = QuartPos.fromBlock(pos.getY());
+        final int quartZ = Math.toIntExact(QuartPos.fromBlock(pos.getZAsLong()));
         if (chunk instanceof LevelChunk lc) {
-            return lc.getLevel().getNoiseBiome(
-                QuartPos.fromBlock(pos.getX()),
-                QuartPos.fromBlock(pos.getY()),
-                QuartPos.fromBlock(pos.getZ())).value();
+            return lc.getLevel().getNoiseBiome(quartX, quartY, quartZ).value();
         }
-        return chunk.getNoiseBiome(
-            QuartPos.fromBlock(pos.getX()),
-            QuartPos.fromBlock(pos.getY()),
-            QuartPos.fromBlock(pos.getZ())).value();
+        return chunk.getNoiseBiome(quartX, quartY, quartZ).value();
     }
 
     public static List<MobCategory> getFilteredSpawningCategories(
@@ -182,8 +180,8 @@ public final class NaturalSpawner {
             int clusterSize = 0;
 
             for (int groupCount = 0; groupCount < 3; groupCount++) {
-                int x = start.getX();
-                int z = start.getZ();
+                long x = start.getXAsLong();
+                long z = start.getZAsLong();
                 int ss = 6;
                 MobSpawnSettings.SpawnerData currentSpawnData = null;
                 SpawnGroupData groupData = null;
@@ -253,7 +251,7 @@ public final class NaturalSpawner {
 
         LevelData.RespawnData respawnData = level.getRespawnData();
         if (respawnData.dimension() == level.dimension()
-            && respawnData.pos().closerToCenterThan(new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5), 24.0)) {
+            && respawnData.pos().closerToCenterThan(new Vec3(pos.getXAsDouble() + 0.5, pos.getY(), pos.getZAsDouble() + 0.5), 24.0)) {
             return false;
         }
 
@@ -283,7 +281,7 @@ public final class NaturalSpawner {
         } else {
             return !SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
                 ? false
-                : level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+                : level.noCollision(type.getSpawnAABB(pos.getXAsDouble() + 0.5, pos.getY(), pos.getZAsDouble() + 0.5));
         }
     }
 

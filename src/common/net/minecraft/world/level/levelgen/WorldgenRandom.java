@@ -42,6 +42,11 @@ public class WorldgenRandom extends LegacyRandomSource {
     }
 
     public long setDecorationSeed(final long seed, final int chunkX, final int chunkZ) {
+        return this.setDecorationSeed(seed, (long)chunkX, (long)chunkZ);
+    }
+
+    /** 🔧 256bit 坐标链：long 版装饰种子（超 int 区块坐标不截断）。 */
+    public long setDecorationSeed(final long seed, final long chunkX, final long chunkZ) {
         this.setSeed(seed);
         long xScale = this.nextLong() | 1L;
         long zScale = this.nextLong() | 1L;

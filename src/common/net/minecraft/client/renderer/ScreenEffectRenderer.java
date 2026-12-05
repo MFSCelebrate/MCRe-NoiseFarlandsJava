@@ -157,14 +157,8 @@ public class ScreenEffectRenderer {
 
     private static void submitWater(final Minecraft minecraft, final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector) {
         LocalPlayer player = minecraft.player;
-        // 🔧 MCRe「256bit 坐标」：水下效果亮度要做【方块级】查询 ⇒ 远坐标下截断成镜像位置 ⇒ 超界时用默认亮度 ✓
-        final float brightness;
-        if (net.MinecraftTools.coordinates.Coordinate256Mode.exceedsIntBlockRange(player.getX(), player.getZ())) {
-            brightness = 1.0F;
-        } else {
-            BlockPos pos = BlockPos.containing(player.getEyePosition());
-            brightness = Lightmap.getBrightness(player.level().dimensionType(), player.level().getMaxLocalRawBrightness(pos));
-        }
+        BlockPos pos = BlockPos.containing(player.getEyePosition());
+        float brightness = Lightmap.getBrightness(player.level().dimensionType(), player.level().getMaxLocalRawBrightness(pos));
         int color = ARGB.colorFromFloat(0.1F, brightness, brightness, brightness);
         float u0 = -player.getYRot() / 64.0F;
         float v0 = player.getXRot() / 64.0F;

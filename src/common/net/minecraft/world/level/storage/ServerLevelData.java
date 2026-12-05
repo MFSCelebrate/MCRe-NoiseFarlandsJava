@@ -38,22 +38,4 @@ public interface ServerLevelData extends WritableLevelData {
     void setGameType(GameType gameType);
 
     void setGameTime(final long time);
-
-    /**
-     * 🔧 MCRe「256bit 坐标」：坐标窗口锚点 X（十进制字符串；null = 无窗口 ⇒ 恒等窗口）。
-     *
-     * <p>default 实现 ⇒ 派生世界（{@code DerivedLevelData}）与旧存档零破坏。
-     */
-    default String coordinateWindowAnchorX() {
-        return null;
-    }
-
-    /** 🔧 MCRe「256bit 坐标」：坐标窗口锚点 Z（十进制字符串；null = 无窗口）。 */
-    default String coordinateWindowAnchorZ() {
-        return null;
-    }
-
-    /** 🔧 MCRe「256bit 坐标」：写入坐标窗口锚点（十进制字符串；null = 清除窗口）。 */
-    default void setCoordinateWindowAnchor(final String x, final String z) {
-    }
 }

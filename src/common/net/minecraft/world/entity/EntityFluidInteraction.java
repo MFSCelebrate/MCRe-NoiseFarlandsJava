@@ -41,9 +41,9 @@ public class EntityFluidInteraction {
             int z1 = Mth.ceil(box.maxZ) - 1;
             if (hasFluidAndLoaded(entity.level(), x0 - 1, y0, z0 - 1, x1 + 1, y1, z1 + 1)) {
                 double entityY = entity.getBoundingBox().minY;
-                int eyeBlockX = entity.getBlockX();
+                long eyeBlockX = entity.blockPosition().getXAsLong();
                 double eyeY = entity.getEyeY();
-                int eyeBlockZ = entity.getBlockZ();
+                long eyeBlockZ = entity.blockPosition().getZAsLong();
                 Fluid lastFluidType = null;
                 EntityFluidInteraction.Tracker tracker = null;
                 BlockGetter level = entity.level();

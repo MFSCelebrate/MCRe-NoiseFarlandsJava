@@ -41,10 +41,6 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
     private boolean initialized;
     private final Set<String> knownServerBrands;
     private boolean wasModded;
-    /** 🔧 MCRe「256bit 坐标」：坐标窗口锚点（十进制字符串；null = 无窗口）。 */
-    private String coordinateWindowAnchorX;
-    /** 🔧 MCRe「256bit 坐标」：坐标窗口锚点 Z（十进制字符串；null = 无窗口）。 */
-    private String coordinateWindowAnchorZ;
     private final Set<String> removedFeatureFlags;
 
     private PrimaryLevelData(
@@ -97,9 +93,7 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
     ) {
         long gameTime = input.get("Time").asLong(0L);
         LevelVersion levelVersion = LevelVersion.parse(input);
-        final String anchorX = input.get(net.MinecraftTools.coordinates.CoordinateWindowState.TAG_ANCHOR_X).asString().result().orElse(null);
-        final String anchorZ = input.get(net.MinecraftTools.coordinates.CoordinateWindowState.TAG_ANCHOR_Z).asString().result().orElse(null);
-        final PrimaryLevelData parsed = new PrimaryLevelData(
+        return new PrimaryLevelData(
             input.get("singleplayer_uuid").flatMap(UUIDUtil.CODEC::parse).result().orElse(null),
             input.get("WasModded").asBoolean(false),
             input.get("spawn").read(LevelData.RespawnData.CODEC).result().orElse(LevelData.RespawnData.DEFAULT),
@@ -112,24 +106,6 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
             specialWorldProperty,
             worldGenSettingsLifecycle
         );
-        parsed.setCoordinateWindowAnchor(anchorX, anchorZ);
-        return parsed;
-    }
-
-    @Override
-    public String coordinateWindowAnchorX() {
-        return this.coordinateWindowAnchorX;
-    }
-
-    @Override
-    public String coordinateWindowAnchorZ() {
-        return this.coordinateWindowAnchorZ;
-    }
-
-    @Override
-    public void setCoordinateWindowAnchor(final String x, final String z) {
-        this.coordinateWindowAnchorX = x;
-        this.coordinateWindowAnchorZ = z;
     }
 
     @Override
@@ -144,15 +120,6 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
     }
 
     private void setTagData(final CompoundTag tag, final @Nullable UUID singlePlayerUUID) {
-        // 🔧 MCRe「256bit 坐标」：坐标窗口锚点落盘（区块数据本身是局部的 ⇒ 换锚点不用重写区块）
-        if (this.coordinateWindowAnchorX != null) {
-            tag.putString(net.MinecraftTools.coordinates.CoordinateWindowState.TAG_ANCHOR_X, this.coordinateWindowAnchorX);
-        }
-
-        if (this.coordinateWindowAnchorZ != null) {
-            tag.putString(net.MinecraftTools.coordinates.CoordinateWindowState.TAG_ANCHOR_Z, this.coordinateWindowAnchorZ);
-        }
-
         tag.put("ServerBrands", stringCollectionToTag(this.knownServerBrands));
         tag.putBoolean("WasModded", this.wasModded);
         if (!this.removedFeatureFlags.isEmpty()) {

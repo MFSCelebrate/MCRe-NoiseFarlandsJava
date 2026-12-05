@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.SharedConstants;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -23,12 +22,6 @@ public final class RegionFileStorage implements AutoCloseable {
     // 注意：缓存过大会让 close() 时逐个 fsync 太多 region（Android 存储上极易触发退出看门狗 15s 超时），
     // 512 与 256 的命中率收益有限，保持 256 与退出安全平衡
     private static final int MAX_CACHE_SIZE = 256;
-
-    /** 🔧 MCRe「256bit 坐标」：坐标窗口锚点（区块坐标，256 位）；null = 无窗口 ⇒ 沿用 int 分区命名。 */
-    private volatile @Nullable IntRefactor256 windowAnchorX;
-
-    /** 🔧 MCRe「256bit 坐标」：坐标窗口锚点 Z（区块坐标，256 位）。 */
-    private volatile @Nullable IntRefactor256 windowAnchorZ;
     // MCRe：access-order（true）= 真 LRU——get 移动条目，remove 最久未用（原版 insertion-order 是 FIFO，命中率差）
     private final LinkedHashMap<ChunkPos, RegionFile> regionCache = new LinkedHashMap<>(16, 0.75F, true);
     private final RegionStorageInfo info;
@@ -41,23 +34,8 @@ public final class RegionFileStorage implements AutoCloseable {
         this.info = info;
     }
 
-    /**
-     * 🔧 MCRe「256bit 坐标」——注入坐标窗口锚点（区块坐标）。
-     *
-     * <p>注入后区域文件路径改用 {@link net.MinecraftTools.coordinates.RegionPath256} 的
-     * <b>十进制分层目录</b>（可表达任意远的区域坐标 ⇒ 区块坐标超过 2²⁷ 时不再撞名）；
-     * 未注入时沿用原版 {@code r.X.Z.mca}（零行为变化）。
-     *
-     * @param anchorX 锚点 X（区块坐标，256 位）
-     * @param anchorZ 锚点 Z（区块坐标，256 位）
-     */
-    public void setCoordinateWindowAnchor(final IntRefactor256 anchorX, final IntRefactor256 anchorZ) {
-        this.windowAnchorX = anchorX;
-        this.windowAnchorZ = anchorZ;
-    }
-
     private RegionFile getRegionFile(final ChunkPos pos) throws IOException {
-        ChunkPos key = new ChunkPos(pos.getRegionX(), pos.getRegionZ());
+        ChunkPos key = pos.region();
         RegionFile region = this.regionCache.get(key);
         if (region != null) {
             return region;
@@ -68,19 +46,7 @@ public final class RegionFileStorage implements AutoCloseable {
         }
 
         FileUtil.createDirectoriesSafe(this.folder);
-        Path file;
-        final IntRefactor256 anchorX = this.windowAnchorX;
-        final IntRefactor256 anchorZ = this.windowAnchorZ;
-
-        if (anchorX != null && anchorZ != null) {
-            // 🔧 MCRe「256bit 坐标」：绝对区块坐标 → 绝对区域坐标（>>5 与 vanilla 的 x>>5 同为 floor 除法 ✓）
-            final IntRefactor256 absChunkX = anchorX.add(IntRefactor256.of(pos.x()));
-            final IntRefactor256 absChunkZ = anchorZ.add(IntRefactor256.of(pos.z()));
-            file = net.MinecraftTools.coordinates.RegionPath256.resolveRegion(
-                this.folder, absChunkX.shiftRight(5), absChunkZ.shiftRight(5));
-        } else {
-            file = this.folder.resolve("r." + pos.getRegionX() + "." + pos.getRegionZ() + ".mca");
-        }
+        Path file = this.folder.resolve("r." + key.xExact() + "." + key.zExact() + ".mca");
         RegionFile newRegion = new RegionFile(this.info, file, this.folder, this.sync);
         this.regionCache.put(key, newRegion);
         return newRegion;

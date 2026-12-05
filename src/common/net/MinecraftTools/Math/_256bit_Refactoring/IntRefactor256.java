@@ -226,6 +226,29 @@ public final class IntRefactor256 implements Comparable<IntRefactor256> {
         return (l0 | l1 | l2 | l3) == 0L;
     }
 
+    /**
+     * 🔧 是否能无损放进 signed long（高 192 位全等于符号位）。
+     *
+     * <p>256bit 坐标链的「窄化闸门」：{@code BlockPos}/{@code ChunkPos} 用它判断
+     * 「是否需要走宽坐标路径」（Frost_Nova 方案移植）。
+     */
+    public boolean fitsInLong() {
+        final long sign = l3 >> 63;
+        return l0 == sign && l1 == sign && l2 == sign;
+    }
+
+    /**
+     * 🔧 精确取 long；超出 signed long 范围抛 {@link ArithmeticException}（不截断）。
+     *
+     * <p>与 {@link #toLong()}（截断低 64 位）语义不同：这里**绝不静默丢高位**。
+     */
+    public long toLongExact() {
+        if (!fitsInLong()) {
+            throw new ArithmeticException("Value does not fit in a signed long");
+        }
+        return l3;
+    }
+
     public int signum() {
         return isZero() ? 0 : isNegative() ? -1 : 1;
     }
@@ -248,6 +271,25 @@ public final class IntRefactor256 implements Comparable<IntRefactor256> {
         long r0 = l0 + other.l0 + carry;
 
         return new IntRefactor256(r0, r1, r2, r3);
+    }
+
+    /**
+     * 🔧 精确加法（带溢出检测）——256bit 坐标偏移专用。
+     *
+     * <p>普通 {@link #add(IntRefactor256)} 是低 256 位回绕；这里在同号相加后符号翻转时
+     * 判定为溢出并抛 {@link ArithmeticException}（宁可崩，也不静默镜像到负半区）。
+     */
+    public IntRefactor256 addExact(final long offset) {
+        return offset == 0L ? this : addExact(of(offset));
+    }
+
+    /** 🔧 精确加法（256bit 域，溢出抛异常）。 */
+    public IntRefactor256 addExact(final IntRefactor256 offset) {
+        final IntRefactor256 result = add(offset);
+        if (isNegative() == offset.isNegative() && isNegative() != result.isNegative()) {
+            throw new ArithmeticException("Value exceeds the signed 256-bit range");
+        }
+        return result;
     }
 
     /** 减法（低 256 位回绕）。 */

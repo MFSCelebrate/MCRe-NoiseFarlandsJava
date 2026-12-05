@@ -300,28 +300,6 @@ public class PerlinNoise {
     }
 
     public static double wrap(final double x) {
-        return wrap(x, true);
-    }
-
-    /**
-     * 🔧 MCRe「折叠」——<b>可选择是否消除溢出</b>。
-     *
-     * <p><b>折叠方式始终按改版配置走</b>（{@code precisionMode}：32bit 不折叠 / 64bit 原版折叠 /
-     * Release 折叠 / Bedrock 全 float），<b>不因本参数改变</b> ⇒ 改版的精度模式功能始终有效 ✓。
-     *
-     * <p>{@code clamp = true}（默认，现行行为）：额外走「限制返回值」的 log 域折叠 + 量级钳制
-     * ⇒ 输入被压回小量级 ⇒ <b>不会</b>出现 Perlin 格点溢出 ⇒ <b>没有边缘之地</b>
-     * （等价于 1.18.1 BigInteger 版的 {@code wrapExtrapolated}）。
-     *
-     * <p>{@code clamp = false}：<b>只折叠、不钳制</b> ⇒ 超大坐标的折叠结果因 double 精度损失变成巨大乱数
-     * → Perlin 的 int 格点饱和 → 格内小数离开 [0,1) → 平滑插值外推 → 噪声输出非有限
-     * ⇒ 密度链崩 ⇒ <b>边缘之地的墙</b>（等价于 1.18.1 BigInteger 版 {@code PerlinNoise.wrap}）。
-     *
-     * @param x     输入坐标
-     * @param clamp 是否走「限制返回值」的钳制（false = 保留溢出 → 边缘之地）
-     * @return 折叠后的坐标
-     */
-    public static double wrap(final double x, final boolean clamp) {
         WorldMainSettingScreen.FarLandsConfigData config = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
         if (config == null) {
             return x;
@@ -344,7 +322,7 @@ public class PerlinNoise {
                 break;
         }
         // 🔧 限制逻辑：限制输入坐标量级（对数域折叠），支持任意实数等级（含小数、0）
-        if (clamp && limitReturnValueMode()) {
+        if (limitReturnValueMode()) {
             double abs = Math.abs(folded);
             // log10(0) = -Infinity，恒不满足 > limit，天然跳过，无需特判 0
             if (Math.log10(abs) > limitNoiseValue) {

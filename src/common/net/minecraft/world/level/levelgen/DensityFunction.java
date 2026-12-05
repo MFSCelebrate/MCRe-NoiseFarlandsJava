@@ -10,166 +10,181 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jspecify.annotations.Nullable;
 
 public interface DensityFunction {
-    Codec<DensityFunction> CODEC = RegistryFileCodec.create(Registries.DENSITY_FUNCTION, DensityFunctions.DIRECT_CODEC).xmap(holder -> {
-        return switch (holder) {
-            case Holder.Direct<DensityFunction> direct -> (DensityFunction)direct.value();
-            case Holder.Reference<DensityFunction> reference -> new DensityFunctions.HolderHolder(reference);
-            default -> throw new MatchException(null, null);
-        };
-    }, value -> {
-        return switch (value) {
-            case DensityFunctions.HolderHolder(Holder<DensityFunction> function) -> function;
-            default -> Holder.direct(value);
-        };
-    });
+   Codec<DensityFunction> CODEC = RegistryFileCodec.create(Registries.DENSITY_FUNCTION, DensityFunctions.DIRECT_CODEC).xmap(holder -> {
+      return switch (holder) {
+         case Holder.Direct<DensityFunction> direct -> (DensityFunction)direct.value();
+         case Holder.Reference<DensityFunction> reference -> new DensityFunctions.HolderHolder(reference);
+         default -> throw new MatchException(null, null);
+      };
+   }, value -> {
+      return switch (value) {
+         case DensityFunctions.HolderHolder(Holder<DensityFunction> function) -> function;
+         default -> Holder.direct(value);
+      };
+   });
 
-    double compute(final DensityFunction.FunctionContext context);
+   double compute(final DensityFunction.FunctionContext context);
 
-    void fillArray(final double[] output, final DensityFunction.ContextProvider contextProvider);
+   void fillArray(final double[] output, final DensityFunction.ContextProvider contextProvider);
 
-    DensityFunction mapChildren(final DensityFunction.Visitor visitor);
+   DensityFunction mapChildren(final DensityFunction.Visitor visitor);
 
-    default DensityFunction mapAll(final DensityFunction.Visitor visitor) {
-        class RecursiveVisitor implements DensityFunction.Visitor {
-            @Override
-            public DensityFunction apply(final DensityFunction input) {
-                return visitor.apply(input.mapChildren(this));
-            }
+   default DensityFunction mapAll(final DensityFunction.Visitor visitor) {
+      class RecursiveVisitor implements DensityFunction.Visitor {
+         @Override
+         public DensityFunction apply(final DensityFunction input) {
+            return visitor.apply(input.mapChildren(this));
+         }
 
-            @Override
-            public DensityFunction.NoiseHolder visitNoise(final DensityFunction.NoiseHolder noise) {
-                return visitor.visitNoise(noise);
-            }
-        }
+         @Override
+         public DensityFunction.NoiseHolder visitNoise(final DensityFunction.NoiseHolder noise) {
+            return visitor.visitNoise(noise);
+         }
+      }
 
-        return new RecursiveVisitor().apply(this);
-    }
+      return new RecursiveVisitor().apply(this);
+   }
 
-    double minValue();
+   double minValue();
 
-    double maxValue();
+   double maxValue();
 
-    KeyDispatchDataCodec<? extends DensityFunction> codec();
+   KeyDispatchDataCodec<? extends DensityFunction> codec();
 
-    default DensityFunction clamp(final double min, final double max) {
-        return new DensityFunctions.Clamp(this, min, max);
-    }
+   default DensityFunction clamp(final double min, final double max) {
+      return new DensityFunctions.Clamp(this, min, max);
+   }
 
-    default DensityFunction abs() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.ABS);
-    }
+   default DensityFunction abs() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.ABS);
+   }
 
-    default DensityFunction square() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUARE);
-    }
+   default DensityFunction square() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUARE);
+   }
 
-    default DensityFunction cube() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.CUBE);
-    }
+   default DensityFunction cube() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.CUBE);
+   }
 
-    default DensityFunction halfNegative() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.HALF_NEGATIVE);
-    }
+   default DensityFunction halfNegative() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.HALF_NEGATIVE);
+   }
 
-    default DensityFunction quarterNegative() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.QUARTER_NEGATIVE);
-    }
+   default DensityFunction quarterNegative() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.QUARTER_NEGATIVE);
+   }
 
-    default DensityFunction invert() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.INVERT);
-    }
+   default DensityFunction invert() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.INVERT);
+   }
 
-    default DensityFunction squeeze() {
-        return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUEEZE);
-    }
+   default DensityFunction squeeze() {
+      return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUEEZE);
+   }
 
-    interface ContextProvider {
-        DensityFunction.FunctionContext forIndex(int index);
+   interface ContextProvider {
+      DensityFunction.FunctionContext forIndex(int index);
 
-        void fillAllDirectly(double[] output, DensityFunction function);
-    }
+      void fillAllDirectly(double[] output, DensityFunction function);
+   }
 
-    interface FunctionContext {
-        int blockX();
+   interface FunctionContext {
+      int blockX();
 
-        int blockY();
+      int blockY();
 
-        int blockZ();
+      int blockZ();
 
-        /**
-         * 🔧 MCRe：<b>精确采样坐标</b>（BigDecimal）。
-         *
-         * <p>为什么需要：{@link #blockX()} 返回 <b>int</b> → 采样坐标的天花板只有 2^31 格（±21.4 亿），
-         * 这正是「平面边境之地」的直接成因（坐标再大也会被 int 截断回绕）。
-         * 本方法给出不受 int 限制的精确坐标，供偏移缩放（WorldReposition）与精确噪声链使用。
-         *
-         * <p>默认实现回落到 int 坐标（保持 vanilla 语义与第三方实现兼容）；
-         * {@code NoiseChunk} 覆写为「精确区块原点 + 区块内偏移」。
-         *
-         * <p>⚠️ 用全限定名：{@code net.MinecraftTools.Math.DynamicAccuracy.BigDecimal} 与
-         * {@code java.math.BigDecimal} 同名，本文件已 import 后者。
-         */
-        default net.MinecraftTools.Math.DynamicAccuracy.BigDecimal blockXExact() {
-            return net.MinecraftTools.Math.DynamicAccuracy.BigDecimal.valueOf(this.blockX());
-        }
+      default long blockXAsLong() {
+         return this.blockX();
+      }
 
-        /** 🔧 MCRe：精确采样 Y 坐标（见 {@link #blockXExact()}）。 */
-        default net.MinecraftTools.Math.DynamicAccuracy.BigDecimal blockYExact() {
-            return net.MinecraftTools.Math.DynamicAccuracy.BigDecimal.valueOf(this.blockY());
-        }
+      default long blockZAsLong() {
+         return this.blockZ();
+      }
 
-        /** 🔧 MCRe：精确采样 Z 坐标（见 {@link #blockXExact()}）。 */
-        default net.MinecraftTools.Math.DynamicAccuracy.BigDecimal blockZExact() {
-            return net.MinecraftTools.Math.DynamicAccuracy.BigDecimal.valueOf(this.blockZ());
-        }
-    }
+      default BigDecimal blockXExact() {
+         return BigDecimal.valueOf(this.blockX());
+      }
 
-    record NoiseHolder(Holder<NormalNoise.NoiseParameters> noiseData, @Nullable NormalNoise noise) {
-        public static final Codec<DensityFunction.NoiseHolder> CODEC = NormalNoise.NoiseParameters.CODEC
-            .xmap(data -> new DensityFunction.NoiseHolder((Holder<NormalNoise.NoiseParameters>)data, null), DensityFunction.NoiseHolder::noiseData);
+      default BigDecimal blockYExact() {
+         return BigDecimal.valueOf(this.blockY());
+      }
 
-        public NoiseHolder(final Holder<NormalNoise.NoiseParameters> noiseData) {
-            this(noiseData, null);
-        }
+      default BigDecimal blockZExact() {
+         return BigDecimal.valueOf(this.blockZ());
+      }
+   }
 
-        public double getValue(final double x, final double y, final double z) {
-            return this.noise == null ? 0.0 : this.noise.getValue(x, y, z);
-        }
+   record NoiseHolder(Holder<NormalNoise.NoiseParameters> noiseData, @Nullable NormalNoise noise) {
+      public static final Codec<DensityFunction.NoiseHolder> CODEC = NormalNoise.NoiseParameters.CODEC
+         .xmap(data -> new DensityFunction.NoiseHolder((Holder<NormalNoise.NoiseParameters>)data, null), DensityFunction.NoiseHolder::noiseData);
 
-        /**
-         * 🔧 MCRe「使用 BigDecimal / BigInteger 重写地形」——精确版取值。
-         * <p>语义与原版一致（noise 未解析时返回 0.0），只是坐标以精确值传入，
-         * 由 {@link NormalNoise#getValueExact} 一路精确到晶格定位。
-         */
-        public double getValueExact(final BigDecimal x, final BigDecimal y, final BigDecimal z) {
-            return this.noise == null ? 0.0 : this.noise.getValueExact(x, y, z);
-        }
+      public NoiseHolder(final Holder<NormalNoise.NoiseParameters> noiseData) {
+         this(noiseData, null);
+      }
 
-        public double maxValue() {
-            return this.noise == null ? 2.0 : this.noise.maxValue();
-        }
-    }
+      public double getValue(final double x, final double y, final double z) {
+         return this.noise == null ? 0.0 : this.noise.getValue(x, y, z);
+      }
 
-    interface SimpleFunction extends DensityFunction {
-        @Override
-        default void fillArray(final double[] output, final DensityFunction.ContextProvider contextProvider) {
-            contextProvider.fillAllDirectly(output, this);
-        }
+      public double getValueExact(final BigDecimal x, final BigDecimal y, final BigDecimal z) {
+         return this.noise == null ? 0.0 : this.noise.getValueExact(x, y, z);
+      }
 
-        @Override
-        default DensityFunction mapChildren(final DensityFunction.Visitor visitor) {
-            return this;
-        }
-    }
+      public double maxValue() {
+         return this.noise == null ? 2.0 : this.noise.maxValue();
+      }
+   }
 
-    record SinglePointContext(int blockX, int blockY, int blockZ) implements DensityFunction.FunctionContext {
-    }
+   interface SimpleFunction extends DensityFunction {
+      @Override
+      default void fillArray(final double[] output, final DensityFunction.ContextProvider contextProvider) {
+         contextProvider.fillAllDirectly(output, this);
+      }
 
-    interface Visitor {
-        DensityFunction apply(DensityFunction input);
+      @Override
+      default DensityFunction mapChildren(final DensityFunction.Visitor visitor) {
+         return this;
+      }
+   }
 
-        default DensityFunction.NoiseHolder visitNoise(final DensityFunction.NoiseHolder noise) {
-            return noise;
-        }
-    }
+   record SinglePointContext(int blockX, int blockY, int blockZ) implements DensityFunction.FunctionContext {
+      public static DensityFunction.FunctionContext at(final long x, final int y, final long z) {
+         return (int)x == x && (int)z == z
+            ? new DensityFunction.SinglePointContext((int)x, y, (int)z)
+            : new DensityFunction.SinglePointContext.WidePointContext(x, y, z);
+      }
+
+      private record WidePointContext(long blockXAsLong, int blockY, long blockZAsLong) implements DensityFunction.FunctionContext {
+         @Override
+         public int blockX() {
+            return (int)this.blockXAsLong;
+         }
+
+         @Override
+         public int blockZ() {
+            return (int)this.blockZAsLong;
+         }
+
+         @Override
+         public BigDecimal blockXExact() {
+            return BigDecimal.valueOf(this.blockXAsLong);
+         }
+
+         @Override
+         public BigDecimal blockZExact() {
+            return BigDecimal.valueOf(this.blockZAsLong);
+         }
+      }
+   }
+
+   interface Visitor {
+      DensityFunction apply(DensityFunction input);
+
+      default DensityFunction.NoiseHolder visitNoise(final DensityFunction.NoiseHolder noise) {
+         return noise;
+      }
+   }
 }

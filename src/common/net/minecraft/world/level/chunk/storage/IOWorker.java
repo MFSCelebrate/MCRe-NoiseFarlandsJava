@@ -27,14 +27,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class IOWorker implements AutoCloseable, ChunkScanAccess {
-    /** 🔧 MCRe「256bit 坐标」：把坐标窗口锚点透传给底层的 {@link RegionFileStorage}。 */
-    public void setCoordinateWindowAnchor(
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 anchorX,
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 anchorZ
-    ) {
-        this.storage.setCoordinateWindowAnchor(anchorX, anchorZ);
-    }
-
     public static final Supplier<CompoundTag> STORE_EMPTY = () -> null;
     private static final Logger LOGGER = LogUtils.getLogger();
     private final AtomicBoolean shutdownRequested = new AtomicBoolean();

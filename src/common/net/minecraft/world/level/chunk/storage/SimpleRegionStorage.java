@@ -20,14 +20,6 @@ import org.jspecify.annotations.Nullable;
 
 public class SimpleRegionStorage implements AutoCloseable {
     private final IOWorker worker;
-    /** 🔧 MCRe「256bit 坐标」：把坐标窗口锚点透传给底层的 {@link RegionFileStorage}。 */
-    public void setCoordinateWindowAnchor(
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 anchorX,
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 anchorZ
-    ) {
-        this.worker.setCoordinateWindowAnchor(anchorX, anchorZ);
-    }
-
     private final DataFixer fixerUpper;
     private final DataFixTypes dataFixType;
 

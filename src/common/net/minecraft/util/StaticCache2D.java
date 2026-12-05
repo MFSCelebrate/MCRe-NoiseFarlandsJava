@@ -2,6 +2,7 @@ package net.minecraft.util;
 
 import java.util.Locale;
 import java.util.function.Consumer;
+import net.minecraft.world.level.ChunkPos;
 
 public class StaticCache2D<T> {
     private final int minX;
@@ -35,6 +36,20 @@ public class StaticCache2D<T> {
         for (Object o : this.cache) {
             consumer.accept((T)o);
         }
+    }
+
+    /**
+     * 🔧 256bit 坐标链：按区块坐标取缓存（超 int 范围直接判越界）。
+     *
+     * <p>缓存本身以 int 范围为中心构建，故宽坐标必然越界 ⇒ 抛
+     * {@link IllegalArgumentException}（与 int 版语义一致）。
+     */
+    public T get(final ChunkPos pos) {
+        if (!pos.fitsInInt()) {
+            throw new IllegalArgumentException("Requested out of range value " + pos + " from " + this);
+        }
+
+        return this.get((int)pos.x(), (int)pos.z());
     }
 
     public T get(final int x, final int z) {

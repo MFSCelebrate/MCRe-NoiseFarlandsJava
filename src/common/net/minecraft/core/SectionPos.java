@@ -1,291 +1,396 @@
 package net.minecraft.core;
 
 import io.netty.buffer.ByteBuf;
+import java.util.Objects;
 import java.util.Spliterators.AbstractSpliterator;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.entity.EntityAccess;
+import org.jspecify.annotations.Nullable;
 
-/**
- * SectionPos — 区块节坐标（MCRe NoiseFarlands 对象化版）
- *
- * <p>原版用 asLong() 将 (int x, int y, int z) 打包进 long（22+20+22 位），
- * 坐标上限被锁死在 ±2^23（约 8,388,607 区块节）。本版：移除打包系统，
- * SectionPos 对象本身即键（不可变 + hashCode/equals），坐标以 int 存储
- * （32 位，为后续 long/256-bit 升级保留），并适配 256-bit（Int256）。
- */
-public class SectionPos extends Vec3i {
-    public static final int SECTION_BITS = 4;
-    public static final int SECTION_SIZE = 16;
-    public static final int SECTION_BLOCK_COUNT = 4096;
-    public static final int SECTION_MASK = 15;
-    public static final int SECTION_HALF_SIZE = 8;
-    public static final int SECTION_MAX_INDEX = 15;
-    private static final int RELATIVE_X_SHIFT = 8;
-    private static final int RELATIVE_Y_SHIFT = 0;
-    private static final int RELATIVE_Z_SHIFT = 4;
-    public static final StreamCodec<ByteBuf, SectionPos> STREAM_CODEC = new StreamCodec<ByteBuf, SectionPos>() {
-        public SectionPos decode(final ByteBuf input) {
-            return SectionPos.of(input.readInt(), input.readInt(), input.readInt());
-        }
+public final class SectionPos implements Comparable<SectionPos> {
+   public static final int SECTION_BITS = 4;
+   public static final int SECTION_SIZE = 16;
+   public static final int SECTION_BLOCK_COUNT = 4096;
+   public static final int SECTION_MASK = 15;
+   public static final int SECTION_HALF_SIZE = 8;
+   public static final int SECTION_MAX_INDEX = 15;
+   private static final IntRefactor256 MIN_WIDE_SECTION = IntRefactor256.MIN_VALUE.shiftRight(4);
+   private static final IntRefactor256 MAX_WIDE_SECTION = IntRefactor256.MAX_VALUE.shiftRight(4);
+   private static final int RELATIVE_X_SHIFT = 8;
+   private static final int RELATIVE_Y_SHIFT = 0;
+   private static final int RELATIVE_Z_SHIFT = 4;
+   public static final StreamCodec<ByteBuf, SectionPos> STREAM_CODEC = new StreamCodec<ByteBuf, SectionPos>() {
+      public SectionPos decode(final ByteBuf input) {
+         return SectionPos.of(input.readInt(), input.readInt(), input.readInt());
+      }
 
-        public void encode(final ByteBuf output, final SectionPos value) {
-            output.writeInt(value.x());
-            output.writeInt(value.y());
-            output.writeInt(value.z());
-        }
-    };
+      public void encode(final ByteBuf output, final SectionPos value) {
+         int x = value.x();
+         int z = value.z();
+         output.writeInt(x);
+         output.writeInt(value.y);
+         output.writeInt(z);
+      }
+   };
+   private final int x;
+   private final int y;
+   private final int z;
+   private final @Nullable ChunkPos wideChunk;
 
-    private SectionPos(final int x, final int y, final int z) {
-        super(x, y, z);
-    }
+   private SectionPos(final int x, final int y, final int z) {
+      this(x, y, z, null);
+   }
 
-    public static SectionPos of(final int x, final int y, final int z) {
-        return new SectionPos(x, y, z);
-    }
+   private SectionPos(final int x, final int y, final int z, final @Nullable ChunkPos wideChunk) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+      this.wideChunk = wideChunk;
+   }
 
-    public static SectionPos of(final BlockPos pos) {
-        return new SectionPos(blockToSectionCoord(pos.getX()), blockToSectionCoord(pos.getY()), blockToSectionCoord(pos.getZ()));
-    }
+   public static SectionPos of(final int x, final int y, final int z) {
+      return new SectionPos(x, y, z);
+   }
 
-    public static SectionPos of(final ChunkPos pos, final int sectionY) {
-        return new SectionPos((int)pos.x(), sectionY, (int)pos.z());
-    }
+   public static SectionPos of(final BlockPos pos) {
+      int y = blockToSectionCoord(pos.getY());
+      return pos.fitsInInt() ? new SectionPos(blockToSectionCoord(pos.getX()), y, blockToSectionCoord(pos.getZ())) : of(ChunkPos.containing(pos), y);
+   }
 
-    public static SectionPos of(final EntityAccess entity) {
-        return of(entity.blockPosition());
-    }
+   public static SectionPos of(final ChunkPos pos, final int sectionY) {
+      return pos.fitsInInt() ? new SectionPos((int)pos.x(), sectionY, (int)pos.z()) : new SectionPos(0, sectionY, 0, pos);
+   }
 
-    public static SectionPos of(final Position pos) {
-        return new SectionPos(
-            (int)(Mth.lfloor(pos.x()) >> 4),
-            (int)(Mth.lfloor(pos.y()) >> 4),
-            (int)(Mth.lfloor(pos.z()) >> 4)
-        );
-    }
+   public static SectionPos of(final EntityAccess entity) {
+      return of(entity.blockPosition());
+   }
 
-    public static SectionPos bottomOf(final ChunkAccess chunk) {
-        return of(chunk.getPos(), chunk.getMinSectionY());
-    }
+   public static SectionPos of(final Position pos) {
+      return new SectionPos((int)(Mth.lfloor(pos.x()) >> 4), (int)(Mth.lfloor(pos.y()) >> 4), (int)(Mth.lfloor(pos.z()) >> 4));
+   }
 
-    public static int posToSectionCoord(final double pos) {
-        return blockToSectionCoord(Mth.floor(pos));
-    }
+   public static SectionPos bottomOf(final ChunkAccess chunk) {
+      return of(chunk.getPos(), chunk.getMinSectionY());
+   }
 
-    public static int blockToSectionCoord(final int blockCoord) {
-        return blockCoord >> 4;
-    }
+   public static int posToSectionCoord(final double pos) {
+      return (int)Mth.clamp(blockToSectionCoord(Mth.lfloor(pos)), -2147483648L, 2147483647L);
+   }
 
-    public static int blockToSectionCoord(final double coord) {
-        return Mth.floor(coord) >> 4;
-    }
+   public static int blockToSectionCoord(final int blockCoord) {
+      return blockCoord >> 4;
+   }
 
-    /** long 坐标 → 区块节坐标（ChunkPos long 化支持） */
-    public static long blockToSectionCoord(final long blockCoord) {
-        return blockCoord >> 4;
-    }
+   public static int blockToSectionCoord(final double coord) {
+      return posToSectionCoord(coord);
+   }
 
-    public static int sectionRelative(final int blockCoord) {
-        return blockCoord & 15;
-    }
+   public static long blockToSectionCoord(final long blockCoord) {
+      return blockCoord >> 4;
+   }
 
-    public static short sectionRelativePos(final BlockPos pos) {
-        int x = sectionRelative(pos.getX());
-        int y = sectionRelative(pos.getY());
-        int z = sectionRelative(pos.getZ());
-        return (short)(x << 8 | z << 4 | y << 0);
-    }
+   public static IntRefactor256 blockToSectionCoord(final IntRefactor256 blockCoord) {
+      return blockCoord.shiftRight(4);
+   }
 
-    public static int sectionRelativeX(final short relative) {
-        return relative >>> 8 & 15;
-    }
+   public static int sectionRelative(final int blockCoord) {
+      return blockCoord & 15;
+   }
 
-    public static int sectionRelativeY(final short relative) {
-        return relative >>> 0 & 15;
-    }
+   public static int sectionRelative(final IntRefactor256 blockCoord) {
+      return sectionRelative(blockCoord.toInt());
+   }
 
-    public static int sectionRelativeZ(final short relative) {
-        return relative >>> 4 & 15;
-    }
+   public static short sectionRelativePos(final BlockPos pos) {
+      boolean narrow = pos.fitsInInt();
+      int x = narrow ? sectionRelative(pos.getX()) : sectionRelative(pos.xExact());
+      int y = sectionRelative(pos.getY());
+      int z = narrow ? sectionRelative(pos.getZ()) : sectionRelative(pos.zExact());
+      return (short)(x << 8 | z << 4 | y << 0);
+   }
 
-    public int relativeToBlockX(final short relative) {
-        return this.minBlockX() + sectionRelativeX(relative);
-    }
+   public static int sectionRelativeX(final short relative) {
+      return relative >>> 8 & 15;
+   }
 
-    public int relativeToBlockY(final short relative) {
-        return this.minBlockY() + sectionRelativeY(relative);
-    }
+   public static int sectionRelativeY(final short relative) {
+      return relative >>> 0 & 15;
+   }
 
-    public int relativeToBlockZ(final short relative) {
-        return this.minBlockZ() + sectionRelativeZ(relative);
-    }
+   public static int sectionRelativeZ(final short relative) {
+      return relative >>> 4 & 15;
+   }
 
-    public BlockPos relativeToBlockPos(final short relative) {
-        return new BlockPos(this.relativeToBlockX(relative), this.relativeToBlockY(relative), this.relativeToBlockZ(relative));
-    }
+   public int relativeToBlockX(final short relative) {
+      return this.minBlockX() + sectionRelativeX(relative);
+   }
 
-    public static int sectionToBlockCoord(final int sectionCoord) {
-        return sectionCoord << 4;
-    }
+   public int relativeToBlockY(final short relative) {
+      return this.minBlockY() + sectionRelativeY(relative);
+   }
 
-    public static int sectionToBlockCoord(final int sectionCoord, final int offset) {
-        return sectionToBlockCoord(sectionCoord) + offset;
-    }
+   public int relativeToBlockZ(final short relative) {
+      return this.minBlockZ() + sectionRelativeZ(relative);
+   }
 
-    /** long 区块节坐标 → 方块坐标 */
-    public static long sectionToBlockCoordLong(final long sectionCoord) {
-        return sectionCoord << 4;
-    }
+   public BlockPos relativeToBlockPos(final short relative) {
+      return this.origin().offsetExact(sectionRelativeX(relative), sectionRelativeY(relative), sectionRelativeZ(relative));
+   }
 
-    public static long sectionToBlockCoordLong(final long sectionCoord, final long offset) {
-        return (sectionCoord << 4) + offset;
-    }
+   public static int sectionToBlockCoord(final int sectionCoord) {
+      return sectionCoord << 4;
+   }
 
-    public int x() {
-        return this.getX();
-    }
+   public static int sectionToBlockCoord(final int sectionCoord, final int offset) {
+      return sectionToBlockCoord(sectionCoord) + offset;
+   }
 
-    public int y() {
-        return this.getY();
-    }
+   public static long sectionToBlockCoordLong(final long sectionCoord) {
+      return sectionCoord << 4;
+   }
 
-    public int z() {
-        return this.getZ();
-    }
+   public static long sectionToBlockCoordLong(final long sectionCoord, final long offset) {
+      return (sectionCoord << 4) + offset;
+   }
 
-    public int minBlockX() {
-        return sectionToBlockCoord(this.x());
-    }
+   public static IntRefactor256 sectionToBlockCoord(final IntRefactor256 sectionCoord, final int relativeBlock) {
+      if (relativeBlock < 0 || relativeBlock >= 16) {
+         throw new IllegalArgumentException("Block index must be inside the section");
+      } else if (sectionCoord.compareTo(MIN_WIDE_SECTION) >= 0 && sectionCoord.compareTo(MAX_WIDE_SECTION) <= 0) {
+         IntRefactor256 origin = sectionCoord.shiftLeft(4);
+         return relativeBlock == 0 ? origin : origin.add(IntRefactor256.of(relativeBlock));
+      } else {
+         throw new ArithmeticException("Section is outside the signed 256-bit block range");
+      }
+   }
 
-    public int minBlockY() {
-        return sectionToBlockCoord(this.y());
-    }
+   public int x() {
+      return this.wideChunk == null ? this.x : Math.toIntExact(this.wideChunk.x());
+   }
 
-    public int minBlockZ() {
-        return sectionToBlockCoord(this.z());
-    }
+   public int y() {
+      return this.y;
+   }
 
-    public int maxBlockX() {
-        return sectionToBlockCoord(this.x(), 15);
-    }
+   public int z() {
+      return this.wideChunk == null ? this.z : Math.toIntExact(this.wideChunk.z());
+   }
 
-    public int maxBlockY() {
-        return sectionToBlockCoord(this.y(), 15);
-    }
+   public boolean fitsInInt() {
+      return this.wideChunk == null;
+   }
 
-    public int maxBlockZ() {
-        return sectionToBlockCoord(this.z(), 15);
-    }
+   public int getX() {
+      return this.x();
+   }
 
-    public BlockPos origin() {
-        return new BlockPos(sectionToBlockCoord(this.x()), sectionToBlockCoord(this.y()), sectionToBlockCoord(this.z()));
-    }
+   public int getY() {
+      return this.y;
+   }
 
-    // ═══════════ far lands long 化（MCRe NoiseFarlands） ═══════════
-    // 区块节坐标（int，2^27 级）本身不会溢出 int，但「section → 方块坐标」的
-    // sectionCoord << 4 在 sectionCoord > 2^27 时溢出（即世界方块坐标 > 2^31）。
-    // 渲染管线（编译/遮挡剔除/排序）统一用 long 版方块坐标。
+   public int getZ() {
+      return this.z();
+   }
 
-    /** section 原点方块坐标（long，防 2^31 溢出） */
-    public long minBlockXLong() {
-        return (long)this.x() << 4;
-    }
+   public IntRefactor256 xExact() {
+      return this.wideChunk == null ? IntRefactor256.of(this.x) : this.wideChunk.xExact();
+   }
 
-    public long minBlockYLong() {
-        return (long)this.y() << 4;
-    }
+   public IntRefactor256 zExact() {
+      return this.wideChunk == null ? IntRefactor256.of(this.z) : this.wideChunk.zExact();
+   }
 
-    public long minBlockZLong() {
-        return (long)this.z() << 4;
-    }
+   public SectionPos withY(final int sectionY) {
+      return sectionY == this.y ? this : new SectionPos(this.x, sectionY, this.z, this.wideChunk);
+   }
 
-    /** section 中心方块坐标（long） */
-    public long centerXLong() {
-        return ((long)this.x() << 4) + 8;
-    }
+   @Override
+   public boolean equals(final Object other) {
+      return this == other
+         || other instanceof SectionPos pos && this.y == pos.y && this.x == pos.x && this.z == pos.z && Objects.equals(this.wideChunk, pos.wideChunk);
+   }
 
-    public long centerYLong() {
-        return ((long)this.y() << 4) + 8;
-    }
+   @Override
+   public int hashCode() {
+      return this.wideChunk == null ? (this.y + this.z * 31) * 31 + this.x : 31 * this.wideChunk.hashCode() + this.y;
+   }
 
-    public long centerZLong() {
-        return ((long)this.z() << 4) + 8;
-    }
+   public int compareTo(final SectionPos pos) {
+      int yOrder = Integer.compare(this.y, pos.y);
+      if (yOrder != 0) {
+         return yOrder;
+      } else if (this.wideChunk == null && pos.wideChunk == null) {
+         int zOrder = Integer.compare(this.z, pos.z);
+         return zOrder == 0 ? Integer.compare(this.x, pos.x) : zOrder;
+      } else {
+         int zOrder = this.zExact().compareTo(pos.zExact());
+         return zOrder == 0 ? this.xExact().compareTo(pos.xExact()) : zOrder;
+      }
+   }
 
-    public BlockPos center() {
-        return this.origin().offset(8, 8, 8);
-    }
+   @Override
+   public String toString() {
+      String xText = this.wideChunk == null ? Integer.toString(this.x) : this.xExact().toString();
+      String zText = this.wideChunk == null ? Integer.toString(this.z) : this.zExact().toString();
+      return "SectionPos{x=" + xText + ", y=" + this.y + ", z=" + zText + "}";
+   }
 
-    public ChunkPos chunk() {
-        return new ChunkPos(this.x(), this.z());
-    }
+   public int minBlockX() {
+      return sectionToBlockCoord(this.x());
+   }
 
-    public SectionPos offset(final int x, final int y, final int z) {
-        return x == 0 && y == 0 && z == 0 ? this : new SectionPos(this.x() + x, this.y() + y, this.z() + z);
-    }
+   public int minBlockY() {
+      return sectionToBlockCoord(this.y());
+   }
 
-    public Stream<BlockPos> blocksInside() {
-        return BlockPos.betweenClosedStream(this.minBlockX(), this.minBlockY(), this.minBlockZ(), this.maxBlockX(), this.maxBlockY(), this.maxBlockZ());
-    }
+   public int minBlockZ() {
+      return sectionToBlockCoord(this.z());
+   }
 
-    public static Stream<SectionPos> cube(final SectionPos center, final int radius) {
-        int x = center.x();
-        int y = center.y();
-        int z = center.z();
-        return betweenClosedStream(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius);
-    }
+   public int maxBlockX() {
+      return sectionToBlockCoord(this.x(), 15);
+   }
 
-    public static Stream<SectionPos> aroundChunk(final ChunkPos center, final int radius, final int minSection, final int maxSection) {
-        int x = (int)center.x();
-        int z = (int)center.z();
-        return betweenClosedStream(x - radius, minSection, z - radius, x + radius, maxSection, z + radius);
-    }
+   public int maxBlockY() {
+      return sectionToBlockCoord(this.y(), 15);
+   }
 
-    public static Stream<SectionPos> betweenClosedStream(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
-        return StreamSupport.stream(new AbstractSpliterator<SectionPos>((maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1), 64) {
-            private final Cursor3D cursor = new Cursor3D(minX, minY, minZ, maxX, maxY, maxZ);
+   public int maxBlockZ() {
+      return sectionToBlockCoord(this.z(), 15);
+   }
 
-            @Override
-            public boolean tryAdvance(final Consumer<? super SectionPos> action) {
-                if (this.cursor.advance()) {
-                    action.accept(new SectionPos(this.cursor.nextX(), this.cursor.nextY(), this.cursor.nextZ()));
-                    return true;
-                } else {
-                    return false;
-                }
+   public BlockPos origin() {
+      return this.wideChunk == null
+         ? BlockPos.of(this.minBlockXLong(), sectionToBlockCoord(this.y()), this.minBlockZLong())
+         : BlockPos.of(this.wideChunk.getBlockXExact(0), sectionToBlockCoord(this.y()), this.wideChunk.getBlockZExact(0));
+   }
+
+   public long minBlockXLong() {
+      return this.wideChunk == null ? (long)this.x << 4 : this.wideChunk.getMinBlockX();
+   }
+
+   public long minBlockYLong() {
+      return (long)this.y() << 4;
+   }
+
+   public long minBlockZLong() {
+      return this.wideChunk == null ? (long)this.z << 4 : this.wideChunk.getMinBlockZ();
+   }
+
+   public long centerXLong() {
+      return this.wideChunk == null ? ((long)this.x << 4) + 8L : this.wideChunk.getMiddleBlockX();
+   }
+
+   public long centerYLong() {
+      return ((long)this.y() << 4) + 8L;
+   }
+
+   public long centerZLong() {
+      return this.wideChunk == null ? ((long)this.z << 4) + 8L : this.wideChunk.getMiddleBlockZ();
+   }
+
+   public BlockPos center() {
+      return this.origin().offset(8, 8, 8);
+   }
+
+   public ChunkPos chunk() {
+      return this.wideChunk == null ? new ChunkPos(this.x, this.z) : this.wideChunk;
+   }
+
+   public SectionPos offset(final int x, final int y, final int z) {
+      int sectionY = Math.addExact(this.y, y);
+      if (x == 0 && z == 0) {
+         return this.withY(sectionY);
+      }
+
+      if (this.wideChunk != null) {
+         return of(this.wideChunk.offset(x, z), sectionY);
+      }
+
+      long sectionX = (long)this.x + x;
+      long sectionZ = (long)this.z + z;
+      return (int)sectionX == sectionX && (int)sectionZ == sectionZ
+         ? new SectionPos((int)sectionX, sectionY, (int)sectionZ)
+         : of(new ChunkPos(sectionX, sectionZ), sectionY);
+   }
+
+   public Stream<BlockPos> blocksInside() {
+      return BlockPos.betweenClosedStream(this.minBlockX(), this.minBlockY(), this.minBlockZ(), this.maxBlockX(), this.maxBlockY(), this.maxBlockZ());
+   }
+
+   public static Stream<SectionPos> cube(final SectionPos center, final int radius) {
+      int x = center.x();
+      int y = center.y();
+      int z = center.z();
+      return betweenClosedStream(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius);
+   }
+
+   public static Stream<SectionPos> aroundChunk(final ChunkPos center, final int radius, final int minSection, final int maxSection) {
+      int x = (int)center.x();
+      int z = (int)center.z();
+      return betweenClosedStream(x - radius, minSection, z - radius, x + radius, maxSection, z + radius);
+   }
+
+   public static Stream<SectionPos> betweenClosedStream(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
+      return StreamSupport.stream(new AbstractSpliterator<SectionPos>((maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1), 64) {
+         private final Cursor3D cursor = new Cursor3D(minX, minY, minZ, maxX, maxY, maxZ);
+
+         @Override
+         public boolean tryAdvance(final Consumer<? super SectionPos> action) {
+            if (this.cursor.advance()) {
+               action.accept(new SectionPos(this.cursor.nextX(), this.cursor.nextY(), this.cursor.nextZ()));
+               return true;
+            } else {
+               return false;
             }
-        }, false);
-    }
+         }
+      }, false);
+   }
 
-    /** 遍历方块位置周围及所在区块节（对象化，替代原 long 打包回调） */
-    public static void aroundAndAtBlockPos(final BlockPos blockPos, final Consumer<SectionPos> sectionConsumer) {
-        aroundAndAtBlockPos(blockPos.getX(), blockPos.getY(), blockPos.getZ(), sectionConsumer);
-    }
+   public static void aroundAndAtBlockPos(final BlockPos blockPos, final Consumer<SectionPos> sectionConsumer) {
+      if (blockPos.fitsInInt()) {
+         aroundAndAtBlockPos(blockPos.getX(), blockPos.getY(), blockPos.getZ(), sectionConsumer);
+      } else {
+         SectionPos center = of(blockPos);
+         short local = sectionRelativePos(blockPos);
+         int x = sectionRelativeX(local);
+         int y = sectionRelativeY(local);
+         int z = sectionRelativeZ(local);
 
-    public static void aroundAndAtBlockPos(final int blockX, final int blockY, final int blockZ, final Consumer<SectionPos> sectionConsumer) {
-        int minSectionX = blockToSectionCoord(blockX - 1);
-        int maxSectionX = blockToSectionCoord(blockX + 1);
-        int minSectionY = blockToSectionCoord(blockY - 1);
-        int maxSectionY = blockToSectionCoord(blockY + 1);
-        int minSectionZ = blockToSectionCoord(blockZ - 1);
-        int maxSectionZ = blockToSectionCoord(blockZ + 1);
-        if (minSectionX == maxSectionX && minSectionY == maxSectionY && minSectionZ == maxSectionZ) {
-            sectionConsumer.accept(of(minSectionX, minSectionY, minSectionZ));
-        } else {
-            for (int sectionX = minSectionX; sectionX <= maxSectionX; sectionX++) {
-                for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
-                    for (int sectionZ = minSectionZ; sectionZ <= maxSectionZ; sectionZ++) {
-                        sectionConsumer.accept(of(sectionX, sectionY, sectionZ));
-                    }
-                }
+         for (int dx = x == 0 ? -1 : 0; dx <= (x == 15 ? 1 : 0); dx++) {
+            for (int dy = y == 0 ? -1 : 0; dy <= (y == 15 ? 1 : 0); dy++) {
+               for (int dz = z == 0 ? -1 : 0; dz <= (z == 15 ? 1 : 0); dz++) {
+                  sectionConsumer.accept(center.offset(dx, dy, dz));
+               }
             }
-        }
-    }
+         }
+      }
+   }
 
-    
+   public static void aroundAndAtBlockPos(final int blockX, final int blockY, final int blockZ, final Consumer<SectionPos> sectionConsumer) {
+      int minSectionX = (int)blockToSectionCoord(blockX - 1L);
+      int maxSectionX = (int)blockToSectionCoord(blockX + 1L);
+      int minSectionY = (int)blockToSectionCoord(blockY - 1L);
+      int maxSectionY = (int)blockToSectionCoord(blockY + 1L);
+      int minSectionZ = (int)blockToSectionCoord(blockZ - 1L);
+      int maxSectionZ = (int)blockToSectionCoord(blockZ + 1L);
+      if (minSectionX == maxSectionX && minSectionY == maxSectionY && minSectionZ == maxSectionZ) {
+         sectionConsumer.accept(of(minSectionX, minSectionY, minSectionZ));
+      } else {
+         for (int sectionX = minSectionX; sectionX <= maxSectionX; sectionX++) {
+            for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
+               for (int sectionZ = minSectionZ; sectionZ <= maxSectionZ; sectionZ++) {
+                  sectionConsumer.accept(of(sectionX, sectionY, sectionZ));
+               }
+            }
+         }
+      }
+   }
 }

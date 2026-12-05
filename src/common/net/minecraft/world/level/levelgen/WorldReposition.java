@@ -160,6 +160,13 @@ public final class WorldReposition {
     }
 
     /**
+     * 🔧 256bit 坐标链：long 版表面噪声变换（超 int 坐标不截断）。
+     */
+    public static double repositionSurface(final long pos, final Direction.Axis axis) {
+        return surfaceNoiseOffsetEnabled ? reposition(pos, axis) : pos;
+    }
+
+    /**
      * 🔧 MCRe：读指定轴的缩放因子（用于逆运算，如 {@link #inverseY} 把世界 Y 还原到玩家 Y）。
      */
     public static BigDecimal getScale(final Direction.Axis axis) {

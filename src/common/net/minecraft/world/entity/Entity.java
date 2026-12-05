@@ -1779,12 +1779,12 @@ public abstract class Entity
             BlockPos entityPosition = this.blockPosition();
             double x = this.getX() + (this.random.nextDouble() - 0.5) * this.dimensions.width();
             double z = this.getZ() + (this.random.nextDouble() - 0.5) * this.dimensions.width();
-            if (entityPosition.getX() != pos.getX()) {
-                x = Mth.clamp(x, pos.getX(), pos.getX() + 1.0);
+            if (entityPosition.getXAsLong() != pos.getXAsLong()) {
+                x = Mth.clamp(x, pos.getXAsDouble(), pos.getXAsDouble() + 1.0);
             }
 
-            if (entityPosition.getZ() != pos.getZ()) {
-                z = Mth.clamp(z, pos.getZ(), pos.getZ() + 1.0);
+            if (entityPosition.getZAsLong() != pos.getZAsLong()) {
+                z = Mth.clamp(z, pos.getZAsDouble(), pos.getZAsDouble() + 1.0);
             }
 
             this.level()
@@ -1874,22 +1874,6 @@ public abstract class Entity
      * <p>默认关闭（其它实体走原 double 路径，行为逐位不变、零开销）；{@link Player} 覆写为 true。
      */
     protected boolean usesPrecisePosition() {
-        // 🔧 MCRe「256bit 坐标」分级启用：实体坐标超出 int 可表示范围（±2³¹ 格）时，
-        //   int 截断的 blockPosition()/chunkPosition() 会跑到「镜像位置」⇒ 交互/判定/寻路全错
-        //   ⇒ 该实体启用精确位置（帧架构）；近处实体零开销（一次 double 比较）。
-        //   ⚠ 判定用 this.position（原始 double）而不是 getX()（后者在有精确值时返回投影 ⇒ 会循环依赖）。
-        return this.alwaysUsesPrecisePosition()
-            || (net.MinecraftTools.coordinates.Coordinate256Mode.enabled()
-                && net.MinecraftTools.coordinates.Coordinate256Mode.needsPrecisePosition(this.position.x, this.position.z));
-    }
-
-    /**
-     * 🔧 MCRe「高精度位置」：本实体是否<b>永久</b>启用高精度位置。
-     *
-     * <p>{@link Player} 覆写为 true（玩家坐标必须始终精确）；其它实体走
-     * {@link #usesPrecisePosition()} 的<b>分级</b>判定（仅远坐标实体启用，离开超界区后释放）。
-     */
-    protected boolean alwaysUsesPrecisePosition() {
         return false;
     }
 
@@ -1901,11 +1885,6 @@ public abstract class Entity
     /** 🔧 MCRe「高精度位置」：把 vanilla 的位置写入同步到高精度槽位（投影回填保护由 PrecisePosition 内部处理）。 */
     private void syncPrecisePosition(final double x, final double y, final double z) {
         if (!this.usesPrecisePosition()) {
-            // 🔧 分级实体离开超界区 ⇒ 释放精确位置（double 在 ±9×10¹⁵ 格内仍精确 ⇒ 回退无损）
-            if (this.precisePosition != null && !this.alwaysUsesPrecisePosition()) {
-                this.precisePosition = null;
-            }
-
             return;
         }
 
@@ -3008,10 +2987,10 @@ public abstract class Entity
 
             for (int i = 0; i < 2; i++) {
                 serverLevel.sendParticles(
-                        ParticleTypes.SPLASH, pos.getX() + random.nextDouble(), pos.getY() + 1, pos.getZ() + random.nextDouble(), 1, 0.0, 0.0, 0.0, 1.0
+                        ParticleTypes.SPLASH, pos.getXAsDouble() + random.nextDouble(), pos.getY() + 1, pos.getZAsDouble() + random.nextDouble(), 1, 0.0, 0.0, 0.0, 1.0
                 );
                 serverLevel.sendParticles(
-                        ParticleTypes.BUBBLE, pos.getX() + random.nextDouble(), pos.getY() + 1, pos.getZ() + random.nextDouble(), 1, 0.0, 0.01, 0.0, 0.2
+                        ParticleTypes.BUBBLE, pos.getXAsDouble() + random.nextDouble(), pos.getY() + 1, pos.getZAsDouble() + random.nextDouble(), 1, 0.0, 0.01, 0.0, 0.2
                 );
             }
         }
@@ -3050,7 +3029,7 @@ public abstract class Entity
 
     protected void moveTowardsClosestSpace(final double x, final double y, final double z) {
         BlockPos pos = BlockPos.containing(x, y, z);
-        Vec3 delta = new Vec3(x - pos.getX(), y - pos.getY(), z - pos.getZ());
+        Vec3 delta = new Vec3(x - pos.getXAsDouble(), y - pos.getY(), z - pos.getZAsDouble());
         BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
         Direction closestDirection = Direction.UP;
         double closest = Double.MAX_VALUE;
@@ -3920,49 +3899,6 @@ public abstract class Entity
 
     public final int getBlockX() {
         return this.blockPosition.getX();
-    }
-
-    /**
-     * 🔧 MCRe「256bit 坐标」——本实体的<b>局部</b>方块坐标（int，安全）。
-     *
-     * <p>⚠ vanilla 的碰撞 / 射线拾取 / 方块查询链都用 <b>int</b> 的 {@code BlockPos}
-     * ⇒ 实体坐标一旦超出 ±2³¹ 格，{@code blockPosition()} 会截断成「镜像位置」⇒
-     * <b>碰撞失效（穿墙）、射线碰不到方块</b>。
-     * ⇒ 正解是让实体坐标保持<b>局部</b>（窗口内），绝对坐标由锚点还原（1.18.1 BigInteger 版即如此）。
-     *
-     * @return 局部方块 X（int）
-     */
-    public int getLocalBlockX() {
-        return Mth.floor(this.position.x);
-    }
-
-    /** 🔧 MCRe「256bit 坐标」——本实体的局部方块 Z（int，安全）。 */
-    public int getLocalBlockZ() {
-        return Mth.floor(this.position.z);
-    }
-
-    /**
-     * 🔧 MCRe「256bit 坐标」——本实体的<b>绝对</b>方块坐标（256 位）。
-     *
-     * <p>需要「绝对坐标」判定时（存档、网络、跨区块逻辑）用它，避免 int 截断。
-     *
-     * @return 绝对方块 X（256 位）
-     */
-    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockX() {
-        if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            return serverLevel.absoluteBlockX(this.getLocalBlockX());
-        }
-
-        return net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long) this.getLocalBlockX());
-    }
-
-    /** 🔧 MCRe「256bit 坐标」——本实体的绝对方块 Z（256 位）。 */
-    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteBlockZ() {
-        if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            return serverLevel.absoluteBlockZ(this.getLocalBlockZ());
-        }
-
-        return net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of((long) this.getLocalBlockZ());
     }
 
     public final double getX() {

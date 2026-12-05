@@ -134,22 +134,7 @@ public class DebugEntryDensityFunctionsMonitor implements DebugScreenEntry {
         }
 
         // 在 Terrain XYZ（玩家 block 坐标）上离线 compute——各噪声节点内部自行 reposition 到地形坐标
-        this.cachedTree.compute(new DensityFunction.FunctionContext() {
-            @Override
-            public int blockX() {
-                return (int)feetPos.getX();
-            }
-
-            @Override
-            public int blockY() {
-                return (int)feetPos.getY();
-            }
-
-            @Override
-            public int blockZ() {
-                return (int)feetPos.getZ();
-            }
-        });
+        this.cachedTree.compute(DensityFunction.SinglePointContext.at(feetPos.getXAsLong(), feetPos.getY(), feetPos.getZAsLong()));
         // compute 完成后 lastSnapshot 已发布（end 的根快照），display 直接显示
     }
 

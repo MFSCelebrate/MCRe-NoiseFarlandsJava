@@ -330,9 +330,21 @@ public class Mth {
 
     @Deprecated
     public static long getSeed(final int x, final int y, final int z) {
-        long seed = x * 3129871 ^ z * 116129781L ^ y;
-        seed = seed * seed * 42317861L + seed * 11L;
-        return seed >> 16;
+        return mixPositionSeed(x * 3129871 ^ z * 116129781L ^ y);
+    }
+
+    /**
+     * 🔧 256bit 坐标链：long 版位置种子（超 int 坐标不截断）。
+     *
+     * <p>int 版保持原语义（含 int 乘法的溢出行为）；long 版在坐标仍在 int 内时与 int 版逐位一致。
+     */
+    public static long getSeed(final long x, final int y, final long z) {
+        final long xSeed = (int) x == x ? (int) x * 3129871 : x * 3129871L;
+        return mixPositionSeed(xSeed ^ z * 116129781L ^ y);
+    }
+
+    private static long mixPositionSeed(final long seed) {
+        return seed * seed * 42317861L + seed * 11L >> 16;
     }
 
     public static UUID createInsecureUUID(final RandomSource random) {

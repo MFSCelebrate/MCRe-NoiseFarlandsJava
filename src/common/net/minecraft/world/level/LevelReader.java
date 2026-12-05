@@ -79,7 +79,8 @@ public interface LevelReader
     }
 
     default BlockPos getHeightmapPos(final Heightmap.Types type, final BlockPos pos) {
-        return new BlockPos(pos.getX(), this.getHeight(type, pos.getX(), pos.getZ()), pos.getZ());
+        // 🔧 256bit 坐标链：宽坐标下 getX()/getZ() 会抛异常 ⇒ 用 atY 保留宽坐标
+        return pos.atY(this.getHeight(type, pos));
     }
 
     default boolean isEmptyBlock(final BlockPos pos) {
@@ -175,6 +176,14 @@ public interface LevelReader
         return this.getBrightness(LightLayer.SKY, pos) - this.getSkyDarken();
     }
 
+    /**
+     * 🔧 256bit 坐标链：按方块坐标判断区块是否存在（宽坐标 ⇒ int 键缓存无此区块 ⇒ false）。
+     */
+    default boolean hasChunk(final BlockPos pos) {
+        final ChunkPos chunk = ChunkPos.containing(pos);
+        return chunk.fitsInInt() && this.hasChunk((int) chunk.x(), (int) chunk.z());
+    }
+
     @Deprecated
     default boolean hasChunkAt(final int blockX, final int blockZ) {
         return this.hasChunk(SectionPos.blockToSectionCoord(blockX), SectionPos.blockToSectionCoord(blockZ));
@@ -187,7 +196,33 @@ public interface LevelReader
 
     @Deprecated
     default boolean hasChunksAt(final BlockPos pos0, final BlockPos pos1) {
-        return this.hasChunksAt(pos0.getX(), pos0.getY(), pos0.getZ(), pos1.getX(), pos1.getY(), pos1.getZ());
+        return pos1.getY() >= this.getMinY()
+            && pos0.getY() <= this.getMaxY()
+            && this.hasChunksAt(pos0.getXAsLong(), pos0.getZAsLong(), pos1.getXAsLong(), pos1.getZAsLong());
+    }
+
+    /**
+     * 🔧 256bit 坐标链：long 版区块范围判定（超 int 范围 ⇒ 保守返回 false）。
+     */
+    @Deprecated
+    default boolean hasChunksAt(final long x0, final long z0, final long x1, final long z1) {
+        final long chunkX0 = SectionPos.blockToSectionCoord(x0);
+        final long chunkX1 = SectionPos.blockToSectionCoord(x1);
+        final long chunkZ0 = SectionPos.blockToSectionCoord(z0);
+        final long chunkZ1 = SectionPos.blockToSectionCoord(z1);
+        if ((int) chunkX0 == chunkX0 && (int) chunkX1 == chunkX1 && (int) chunkZ0 == chunkZ0 && (int) chunkZ1 == chunkZ1) {
+            for (int chunkX = (int) chunkX0; chunkX <= (int) chunkX1; chunkX++) {
+                for (int chunkZ = (int) chunkZ0; chunkZ <= (int) chunkZ1; chunkZ++) {
+                    if (!this.hasChunk(chunkX, chunkZ)) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     @Deprecated

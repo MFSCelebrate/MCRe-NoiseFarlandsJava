@@ -49,9 +49,9 @@ public class SectionCopy {
     }
 
     public BlockState getBlockState(final BlockPos pos) {
-        int x = pos.getX();
+        int x = (int)pos.getXAsLong();
         int y = pos.getY();
-        int z = pos.getZ();
+        int z = (int)pos.getZAsLong();
         if (this.debug) {
             BlockState blockState = null;
             if (y == 60) {

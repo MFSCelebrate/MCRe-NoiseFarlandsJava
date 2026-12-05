@@ -58,7 +58,7 @@ public class ClientChunkCache extends ChunkSource {
         }
 
         ChunkPos pos = chunk.getPos();
-        return pos.x() == x && pos.z() == z;
+        return pos.fitsInInt() && pos.x() == x && pos.z() == z;
     }
 
     public void drop(final ChunkPos pos) {

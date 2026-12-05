@@ -1067,12 +1067,6 @@ public class Hud {
     }
 
     private void updateVignetteBrightness(final Entity camera) {
-        // 🔧 MCRe「256bit 坐标」：暗角亮度要做【方块级】亮度查询 ⇒ 远坐标下 BlockPos.containing 截断成镜像位置
-        //   ⇒ 亮度错 ⇒ 超界时跳过（保持当前暗角值）✓
-        if (net.MinecraftTools.coordinates.Coordinate256Mode.exceedsIntBlockRange(camera.getX(), camera.getZ())) {
-            return;
-        }
-
         BlockPos blockPos = BlockPos.containing(camera.getX(), camera.getEyeY(), camera.getZ());
         float levelBrightness = Lightmap.getBrightness(camera.level().dimensionType(), camera.level().getMaxLocalRawBrightness(blockPos));
         float brightness = Mth.clamp(1.0F - levelBrightness, 0.0F, 1.0F);

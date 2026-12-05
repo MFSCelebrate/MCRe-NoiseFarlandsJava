@@ -378,9 +378,9 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
                         : ParticleTypes.SMOKE;
                     this.addParticle(
                         particleType,
-                        rainParticlePosition.getX() + blockX,
+                        rainParticlePosition.getXAsDouble() + blockX,
                         rainParticlePosition.getY() + particleY,
-                        rainParticlePosition.getZ() + blockZ,
+                        rainParticlePosition.getZAsDouble() + blockZ,
                         0.0,
                         0.0,
                         0.0
@@ -659,10 +659,10 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
 
     private void spawnParticle(final BlockPos pos, final ParticleOptions dripParticle, final VoxelShape dripShape, final double height) {
         this.spawnFluidParticle(
-            pos.getX() + dripShape.min(Direction.Axis.X),
-            pos.getX() + dripShape.max(Direction.Axis.X),
-            pos.getZ() + dripShape.min(Direction.Axis.Z),
-            pos.getZ() + dripShape.max(Direction.Axis.Z),
+            pos.getXAsDouble() + dripShape.min(Direction.Axis.X),
+            pos.getXAsDouble() + dripShape.max(Direction.Axis.X),
+            pos.getZAsDouble() + dripShape.min(Direction.Axis.Z),
+            pos.getZAsDouble() + dripShape.max(Direction.Axis.Z),
             height,
             dripParticle
         );
@@ -1021,7 +1021,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
     public int calculateBlockTint(final BlockPos pos, final ColorResolver colorResolver) {
         int dist = Minecraft.getInstance().options.biomeBlendRadius().get();
         if (dist == 0) {
-            return colorResolver.getColor(this.getBiome(pos).value(), pos.getX(), pos.getZ());
+            return colorResolver.getColor(this.getBiome(pos).value(), pos.getXAsDouble(), pos.getZAsDouble());
         }
 
         int count = (dist * 2 + 1) * (dist * 2 + 1);
@@ -1110,7 +1110,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
                                     .particleEngine
                                     .add(
                                         new TerrainParticle(
-                                            this, pos.getX() + x, pos.getY() + y, pos.getZ() + z, relX - 0.5, relY - 0.5, relZ - 0.5, blockState, pos
+                                            this, pos.getXAsDouble() + x, pos.getY() + y, pos.getZAsDouble() + z, relX - 0.5, relY - 0.5, relZ - 0.5, blockState, pos
                                         )
                                     );
                             }

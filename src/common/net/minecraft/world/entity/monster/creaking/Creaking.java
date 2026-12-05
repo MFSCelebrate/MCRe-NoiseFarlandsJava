@@ -597,13 +597,17 @@ public class Creaking extends Monster {
         private static final int MAX_DISTANCE_TO_HOME_SQ = 1024;
 
         @Override
-        public PathType getPathType(final PathfindingContext context, final int x, final int y, final int z) {
+        public PathType getPathType(final PathfindingContext context, final long x, final int y, final long z) {
             BlockPos homePos = Creaking.this.getHomePos();
             if (homePos == null) {
                 return super.getPathType(context, x, y, z);
             }
 
-            double homeDistance = homePos.distSqr(new Vec3i(x, y, z));
+            // 🔧 256bit 坐标链：x/z 为 long ⇒ 用 double 直接算平方距离（等价 Vec3i.distSqr）
+            final double homeDx = x - homePos.getXAsLong();
+            final double homeDy = y - homePos.getY();
+            final double homeDz = z - homePos.getZAsLong();
+            final double homeDistance = homeDx * homeDx + homeDy * homeDy + homeDz * homeDz;
             return homeDistance > 1024.0 && homeDistance >= homePos.distSqr(context.mobPosition()) ? PathType.BLOCKED : super.getPathType(context, x, y, z);
         }
     }

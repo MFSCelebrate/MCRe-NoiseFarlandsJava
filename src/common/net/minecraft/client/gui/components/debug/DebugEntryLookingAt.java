@@ -18,9 +18,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jspecify.annotations.Nullable;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-
 
 public abstract class DebugEntryLookingAt implements DebugScreenEntry {
    private static final int RANGE = 20;
@@ -103,7 +100,9 @@ public abstract class DebugEntryLookingAt implements DebugScreenEntry {
       @Override
       public void extractInfo(final DebugScreenDisplayer displayer, final List<String> result, final Level level, final BlockPos pos) {
          StateType stateInstance = this.getInstance(level, pos);
-         displayer.addFactToGroup(this.group(), "Coordinates", fact -> fact.value(pos.getX()).text(", ").value(pos.getY()).text(", ").value(pos.getZ()));
+         displayer.addFactToGroup(
+            this.group(), "Coordinates", fact -> fact.value(pos.xExact().toString()).text(", ").value(pos.getY()).text(", ").value(pos.zExact().toString())
+         );
          displayer.addFactToGroup(this.group(), "Type", fact -> fact.value(stateInstance.typeHolder().getRegisteredName()));
          this.addStateProperties(displayer, stateInstance);
       }

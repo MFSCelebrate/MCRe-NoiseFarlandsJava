@@ -21,41 +21,11 @@ public class VoidStartPlatformFeature extends Feature<NoneFeatureConfiguration> 
         return Math.max(Math.abs(xa - xb), Math.abs(za - zb));
     }
 
-    /**
-     * 🔧 MCRe「256bit 坐标」：该区块是否处于【绝对原点】（±1 区块）。
-     *
-     * <p>参照 1.18.1 BigInteger 版的 {@code VoidStartPlatformFeature}：用 Big 绝对坐标判定，
-     * 避免 int 截断造成的误判。
-     *
-     * @param level          生成层级
-     * @param currentChunkPos 当前（局部）区块坐标
-     * @return true = 处于绝对原点
-     */
-    private static boolean isAbsoluteOrigin(final WorldGenLevel level, final ChunkPos currentChunkPos) {
-        if (!(level.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
-            // 非服务端层级（理论上不会发生）⇒ 保守：按原版语义只在原点附近放
-            return checkerboardDistance((int)currentChunkPos.x(), (int)currentChunkPos.z(), (int)PLATFORM_ORIGIN_CHUNK.x(), (int)PLATFORM_ORIGIN_CHUNK.z()) <= 1;
-        }
-
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteX =
-            serverLevel.absoluteChunkX((int)currentChunkPos.x());
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteZ =
-            serverLevel.absoluteChunkZ((int)currentChunkPos.z());
-        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 one =
-            net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.ONE;
-        return net.MinecraftTools.Math._256bit_Refactoring.MathHelperRefactor.abs(absoluteX).compareTo(one) <= 0
-            && net.MinecraftTools.Math._256bit_Refactoring.MathHelperRefactor.abs(absoluteZ).compareTo(one) <= 0;
-    }
-
     @Override
     public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         ChunkPos currentChunkPos = ChunkPos.containing(context.origin());
-        // 🔧 MCRe「256bit 坐标」：判定「是否绝对原点」必须用【绝对区块坐标】（256 位）——
-        //   int 截断会让远坐标（如 X=-2147483536）误判成「原点附近」⇒ 于是在远区块往 (8,y,8) setBlock
-        //   ⇒ 触发 vanilla 的「Detected setBlock in a far chunk」保护 ⇒ 每个区块抛异常 ⇒ 服务端延迟飞起 💥
-        //   ⇒ 与 1.18.1 BigInteger 版同款：不在绝对原点就直接返回，**绝不 setBlock** ✓
-        if (!this.isAbsoluteOrigin(level, currentChunkPos)) {
+        if (checkerboardDistance((int)currentChunkPos.x(), (int)currentChunkPos.z(), (int)PLATFORM_ORIGIN_CHUNK.x(), (int)PLATFORM_ORIGIN_CHUNK.z()) > 1) {
             return true;
         }
 
