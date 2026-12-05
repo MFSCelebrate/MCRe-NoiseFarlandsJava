@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.WorldReposition;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
@@ -137,7 +138,9 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
 
     @Override
     public double compute(final DensityFunction.FunctionContext context) {
-
+        // 🔧 MCRe「256bit 坐标」：用【折叠相位】采样 —— 把绝对坐标折回噪声格点的合法域（周期 2^42 格），
+        //   ⇒ 远处采样不再因 int 格点越界（格内小数离开 [0,1) → 平滑插值外推）而崩坏。
+        //   相位表存的是 quart 单位（相位/4），这里乘回 4 变回方块单位。
         // === 🔧 MCRe「使用 BigDecimal / BigInteger 重写地形」精确分支 ===
         // 只有坐标大到 double 会失真（绝对误差 > 0.5 格）时才切换，近处保持原快路径（零开销）。
         // Bedrock 模式（float 语义）不参与——那是有意为之的精度模拟。
@@ -155,6 +158,18 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
         double limitX = WorldReposition.reposition(context.blockX(), Direction.Axis.X) * this.xzMultiplier;
         double limitY = WorldReposition.reposition(context.blockY(), Direction.Axis.Y) * this.yMultiplier;
         double limitZ = WorldReposition.reposition(context.blockZ(), Direction.Axis.Z) * this.xzMultiplier;
+        // 🔧 MCRe「256bit 坐标」：用【折叠相位】替换 X/Z 采样坐标（周期 2^42 格）⇒ 远处采样不再因
+        //   int 格点越界（格内小数离开 [0,1) → 平滑插值外推）而崩坏；
+        //   边缘之地区间（8e48 ~ 4.5e51 格）由相位表内部改用「原版 wrap 不钳制」⇒ 自然溢出 ⇒ 复刻原版边缘之地。
+        if (net.MinecraftTools.coordinates.Coordinate256Mode.enabled() && context instanceof NoiseChunk noiseChunk) {
+            final double[] phase = noiseChunk.auxiliaryPhase(
+                net.minecraft.core.QuartPos.fromBlock(context.blockX()),
+                net.minecraft.core.QuartPos.fromBlock(context.blockZ()));
+            if (phase != null) {
+                limitX = WorldReposition.reposition(phase[0] * 4.0, Direction.Axis.X) * this.xzMultiplier;
+                limitZ = WorldReposition.reposition(phase[1] * 4.0, Direction.Axis.Z) * this.xzMultiplier;
+            }
+        }
         double mainX = limitX / this.xzFactor;
         double mainY = limitY / this.yFactor;
         double mainZ = limitZ / this.xzFactor;

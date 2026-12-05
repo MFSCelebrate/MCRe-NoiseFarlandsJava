@@ -198,6 +198,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     private final FarLandsBandGenerator bandGenerator;
     private final MinecraftServer server;
     private final ServerLevelData serverLevelData;
+    /** 🔧 MCRe「256bit 坐标」：坐标窗口状态（256 位锚点 + int 局部；搬家只换记账基准）。 */
+    private final net.MinecraftTools.coordinates.CoordinateWindowState coordinateWindowState;
     private final EntityTickList entityTickList = new EntityTickList();
     private final ServerWaypointManager waypointManager;
     private EnvironmentAttributeSystem environmentAttributes;
@@ -243,6 +245,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
         this.server = server;
         this.customSpawners = customSpawners;
         this.serverLevelData = levelData;
+        // 🔧 MCRe「256bit 坐标」：坐标窗口（锚点从存档读；旧存档无锚点 ⇒ 恒等窗口 ⇒ 零破坏）
+        this.coordinateWindowState = new net.MinecraftTools.coordinates.CoordinateWindowState();
+        this.coordinateWindowState.loadAnchor(levelData.coordinateWindowAnchorX(), levelData.coordinateWindowAnchorZ());
         ChunkGenerator generator = levelStem.generator();
         boolean syncWrites = server.forceSynchronousWrites();
         DataFixer fixerUpper = server.getFixerUpper();
@@ -314,6 +319,78 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     private static boolean disabledEntitySpawnMode() {
         WorldMainSettingScreen.FarLandsConfigData config = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
         return config != null && config.disabledEntitySpawn;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——本世界的坐标窗口状态（256 位锚点 + int 局部）。
+     *
+     * @return 坐标窗口状态
+     */
+    public net.MinecraftTools.coordinates.CoordinateWindowState coordinateWindowState() {
+        return this.coordinateWindowState;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——执行窗口搬家：<b>绝对坐标不变</b>，只把当前局部坐标折进新锚点（局部归零），
+     * 并把新锚点写回存档（区块数据本身是局部的 ⇒ 不用重写区块）。
+     *
+     * @param localChunkX 当前局部区块 X
+     * @param localChunkZ 当前局部区块 Z
+     */
+    public void relocateCoordinateWindow(final int localChunkX, final int localChunkZ) {
+        final net.MinecraftTools.coordinates.CoordinateFrame frame = this.coordinateWindowState.relocate(localChunkX, localChunkZ);
+        this.serverLevelData.setCoordinateWindowAnchor(frame.origin().x().toString(), frame.origin().z().toString());
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——局部区块 X → 绝对区块 X（256 位）。
+     *
+     * @param localChunkX 局部区块 X
+     * @return 绝对区块 X
+     */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkX(final int localChunkX) {
+        return this.coordinateWindowState.absoluteChunkX(localChunkX);
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——局部区块 Z → 绝对区块 Z（256 位）。 */
+    public net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkZ(final int localChunkZ) {
+        return this.coordinateWindowState.absoluteChunkZ(localChunkZ);
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——<b>尝试</b>执行坐标窗口搬家：局部坐标接近 int 边界时，把当前局部坐标折进新锚点。
+     *
+     * <p>⚠ <b>当前不会自动调用</b>：区块在存档里的「键」目前仍是<b>绝对</b>坐标（long），
+     * 键局部化（+ 一次性迁移）完成前，搬家会让旧存档的键失效 ⇒ 只提供 API，等条件齐备再接自动触发。
+     *
+     * @param localChunkX 当前局部区块 X
+     * @param localChunkZ 当前局部区块 Z
+     * @return true = 已执行搬家
+     */
+    public boolean maybeRelocateCoordinateWindow(final double absoluteBlockX, final double absoluteBlockZ) {
+        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkX =
+            net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of(Mth.floor(absoluteBlockX / 16.0));
+        final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 absoluteChunkZ =
+            net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.of(Mth.floor(absoluteBlockZ / 16.0));
+
+        try {
+            final int localChunkX = this.coordinateWindowState.localChunkX(absoluteChunkX);
+            final int localChunkZ = this.coordinateWindowState.localChunkZ(absoluteChunkZ);
+
+            if (!this.coordinateWindowState.needsRelocation(localChunkX, localChunkZ)) {
+                return false;
+            }
+
+            this.relocateCoordinateWindow(localChunkX, localChunkZ);
+            return true;
+        } catch (final net.MinecraftTools.coordinates.CoordinateFrame.LocalOverflowException overflow) {
+            // ⚠ 局部坐标已溢出 int 范围 ⇒ 无法再换算 ⇒ 强制搬家：绝对坐标折进新锚点、局部归零
+            //   （绝对坐标不变 ⇒ 存档路径与区块键都不受影响 ✓）
+            final net.MinecraftTools.coordinates.CoordinateFrame frame =
+                this.coordinateWindowState.relocateToAbsolute(absoluteChunkX, absoluteChunkZ);
+            this.serverLevelData.setCoordinateWindowAnchor(frame.origin().x().toString(), frame.origin().z().toString());
+            return true;
+        }
     }
 
     @Override

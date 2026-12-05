@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -62,6 +63,20 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
      * 坐标再大也会被 int 截断回绕。本字段把 long 化的区块原点以精确形式带进采样链。
      */
     private @Nullable final String exactChunkMinBlockX;
+
+    // 🔧 MCRe「256bit 坐标」：每区块一次的折叠相位表（惰性构建；与 1.18.1 BigInteger 版的
+    // NoiseChunk.auxiliaryCoordinates[][] 同构）。采样热路径只查表 ⇒ 零 256bit 运算。
+    private volatile @Nullable double[][][] auxiliaryPhases;
+
+    /** 🔧 MCRe「256bit 坐标」：绝对区块原点 X（256 位，惰性解析缓存）。 */
+    private volatile @Nullable IntRefactor256 absoluteOriginX;
+
+    /** 🔧 MCRe「256bit 坐标」：绝对区块原点 Z（256 位，惰性解析缓存）。 */
+    private volatile @Nullable IntRefactor256 absoluteOriginZ;
+
+    /** 🔧 MCRe「256bit 坐标」：世界种子（哈希网格用） */
+    private final long worldSeed;
+
 
     /** 🔧 MCRe：精确区块原点 Z（见 {@link #exactChunkMinBlockX}）。 */
     private @Nullable final String exactChunkMinBlockZ;
@@ -131,6 +146,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
     ) {
         this.exactChunkMinBlockX = exactChunkMinBlockX;
         this.exactChunkMinBlockZ = exactChunkMinBlockZ;
+        this.worldSeed = randomState.seed();
         this.cellWidth = noiseSettings.getCellWidth();
         this.cellHeight = noiseSettings.getCellHeight();
         this.generationNoiseSettings = noiseSettings; // 🔧 MCRe（窗口感知限制器）：存钳制到生成窗口的 NoiseSettings
@@ -227,6 +243,150 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
     @Override
     public int blockZ() {
         return this.cellStartBlockZ + this.inCellZ;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——取得本区块的<b>折叠相位表</b>（每 cell 角点一个，惰性构建）。
+     *
+     * <p>用途：把<b>绝对</b>坐标折叠回噪声格点的合法域（周期 2^42 格）⇒ 远处采样不再因 int 格点越界而崩坏
+     * （「平面边境之地」/「渐消之地」的根因）。相位表每区块构建一次，采样时只查表。
+     *
+     * @return 相位表 {@code [zIndex][xIndex] = {phaseX / 4, phaseZ / 4}}；不可用时返回 null
+     */
+    public @Nullable double[][][] auxiliaryPhases() {
+        if (!net.MinecraftTools.coordinates.Coordinate256Mode.enabled()) {
+            return null;
+        }
+
+        double[][][] table = this.auxiliaryPhases;
+
+        if (table == null) {
+            final String exactX = this.exactChunkMinBlockX;
+            final String exactZ = this.exactChunkMinBlockZ;
+
+            if (exactX == null || exactZ == null) {
+                return null;
+            }
+
+            final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 originX =
+                net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.parseInt(exactX);
+            final net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 originZ =
+                net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256.parseInt(exactZ);
+            table = net.MinecraftTools.coordinates.NoisePhaseTable256.buildAuxiliaryPhases(
+                this.seedForHash(), originX, originZ, this.firstNoiseX, this.firstNoiseZ, this.cellCountXZ);
+            this.auxiliaryPhases = table;
+        }
+
+        return table;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——本区块的<b>绝对区块原点</b>（256 位，方块坐标；惰性解析并缓存）。
+     *
+     * @return 绝对原点 X；无精确原点时返回 null
+     */
+    public @Nullable IntRefactor256 absoluteOriginBlockX() {
+        final String exact = this.exactChunkMinBlockX;
+
+        if (exact == null) {
+            return null;
+        }
+
+        net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 cached = this.absoluteOriginX;
+
+        if (cached == null) {
+            cached = IntRefactor256.parseInt(exact);
+            this.absoluteOriginX = cached;
+        }
+
+        return cached;
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——绝对区块原点 Z（见 {@link #absoluteOriginBlockX()}）。 */
+    public @Nullable IntRefactor256 absoluteOriginBlockZ() {
+        final String exact = this.exactChunkMinBlockZ;
+
+        if (exact == null) {
+            return null;
+        }
+
+        net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256 cached = this.absoluteOriginZ;
+
+        if (cached == null) {
+            cached = IntRefactor256.parseInt(exact);
+            this.absoluteOriginZ = cached;
+        }
+
+        return cached;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——绝对方块坐标 X（256 位）= 绝对区块原点 + 局部 block X。
+     *
+     * @return 绝对坐标；无精确原点时返回 null
+     */
+    public @Nullable IntRefactor256 absoluteBlockX256() {
+        final IntRefactor256 origin = this.absoluteOriginBlockX();
+        return origin == null
+            ? null
+            : origin.add(IntRefactor256.of((long) this.blockX()));
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——绝对方块坐标 Z（256 位）。 */
+    public @Nullable IntRefactor256 absoluteBlockZ256() {
+        final IntRefactor256 origin = this.absoluteOriginBlockZ();
+        return origin == null
+            ? null
+            : origin.add(IntRefactor256.of((long) this.blockZ()));
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——绝对方块坐标 X 的 <b>double 投影</b>（气候通道采样用）。
+     *
+     * <p>大坐标下 double 会丢低位（与 1.18.1 BigInteger 版的 {@code absoluteNoiseX[]} 同款取舍），
+     * 但气候通道的采样精度要求远低于地形本体。
+     *
+     * @return 绝对坐标投影；无精确原点时回落到局部坐标
+     */
+    public double absoluteBlockXDouble() {
+        final IntRefactor256 origin = this.absoluteOriginBlockX();
+        return origin == null ? this.blockX() : origin.toDouble() + this.blockX();
+    }
+
+    /** 🔧 MCRe「256bit 坐标」——绝对方块坐标 Z 的 double 投影（见 {@link #absoluteBlockXDouble()}）。 */
+    public double absoluteBlockZDouble() {
+        final IntRefactor256 origin = this.absoluteOriginBlockZ();
+        return origin == null ? this.blockZ() : origin.toDouble() + this.blockZ();
+    }
+
+
+    /** 哈希网格用的世界种子（从 aquifer 的随机源取 —— 与世界种子同源） */
+    private long seedForHash() {
+        return this.worldSeed;
+    }
+
+    /**
+     * 🔧 MCRe「256bit 坐标」——按 quart 索引查折叠相位（采样热路径：纯数组访问）。
+     *
+     * @param quartX 局部 quart X（相对本区块首个 cell 角点）
+     * @param quartZ 局部 quart Z
+     * @return {phaseX / 4, phaseZ / 4}；相位表不可用时返回 null
+     */
+    public @Nullable double[] auxiliaryPhase(final int quartX, final int quartZ) {
+        final double[][][] table = this.auxiliaryPhases();
+
+        if (table == null) {
+            return null;
+        }
+
+        final int x = quartX - this.firstNoiseX;
+        final int z = quartZ - this.firstNoiseZ;
+
+        if (x < 0 || z < 0 || x >= table[0].length || z >= table.length) {
+            return null;
+        }
+
+        return table[z][x];
     }
 
     /**

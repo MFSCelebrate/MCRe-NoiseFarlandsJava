@@ -176,6 +176,14 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
         Path storageFolder = levelStorage.getDimensionPath(level.dimension());
         this.storageName = storageFolder.getFileName().toString();
         this.level = level;
+        // 🔧 MCRe「256bit 坐标」：把坐标窗口锚点注入区块存储 ⇒ 区域文件路径改用 256bit 十进制分层目录
+        //   （区块坐标超过 2²⁷ 时不再因 int 分区撞名）
+        final net.MinecraftTools.coordinates.CoordinateWindowState windowState = level.coordinateWindowState();
+        final net.MinecraftTools.coordinates.IntChunkPos windowOrigin = windowState.frame().origin();
+        // ⚠ 只有【真正启用过窗口】（锚点非零）才切换路径格式 ⇒ 恒等窗口/旧存档继续走原版 r.X.Z.mca（零破坏）
+        if (!windowOrigin.isZero()) {
+            this.setCoordinateWindowAnchor(windowOrigin.x(), windowOrigin.z());
+        }
         RegistryAccess registryAccess = level.registryAccess();
         long levelSeed = level.getSeed();
         if (generator instanceof NoiseBasedChunkGenerator noiseGenerator) {

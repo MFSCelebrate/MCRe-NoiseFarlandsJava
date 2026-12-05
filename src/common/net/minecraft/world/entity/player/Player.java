@@ -135,7 +135,8 @@ public abstract class Player extends Avatar implements ContainerUser {
      * 客户端的 LocalPlayer 继承本类 → 自动启用。
      */
     @Override
-    protected boolean usesPrecisePosition() {
+    protected boolean alwaysUsesPrecisePosition() {
+        // 🔧 玩家坐标必须始终精确（不受「256bit 坐标」分级开关与超界判定影响）
         return true;
     }
     public static final int MAX_HEALTH = 20;

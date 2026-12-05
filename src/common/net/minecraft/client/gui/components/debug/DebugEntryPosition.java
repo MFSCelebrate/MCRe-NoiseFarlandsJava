@@ -106,6 +106,13 @@ public class DebugEntryPosition implements DebugScreenEntry {
         };
     }
 
+    /** 🔧 MCRe：精确值 → 256 位块坐标（floor 语义；负数不会被截断成 0）。 */
+    private static String blockOf(final FloatRefactor256 value) {
+        return net.MinecraftTools.Math._256bit_Refactoring.MathHelperRefactor.floor(value)
+            .toIntRefactor256()
+            .toString();
+    }
+
     private static char getColorCodeFromPrecision(double precision) {
         if (precision <= 0.03125) {
             return 'a';
@@ -205,6 +212,21 @@ public class DebugEntryPosition implements DebugScreenEntry {
                 DebugGroups.POSITION,
                 "Block",
                 fact -> fact.value(feetPos.getX()).text(" ").value(feetPos.getY()).text(" ").value(feetPos.getZ())
+            );
+            // 🔧 MCRe「256bit 坐标」：绝对方块坐标（整型，256 位）—— 对应 1.18.1 BigInteger 版调试屏的 BigInteger 块坐标行。
+            //   上面的 "Block" 行取的是 int 截断的 feetPos → 远坐标下会绕回；这一行走精确值的 floor（逐位精确）。
+            displayer.addFactToGroup(
+                DebugGroups.POSITION,
+                "Block(256bit)",
+                fact -> {
+                    if (precisePosition != null) {
+                        fact.value(blockOf(precisePosition.exactX()))
+                            .text(" ").value(blockOf(precisePosition.exactY()))
+                            .text(" ").value(blockOf(precisePosition.exactZ()));
+                    } else {
+                        fact.value(feetPos.getX()).text(" ").value(feetPos.getY()).text(" ").value(feetPos.getZ());
+                    }
+                }
             );
             displayer.addFactToGroup(
                 DebugGroups.POSITION,

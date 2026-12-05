@@ -669,6 +669,10 @@ public class ServerPlayer extends Player {
     public void doTick() {
         // 🔧 MCRe 窗口化审计修复（Bug4）：服务端窗口体系——服务端玩家 tick 驱动（渲染层绝不参与窗口移动）
         this.updateServerChunkWindows();
+        // 🔧 MCRe「256bit 坐标」：坐标窗口搬家 —— 局部区块坐标接近 int 边界时，把局部折进 256bit 锚点（局部归零）。
+        //   ⭐ 绝对坐标不变 ⇒ 存档的【区域路径】与【区块键】都不受影响 ⇒ 搬家零搬移、零迁移 ✓
+        //   （与「窗口化分层生成」同源：都由服务端玩家 tick 驱动，渲染层绝不参与 ✓）
+        this.level().maybeRelocateCoordinateWindow(this.getX(), this.getZ());
         try {
             if (!this.isSpectator() || !this.touchingUnloadedChunk()) {
                 super.tick();

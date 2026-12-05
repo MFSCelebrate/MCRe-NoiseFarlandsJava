@@ -353,9 +353,9 @@ public class TeleportCommand {
             source,
             entity,
             (ServerLevel)destination.level(),
-            java.math.BigDecimal.valueOf(destination.getX()),
-            java.math.BigDecimal.valueOf(destination.getY()),
-            java.math.BigDecimal.valueOf(destination.getZ()),
+            net.MinecraftTools.coordinates.ExactCoordinate.fromDouble(destination.getX()),
+            net.MinecraftTools.coordinates.ExactCoordinate.fromDouble(destination.getY()),
+            net.MinecraftTools.coordinates.ExactCoordinate.fromDouble(destination.getZ()),
             EnumSet.noneOf(Relative.class),
             destination.getYRot(),
             destination.getXRot(),
@@ -384,9 +384,9 @@ public class TeleportCommand {
       final @Nullable LookAt lookAt
    ) throws CommandSyntaxException {
       // 🔧 MCRe「高精度坐标」：destination 已是**绝对值**（相对坐标在解析阶段用执行者的精确位置解出）
-      final java.math.BigDecimal posX = destination.x();
-      final java.math.BigDecimal posY = destination.y();
-      final java.math.BigDecimal posZ = destination.z();
+      final net.MinecraftTools.coordinates.ExactCoordinate posX = destination.x();
+      final net.MinecraftTools.coordinates.ExactCoordinate posY = destination.y();
+      final net.MinecraftTools.coordinates.ExactCoordinate posZ = destination.z();
       Vec2 rot = rotation == null ? null : rotation.getRotation(source);
 
       for (Entity entity : entities) {
@@ -405,16 +405,16 @@ public class TeleportCommand {
             () -> Component.translatable(
                "commands.teleport.success.location.single",
                entities.iterator().next().getDisplayName(),
-               posX.toPlainString(),
-               posY.toPlainString(),
-               posZ.toPlainString()
+               posX.formatForFeedback(),
+               posY.formatForFeedback(),
+               posZ.formatForFeedback()
             ),
             true
          );
       } else {
          source.sendSuccess(
             () -> Component.translatable(
-               "commands.teleport.success.location.multiple", entities.size(), posX.toPlainString(), posY.toPlainString(), posZ.toPlainString()
+               "commands.teleport.success.location.multiple", entities.size(), posX.formatForFeedback(), posY.formatForFeedback(), posZ.formatForFeedback()
             ),
             true
          );
@@ -439,14 +439,12 @@ public class TeleportCommand {
     * <p><b>整数走 BigInteger 精确路径</b>（完全无损：1e35 这类坐标能逐位送达）；
     * <p>带小数的值其小数部分按 double 舍入（相对误差 ~1e-17）。
     */
-   private static net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 toExact(final java.math.BigDecimal value) {
-      final java.math.BigDecimal stripped = value.stripTrailingZeros();
-
-      if (stripped.scale() <= 0) {
-         return net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(stripped.toBigInteger());
-      }
-
-      return net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(value);
+   private static net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 toExact(
+         final net.MinecraftTools.coordinates.ExactCoordinate value) {
+      // 🔧 MCRe「256bit 坐标」：块坐标（IntRefactor256）直接进 237 位尾数的浮点 → **整数部分逐位精确**
+      // （旧路径先转 double，>53 位有效数字的小数会被 ulp 舍掉）
+      return net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(value.block())
+         .add(value.fraction());
    }
 
    /** 去掉「位置相对」标志（相对坐标已在解析阶段解成绝对值）。 */
@@ -462,18 +460,18 @@ public class TeleportCommand {
       final CommandSourceStack source,
       final Entity victim,
       final ServerLevel level,
-      final java.math.BigDecimal x,
-      final java.math.BigDecimal y,
-      final java.math.BigDecimal z,
+      final net.MinecraftTools.coordinates.ExactCoordinate x,
+      final net.MinecraftTools.coordinates.ExactCoordinate y,
+      final net.MinecraftTools.coordinates.ExactCoordinate z,
       final Set<Relative> relatives,
       final float yRot,
       final float xRot,
       final @Nullable LookAt lookAt
    ) throws CommandSyntaxException {
       // 🔧 MCRe「高精度坐标」：位置相对标志已在解析阶段处理 → 这里坐标即绝对值
-      final double relativeOrAbsoluteX = x.doubleValue();
-      final double relativeOrAbsoluteY = y.doubleValue();
-      final double relativeOrAbsoluteZ = z.doubleValue();
+      final double relativeOrAbsoluteX = x.toDouble();
+      final double relativeOrAbsoluteY = y.toDouble();
+      final double relativeOrAbsoluteZ = z.toDouble();
       float relativeOrAbsoluteYRot = relatives.contains(Relative.Y_ROT) ? yRot - victim.getYRot() : yRot;
       float relativeOrAbsoluteXRot = relatives.contains(Relative.X_ROT) ? xRot - victim.getXRot() : xRot;
       float newYRot = Mth.wrapDegrees(relativeOrAbsoluteYRot);

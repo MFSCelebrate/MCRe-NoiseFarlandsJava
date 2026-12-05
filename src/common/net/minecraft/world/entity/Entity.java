@@ -1874,6 +1874,22 @@ public abstract class Entity
      * <p>默认关闭（其它实体走原 double 路径，行为逐位不变、零开销）；{@link Player} 覆写为 true。
      */
     protected boolean usesPrecisePosition() {
+        // 🔧 MCRe「256bit 坐标」分级启用：实体坐标超出 int 可表示范围（±2³¹ 格）时，
+        //   int 截断的 blockPosition()/chunkPosition() 会跑到「镜像位置」⇒ 交互/判定/寻路全错
+        //   ⇒ 该实体启用精确位置（帧架构）；近处实体零开销（一次 double 比较）。
+        //   ⚠ 判定用 this.position（原始 double）而不是 getX()（后者在有精确值时返回投影 ⇒ 会循环依赖）。
+        return this.alwaysUsesPrecisePosition()
+            || (net.MinecraftTools.coordinates.Coordinate256Mode.enabled()
+                && net.MinecraftTools.coordinates.Coordinate256Mode.needsPrecisePosition(this.position.x, this.position.z));
+    }
+
+    /**
+     * 🔧 MCRe「高精度位置」：本实体是否<b>永久</b>启用高精度位置。
+     *
+     * <p>{@link Player} 覆写为 true（玩家坐标必须始终精确）；其它实体走
+     * {@link #usesPrecisePosition()} 的<b>分级</b>判定（仅远坐标实体启用，离开超界区后释放）。
+     */
+    protected boolean alwaysUsesPrecisePosition() {
         return false;
     }
 
@@ -1885,6 +1901,11 @@ public abstract class Entity
     /** 🔧 MCRe「高精度位置」：把 vanilla 的位置写入同步到高精度槽位（投影回填保护由 PrecisePosition 内部处理）。 */
     private void syncPrecisePosition(final double x, final double y, final double z) {
         if (!this.usesPrecisePosition()) {
+            // 🔧 分级实体离开超界区 ⇒ 释放精确位置（double 在 ±9×10¹⁵ 格内仍精确 ⇒ 回退无损）
+            if (this.precisePosition != null && !this.alwaysUsesPrecisePosition()) {
+                this.precisePosition = null;
+            }
+
             return;
         }
 

@@ -34,6 +34,11 @@ public final class RandomState {
         return create(holders.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(noiseSettings).value(), holders.lookupOrThrow(Registries.NOISE), seed);
     }
 
+    /** 🔧 MCRe「256bit 坐标」：取世界种子（噪声哈希网格用） */
+    public long seed() {
+        return this.seed;
+    }
+
     public static RandomState create(final NoiseGeneratorSettings settings, final HolderGetter<NormalNoise.NoiseParameters> noises, final long seed) {
         return new RandomState(settings, noises, seed, settings.getRandomSource().newInstance(seed).forkPositional(), null, null);
     }
@@ -49,6 +54,9 @@ public final class RandomState {
         return new RandomState(settings, noises, 0L, rootFactory, noiseFactory, blendedNoiseFactory);
     }
 
+    /** 🔧 MCRe「256bit 坐标」：世界种子（供噪声哈希网格用；此前只在构造期被消费掉） */
+    private final long seed;
+
     private RandomState(
         final NoiseGeneratorSettings settings,
         final HolderGetter<NormalNoise.NoiseParameters> noises,
@@ -59,6 +67,7 @@ public final class RandomState {
     ) {
         this.noiseFactory = noiseFactory;
         this.blendedNoiseFactory = blendedNoiseFactory;
+        this.seed = seed;
         this.random = rootFactory;
         this.noises = noises;
         this.aquiferRandom = this.random.fromHashOf(Identifier.withDefaultNamespace("aquifer")).forkPositional();
@@ -165,7 +174,7 @@ public final class RandomState {
 
     /** 🔧 MCRe 地形管线：派生一个仅替换 router 的 RandomState（其余状态——噪声实例缓存/随机工厂/sampler 等全部共享）。 */
     public RandomState withRouter(final NoiseRouter newRouter) {
-        return new RandomState(this.random, this.noises, newRouter, this.sampler, this.surfaceSystem,
+        return new RandomState(this.random, this.noises, this.seed, newRouter, this.sampler, this.surfaceSystem,
             this.aquiferRandom, this.oreRandom, this.noiseIntances, this.positionalRandoms, this.noiseFactory, this.blendedNoiseFactory);
     }
 
@@ -201,6 +210,7 @@ public final class RandomState {
     private RandomState(
         final PositionalRandomFactory random,
         final HolderGetter<NormalNoise.NoiseParameters> noises,
+        final long seed,
         final NoiseRouter router,
         final Climate.Sampler sampler,
         final SurfaceSystem surfaceSystem,
@@ -211,6 +221,7 @@ public final class RandomState {
         final java.util.function.Function<ResourceKey<NormalNoise.NoiseParameters>, NormalNoise> noiseFactory,
         final java.util.function.Function<RandomSource, BlendedNoise> blendedNoiseFactory
     ) {
+        this.seed = seed;
         this.random = random;
         this.noises = noises;
         this.router = router;

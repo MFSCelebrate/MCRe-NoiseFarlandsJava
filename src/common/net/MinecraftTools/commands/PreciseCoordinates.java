@@ -1,26 +1,29 @@
 package net.MinecraftTools.commands;
 
-import java.math.BigInteger;
+import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
+import net.MinecraftTools.coordinates.ExactCoordinate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.entity.Entity;
 
 /**
- * 🔧 MCRe「高精度坐标」：{@code /tp} 等命令的高精度坐标参数。
+ * 🔧 MCRe「高精度坐标」：{@code /tp} 等命令的高精度坐标参数（<b>256bit 原生</b>）。
  *
  * <p>为什么不用 vanilla 的 {@link net.minecraft.commands.arguments.coordinates.Vec3Argument}：
  * 它内部按 <b>double</b> 解析 → 坐标一旦超过 2^53 就被 ulp 量化
  * （实测：传送 1e35 → 落点变成 999999999999999996863366107917975729，差 3.1e18）。
  *
- * <p>本类用<b>十进制字符串</b>解析 → 整数坐标走 {@code BigInteger} 路径**完全精确**；
- * 带小数的坐标其小数部分按 double 舍入（相对误差 ~1e-17）。
+ * <p><b>为什么不用 BigDecimal</b>：本改版的红线是「自研大数优先」，而坐标链上根本不需要任意精度 ——
+ * {@link ExactCoordinate} 用 {@code IntRefactor256} 存块坐标（定长 256 位、回绕）、
+ * {@code FloatRefactor256} 存小数（237 位尾数），解析走<b>十进制字符串直解</b>，
+ * <b>不经过 double、也不经过 BigDecimal</b>。
  *
  * <p>相对坐标（{@code ~} / {@code ~offset}）的基准：执行者若是启用高精度位置的玩家，
  * 则用其<b>精确位置</b>；其它实体用 double。
  */
 public record PreciseCoordinates(
-        java.math.BigDecimal x,
-        java.math.BigDecimal y,
-        java.math.BigDecimal z,
+        ExactCoordinate x,
+        ExactCoordinate y,
+        ExactCoordinate z,
         boolean xRelative,
         boolean yRelative,
         boolean zRelative
@@ -57,7 +60,7 @@ public record PreciseCoordinates(
         }
 
         final boolean[] relative = new boolean[3];
-        final java.math.BigDecimal[] values = new java.math.BigDecimal[3];
+        final ExactCoordinate[] values = new ExactCoordinate[3];
         final Entity executor = source.getEntity();
 
         for (int axis = 0; axis < 3; axis++) {
@@ -65,29 +68,32 @@ public record PreciseCoordinates(
             final int tilde = token.indexOf('~');
 
             if (tilde < 0) {
-                values[axis] = parseDecimal(token, axis);
+                values[axis] = parseCoordinate(token, axis);
                 relative[axis] = false;
                 continue;
             }
 
             relative[axis] = true;
-            final java.math.BigDecimal offset = token.substring(tilde + 1).isEmpty()
-                    ? java.math.BigDecimal.ZERO
-                    : parseDecimal(token.substring(tilde + 1), axis);
+            final ExactCoordinate offset = token.substring(tilde + 1).isEmpty()
+                    ? ExactCoordinate.of(0L)
+                    : parseCoordinate(token.substring(tilde + 1), axis);
 
-            // 基准：执行者的精确位置（玩家）或 double
-            final java.math.BigDecimal base = executorBase(executor, axis);
-            values[axis] = base.add(offset);
+            // 基准：执行者的精确位置（玩家）或 double；偏移在 256bit 浮点域相加后再拆块/小数
+            final FloatRefactor256 base = executorBase(executor, axis);
+            final FloatRefactor256 sum = base
+                    .add(FloatRefactor256.of(offset.block()))
+                    .add(offset.fraction());
+            values[axis] = ExactCoordinate.fromFloat(sum);
         }
 
         return new PreciseCoordinates(values[0], values[1], values[2], relative[0], relative[1], relative[2]);
     }
 
     /** 解析单个十进制 token（允许科学记数法）。 */
-    private static java.math.BigDecimal parseDecimal(final String token, final int axis)
+    private static ExactCoordinate parseCoordinate(final String token, final int axis)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         try {
-            return new java.math.BigDecimal(token);
+            return ExactCoordinate.parse(token);
         } catch (final NumberFormatException e) {
             throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(
                     net.minecraft.network.chat.Component.literal("坐标无法解析: " + token)).create();
@@ -95,21 +101,19 @@ public record PreciseCoordinates(
     }
 
     /** 执行者在该轴上的基准坐标（玩家用精确位置，其它用 double）。 */
-    private static java.math.BigDecimal executorBase(final Entity executor, final int axis) {
+    private static FloatRefactor256 executorBase(final Entity executor, final int axis) {
         if (executor == null) {
-            return java.math.BigDecimal.ZERO;
+            return FloatRefactor256.ZERO;
         }
 
         final net.MinecraftTools.precision.PrecisePosition precise = executor.getPrecisePosition();
 
         if (precise != null) {
-            final net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 exact = switch (axis) {
+            return switch (axis) {
                 case 0 -> precise.exactX();
                 case 1 -> precise.exactY();
                 default -> precise.exactZ();
             };
-            // 精确值 → 十进制（整数值走 BigInteger 精确；带小数经十进制展开）
-            return new java.math.BigDecimal(exact.toExactString());
         }
 
         final double value = switch (axis) {
@@ -117,6 +121,6 @@ public record PreciseCoordinates(
             case 1 -> executor.getY();
             default -> executor.getZ();
         };
-        return java.math.BigDecimal.valueOf(value);
+        return FloatRefactor256.of(value);
     }
 }
