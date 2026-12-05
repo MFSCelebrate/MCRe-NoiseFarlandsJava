@@ -49,7 +49,7 @@ public class VisGraph {
     }
 
     private static int getIndex(final BlockPos pos) {
-        return getIndex(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+        return getIndex((int)(pos.getXAsLong() & 15L), pos.getY() & 15, (int)(pos.getZAsLong() & 15L));
     }
 
     private static int getIndex(final int x, final int y, final int z) {

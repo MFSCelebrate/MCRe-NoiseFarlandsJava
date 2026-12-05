@@ -460,10 +460,20 @@ public class LevelExtractor implements ResourceManagerReloadListener {
     }
 
     private void setBlockDirty(final BlockPos pos, final boolean playerChanged) {
-        for (int z = pos.getZ() - 1; z <= pos.getZ() + 1; z++) {
-            for (int x = pos.getX() - 1; x <= pos.getX() + 1; x++) {
-                for (int y = pos.getY() - 1; y <= pos.getY() + 1; y++) {
-                    this.setSectionDirty(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(y), SectionPos.blockToSectionCoord(z), playerChanged);
+        // 🔧 256bit 坐标链：方块坐标用 long（int 版在宽坐标下会饱和成错误范围）
+        final long blockX = pos.getXAsLong();
+        final long blockZ = pos.getZAsLong();
+        final int minX = Math.toIntExact(SectionPos.blockToSectionCoord(blockX - 1L));
+        final int maxX = Math.toIntExact(SectionPos.blockToSectionCoord(blockX + 1L));
+        final int minY = SectionPos.blockToSectionCoord(pos.getY() - 1);
+        final int maxY = SectionPos.blockToSectionCoord(pos.getY() + 1);
+        final int minZ = Math.toIntExact(SectionPos.blockToSectionCoord(blockZ - 1L));
+        final int maxZ = Math.toIntExact(SectionPos.blockToSectionCoord(blockZ + 1L));
+
+        for (int z = minZ; z <= maxZ; z++) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    this.setSectionDirty(x, y, z, playerChanged);
                 }
             }
         }

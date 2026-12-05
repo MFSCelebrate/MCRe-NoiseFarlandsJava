@@ -238,6 +238,18 @@ public final class IntRefactor256 implements Comparable<IntRefactor256> {
     }
 
     /**
+     * 🔧 饱和取 long（超 signed long 范围 ⇒ {@link Long#MIN_VALUE}/{@link Long#MAX_VALUE}，<b>不抛</b>）。
+     *
+     * <p>用途：宽坐标的 int 访问器兜底（宁可给出饱和值，也不能让整局游戏崩）。
+     */
+    public long toLongSaturated() {
+        if (fitsInLong()) {
+            return l3;
+        }
+        return isNegative() ? Long.MIN_VALUE : Long.MAX_VALUE;
+    }
+
+    /**
      * 🔧 精确取 long；超出 signed long 范围抛 {@link ArithmeticException}（不截断）。
      *
      * <p>与 {@link #toLong()}（截断低 64 位）语义不同：这里**绝不静默丢高位**。

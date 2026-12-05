@@ -153,13 +153,13 @@ public class FluidRenderer {
             float z;
             if (this.bedrockAbsoluteCoords) {
                 // 携带版语义：绝对坐标先量化成 float32，后面的「+1 格 / 0.001 内缩」都在绝对量级上做
-                x = BedrockFloatVertex.quantizeBlockCoord(this.originBlockX + (pos.getX() & 15));
+                x = BedrockFloatVertex.quantizeBlockCoord(this.originBlockX + (int)(pos.getXAsLong() & 15L));
                 y = BedrockFloatVertex.quantizeBlockCoord(this.originBlockY + (pos.getY() & 15));
-                z = BedrockFloatVertex.quantizeBlockCoord(this.originBlockZ + (pos.getZ() & 15));
+                z = BedrockFloatVertex.quantizeBlockCoord(this.originBlockZ + (int)(pos.getZAsLong() & 15L));
             } else {
-                x = pos.getX() & 15;
+                x = (int)(pos.getXAsLong() & 15L);
                 y = pos.getY() & 15;
-                z = pos.getZ() & 15;
+                z = (int)(pos.getZAsLong() & 15L);
             }
             float offs = 0.001F;
             float bottomOffs = renderDown ? 0.001F : 0.0F;

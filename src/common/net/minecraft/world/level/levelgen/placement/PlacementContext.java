@@ -12,42 +12,46 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
 public class PlacementContext extends WorldGenerationContext {
-    private final WorldGenLevel level;
-    private final ChunkGenerator generator;
-    private final Optional<PlacedFeature> topFeature;
+   private final WorldGenLevel level;
+   private final ChunkGenerator generator;
+   private final Optional<PlacedFeature> topFeature;
 
-    public PlacementContext(final WorldGenLevel level, final ChunkGenerator generator, final Optional<PlacedFeature> topFeature) {
-        super(generator, level);
-        this.level = level;
-        this.generator = generator;
-        this.topFeature = topFeature;
-    }
+   public PlacementContext(final WorldGenLevel level, final ChunkGenerator generator, final Optional<PlacedFeature> topFeature) {
+      super(generator, level);
+      this.level = level;
+      this.generator = generator;
+      this.topFeature = topFeature;
+   }
 
-    public int getHeight(final Heightmap.Types type, final int x, final int z) {
-        return this.level.getHeight(type, x, z);
-    }
+   public int getHeight(final Heightmap.Types type, final int x, final int z) {
+      return this.level.getHeight(type, x, z);
+   }
 
-    public CarvingMask getCarvingMask(final ChunkPos pos) {
-        return ((ProtoChunk)this.level.getChunk((int)pos.x(), (int)pos.z())).getOrCreateCarvingMask();
-    }
+   public int getHeight(final Heightmap.Types type, final BlockPos pos) {
+      return this.level.getHeight(type, pos);
+   }
 
-    public BlockState getBlockState(final BlockPos pos) {
-        return this.level.getBlockState(pos);
-    }
+   public CarvingMask getCarvingMask(final ChunkPos pos) {
+      return ((ProtoChunk)this.level.getChunk((int)pos.x(), (int)pos.z())).getOrCreateCarvingMask();
+   }
 
-    public int getMinY() {
-        return this.level.getMinY();
-    }
+   public BlockState getBlockState(final BlockPos pos) {
+      return this.level.getBlockState(pos);
+   }
 
-    public WorldGenLevel getLevel() {
-        return this.level;
-    }
+   public int getMinY() {
+      return this.level.getMinY();
+   }
 
-    public Optional<PlacedFeature> topFeature() {
-        return this.topFeature;
-    }
+   public WorldGenLevel getLevel() {
+      return this.level;
+   }
 
-    public ChunkGenerator generator() {
-        return this.generator;
-    }
+   public Optional<PlacedFeature> topFeature() {
+      return this.topFeature;
+   }
+
+   public ChunkGenerator generator() {
+      return this.generator;
+   }
 }

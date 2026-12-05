@@ -3963,11 +3963,12 @@ public abstract class Entity
 
         if (this.position.x != x || this.position.y != y || this.position.z != z) {
             this.position = new Vec3(x, y, z);
-            int fx = Mth.floor(x);
+            // 🔧 256bit 坐标链：方块位置用 long（int 版在超 2^31 格时截断 ⇒ 碰撞/区块判定全错）
+            long fx = Mth.lfloor(x);
             int fy = Mth.floor(y);
-            int fz = Mth.floor(z);
-            if (fx != this.blockPosition.getX() || fy != this.blockPosition.getY() || fz != this.blockPosition.getZ()) {
-                this.blockPosition = new BlockPos(fx, fy, fz);
+            long fz = Mth.lfloor(z);
+            if (fx != this.blockPosition.getXAsLong() || fy != this.blockPosition.getY() || fz != this.blockPosition.getZAsLong()) {
+                this.blockPosition = BlockPos.of(fx, fy, fz);
                 this.inBlockState = null;
                 if (SectionPos.blockToSectionCoord(fx) != this.chunkPosition.x() || SectionPos.blockToSectionCoord(fz) != this.chunkPosition.z()) {
                     this.chunkPosition = ChunkPos.containing(this.blockPosition);

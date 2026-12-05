@@ -1917,7 +1917,8 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
 
             profiler.popPush("animateTick");
             if (!this.pause && this.isLevelRunningNormally()) {
-                this.level.animateTick(this.player.getBlockX(), this.player.getBlockY(), this.player.getBlockZ());
+                // 🔧 256bit 坐标链：用 blockPosition（getBlockX() 是 int 版，远坐标会截断）
+                this.level.animateTick(this.player.blockPosition());
             }
 
             profiler.popPush("particles");

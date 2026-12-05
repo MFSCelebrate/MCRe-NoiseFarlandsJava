@@ -105,7 +105,8 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public static int sectionRelative(final IntRefactor256 blockCoord) {
-      return sectionRelative(blockCoord.toInt());
+      // 🔧 256bit：取低 4 位而非 toInt() 截断（宽坐标下局部坐标依然正确）
+      return (int)(blockCoord.toLongSaturated() & 15L);
    }
 
    public static short sectionRelativePos(final BlockPos pos) {

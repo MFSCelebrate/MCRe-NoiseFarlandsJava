@@ -106,6 +106,23 @@ public class BlockPos extends Vec3i {
        return false;
    }
 
+   /**
+    * 🔧 long → int 饱和窄化（超 int 范围钳到边界，<b>不抛</b>、不镜像）。
+    *
+    * <p>宽坐标下 {@code getX()/getZ()} 只能给出 int，故用饱和而非 {@code Math.toIntExact}
+    * ——后者会抛 {@link ArithmeticException} 直接把整局游戏带走。
+    * 需要精确坐标的路径请改用 {@code getXAsLong()/xExact()}。
+    */
+   static int saturateToInt(final long value) {
+      if (value > Integer.MAX_VALUE) {
+         return Integer.MAX_VALUE;
+      } else if (value < Integer.MIN_VALUE) {
+         return Integer.MIN_VALUE;
+      } else {
+         return (int)value;
+      }
+   }
+
    /** 🔧 X 坐标的 double 投影（宽坐标走 256bit → double）。 */
    public double getXAsDouble() {
        return this.getX();
@@ -694,12 +711,14 @@ public class BlockPos extends Vec3i {
 
       @Override
       public int getX() {
-         return this.wideX == null ? super.getX() : Math.toIntExact(this.wideX.toLongExact());
+         // 🔧 256bit：宽坐标不再抛异常（饱和兜底；精确值请用 getXAsLong()/xExact()）
+         return this.wideX == null ? super.getX() : saturateToInt(this.wideX.toLongSaturated());
       }
 
       @Override
       public int getZ() {
-         return this.wideZ == null ? super.getZ() : Math.toIntExact(this.wideZ.toLongExact());
+         // 🔧 256bit：宽坐标不再抛异常（饱和兜底；精确值请用 getZAsLong()/zExact()）
+         return this.wideZ == null ? super.getZ() : saturateToInt(this.wideZ.toLongSaturated());
       }
 
       @Override
@@ -939,12 +958,14 @@ public class BlockPos extends Vec3i {
 
       @Override
       public int getX() {
-         return Math.toIntExact(this.wideX.toLongExact());
+         // 🔧 256bit：宽坐标不再抛异常（饱和兜底；精确值请用 getXAsLong()/xExact()）
+         return saturateToInt(this.wideX.toLongSaturated());
       }
 
       @Override
       public int getZ() {
-         return Math.toIntExact(this.wideZ.toLongExact());
+         // 🔧 256bit：宽坐标不再抛异常（饱和兜底；精确值请用 getZAsLong()/zExact()）
+         return saturateToInt(this.wideZ.toLongSaturated());
       }
 
       @Override

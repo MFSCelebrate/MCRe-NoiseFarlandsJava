@@ -98,7 +98,10 @@ public class ProtoChunk extends ChunkAccess {
         }
 
         LevelChunkSection section = this.getSection(this.getSectionIndex(y));
-        return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
+        // 🔧 256bit：只需区块内局部坐标 ⇒ 用 long 取模（绝对坐标超 int 时依然正确）
+        return section.hasOnlyAir()
+            ? Blocks.AIR.defaultBlockState()
+            : section.getBlockState((int)(pos.getXAsLong() & 15L), y & 15, (int)(pos.getZAsLong() & 15L));
     }
 
     @Override
@@ -109,14 +112,18 @@ public class ProtoChunk extends ChunkAccess {
         }
 
         LevelChunkSection section = this.getSection(this.getSectionIndex(y));
-        return section.hasOnlyAir() ? Fluids.EMPTY.defaultFluidState() : section.getFluidState(pos.getX() & 15, y & 15, pos.getZ() & 15);
+        // 🔧 256bit：只需区块内局部坐标 ⇒ 用 long 取模
+        return section.hasOnlyAir()
+            ? Fluids.EMPTY.defaultFluidState()
+            : section.getFluidState((int)(pos.getXAsLong() & 15L), y & 15, (int)(pos.getZAsLong() & 15L));
     }
 
     @Override
     public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state, final @Block.UpdateFlags int flags) {
-        int x = pos.getX();
+        // 🔧 256bit：x/z 只用于推导区块内局部坐标 ⇒ 直接取 long 低 4 位（绝对坐标超 int 时依然正确）
+        int x = (int)(pos.getXAsLong() & 15L);
         int y = pos.getY();
-        int z = pos.getZ();
+        int z = (int)(pos.getZAsLong() & 15L);
         if (this.isOutsideBuildHeight(y)) {
             return Blocks.VOID_AIR.defaultBlockState();
         }
@@ -241,12 +248,10 @@ public class ProtoChunk extends ChunkAccess {
     }
 
     public static short packOffsetCoordinates(final BlockPos pos) {
-        int x = pos.getX();
-        int y = pos.getY();
-        int z = pos.getZ();
-        int dx = x & 15;
-        int dy = y & 15;
-        int dz = z & 15;
+        // 🔧 256bit：打包的是区块内偏移（0~15）⇒ 用 long 低 4 位
+        int dx = (int)(pos.getXAsLong() & 15L);
+        int dy = pos.getY() & 15;
+        int dz = (int)(pos.getZAsLong() & 15L);
         return (short)(dx | dy << 4 | dz << 8);
     }
 

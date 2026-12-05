@@ -97,6 +97,9 @@ public record SerializableChunkData(
     private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
     private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** 🔧 256bit 坐标链：已就「区块坐标超出旧版 int 范围」告警过一次（避免刷屏）。 */
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED_OUT_OF_LEGACY_RANGE = new java.util.concurrent.atomic.AtomicBoolean();
     private static final String TAG_UPGRADE_DATA = "UpgradeData";
     private static final String BLOCK_TICKS_TAG = "block_ticks";
     private static final String FLUID_TICKS_TAG = "fluid_ticks";
@@ -115,7 +118,8 @@ public record SerializableChunkData(
             return null;
         }
 
-        ChunkPos chunkPos = new ChunkPos(chunkData.getIntOr("xPos", 0), chunkData.getIntOr("zPos", 0));
+        // 🔧 256bit 坐标链：区块坐标存 long（getLongOr 走 NumericTag ⇒ 旧 int 档照样可读）
+        ChunkPos chunkPos = new ChunkPos(chunkData.getLongOr("xPos", 0L), chunkData.getLongOr("zPos", 0L));
         long lastUpdateTime = chunkData.getLongOr("LastUpdate", 0L);
         long inhabitedTime = chunkData.getLongOr("InhabitedTime", 0L);
         ChunkStatus status = chunkData.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
@@ -447,9 +451,21 @@ public record SerializableChunkData(
 
     public CompoundTag write() {
         CompoundTag tag = NbtUtils.addCurrentDataVersion(new CompoundTag());
-        tag.putInt("xPos", (int)this.chunkPos.x());
+        // 🔧 256bit 坐标链：区块坐标写 long（int 会把超范围坐标静默镜像）
+        if ((int)this.chunkPos.x() != this.chunkPos.x() || (int)this.chunkPos.z() != this.chunkPos.z()) {
+            if (WARNED_OUT_OF_LEGACY_RANGE.compareAndSet(false, true)) {
+                LOGGER.warn(
+                    "[MCRe] Chunk {} exceeds the legacy int chunk-coordinate range (±{} chunks); "
+                        + "it is stored as a long and cannot be read by vanilla-format tools or older clients.",
+                    this.chunkPos,
+                    Integer.MAX_VALUE
+                );
+            }
+        }
+
+        tag.putLong("xPos", this.chunkPos.x());
         tag.putInt("yPos", this.minSectionY);
-        tag.putInt("zPos", (int)this.chunkPos.z());
+        tag.putLong("zPos", this.chunkPos.z());
         tag.putLong("LastUpdate", this.lastUpdateTime);
         tag.putLong("InhabitedTime", this.inhabitedTime);
         tag.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());

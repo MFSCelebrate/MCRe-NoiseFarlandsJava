@@ -27,7 +27,7 @@ public class DebugEntrySectionPosition implements DebugScreenEntry {
          displayer.addFactToGroup(
             DebugGroups.POSITION,
             "Section-Relative",
-            fact -> fact.value(String.format(Locale.ROOT, "%02d %02d %02d", feetPos.getX() & 15, feetPos.getY() & 15, feetPos.getZ() & 15))
+            fact -> fact.value(String.format(Locale.ROOT, "%02d %02d %02d", (int)(feetPos.getXAsLong() & 15L), feetPos.getY() & 15, (int)(feetPos.getZAsLong() & 15L)))
          );
       }
    }
