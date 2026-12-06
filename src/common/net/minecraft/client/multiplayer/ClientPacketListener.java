@@ -852,8 +852,9 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
     @Override
     public void handleLevelChunkWithLight(final ClientboundLevelChunkWithLightPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
-        int x = packet.getX();
-        int z = packet.getZ();
+        // 🔧 256bit 坐标链：协议坐标已是 long
+        long x = packet.getX();
+        long z = packet.getZ();
         this.updateLevelChunk(x, z, packet.getChunkData());
         ClientboundLightUpdatePacketData lightData = packet.getLightData();
         this.level.queueLightUpdate(() -> {
@@ -898,13 +899,13 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         }
     }
 
-    private void updateLevelChunk(final int x, final int z, final ClientboundLevelChunkPacketData chunkData) {
+    private void updateLevelChunk(final long x, final long z, final ClientboundLevelChunkPacketData chunkData) {
         this.level
             .getChunkSource()
             .replaceWithPacketData(x, z, chunkData.getReadBuffer(), chunkData.getHeightmaps(), chunkData.getBlockEntitiesTagsConsumer(x, z));
     }
 
-    private void enableChunkLight(final LevelChunk chunk, final int x, final int z) {
+    private void enableChunkLight(final LevelChunk chunk, final long x, final long z) {
         LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
         ChunkPos chunkPos = chunk.getPos();
 
@@ -932,14 +933,17 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
             dirtyMinY = chunk.getMinSectionY();
             dirtyMaxY = chunk.getMaxSectionY();
         }
-        this.level.setSectionRangeDirty(x - 1, dirtyMinY, z - 1, x + 1, dirtyMaxY, z + 1);
+        // 🔧 256bit 坐标链：section 坐标是 int 域 ⇒ 显式截断（超界时客户端渲染降级但不崩）
+        final int sectionX = (int) x;
+        final int sectionZ = (int) z;
+        this.level.setSectionRangeDirty(sectionX - 1, dirtyMinY, sectionZ - 1, sectionX + 1, dirtyMaxY, sectionZ + 1);
 
         // 🔧 MCRe：窗口外的 section（分带生成/高 Y 放置）逐个标脏——
         // 不能用范围（窗口与世界顶可能相隔上百万段，范围标脏会迭代上百万次）
         if (chunk instanceof net.minecraft.world.level.chunk.WindowedChunk windowed) {
             for (int sectionY : windowed.windowedAllSections().keySet()) {
                 if (sectionY < dirtyMinY || sectionY > dirtyMaxY) {
-                    this.level.setSectionDirtyWithNeighbors(x, sectionY, z);
+                    this.level.setSectionDirtyWithNeighbors(sectionX, sectionY, sectionZ);
                 }
             }
         }
@@ -2452,7 +2456,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         this.level.queueLightUpdate(() -> this.applyLightData(x, z, lightData, true));
     }
 
-    private void applyLightData(final int x, final int z, final ClientboundLightUpdatePacketData lightData, final boolean scheduleRebuild) {
+    private void applyLightData(final long x, final long z, final ClientboundLightUpdatePacketData lightData, final boolean scheduleRebuild) {
         LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
         this.readSectionList(x, z, lightEngine, LightLayer.SKY, lightData.getSkySectionYs(), lightData.getEmptySkySectionYs(), lightData.getSkyUpdates().iterator(), scheduleRebuild);
         this.readSectionList(x, z, lightEngine, LightLayer.BLOCK, lightData.getBlockSectionYs(), lightData.getEmptyBlockSectionYs(), lightData.getBlockUpdates().iterator(), scheduleRebuild);
@@ -2589,9 +2593,10 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         this.minecraft.sendLowDiskSpaceWarning();
     }
 
+    /** 🔧 256bit 坐标链：区块坐标用 long（section 坐标仍是 int 域）。 */
     private void readSectionList(
-        final int chunkX,
-        final int chunkZ,
+        final long chunkX,
+        final long chunkZ,
         final LevelLightEngine lightEngine,
         final LightLayer layer,
         final List<Integer> dataSections,
@@ -2599,16 +2604,19 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         final Iterator<byte[]> updates,
         final boolean scheduleRebuild
     ) {
+        // 🔧 256bit 坐标链：section 坐标是 int 域 ⇒ 显式截断（超界时客户端渲染降级但不崩）
+        final int sectionX = (int) chunkX;
+        final int sectionZ = (int) chunkZ;
         for (int sectionY : dataSections) {
-            lightEngine.queueSectionData(layer, SectionPos.of(chunkX, sectionY, chunkZ), new DataLayer((byte[])updates.next().clone()));
+            lightEngine.queueSectionData(layer, SectionPos.of(sectionX, sectionY, sectionZ), new DataLayer((byte[])updates.next().clone()));
             if (scheduleRebuild) {
-                this.level.setSectionDirtyWithNeighbors(chunkX, sectionY, chunkZ);
+                this.level.setSectionDirtyWithNeighbors(sectionX, sectionY, sectionZ);
             }
         }
         for (int sectionY : emptySections) {
-            lightEngine.queueSectionData(layer, SectionPos.of(chunkX, sectionY, chunkZ), new DataLayer());
+            lightEngine.queueSectionData(layer, SectionPos.of(sectionX, sectionY, sectionZ), new DataLayer());
             if (scheduleRebuild) {
-                this.level.setSectionDirtyWithNeighbors(chunkX, sectionY, chunkZ);
+                this.level.setSectionDirtyWithNeighbors(sectionX, sectionY, sectionZ);
             }
         }
     }

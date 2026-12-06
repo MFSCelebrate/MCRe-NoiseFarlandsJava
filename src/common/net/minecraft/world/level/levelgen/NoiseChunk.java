@@ -218,9 +218,9 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    @Override
-   public int blockX() {
-      // ⚠ 接口仍是 int（超 2^31 格时截断）——精确坐标请用 blockXAsLong()
-      return (int)(this.cellStartBlockX + this.inCellX);
+   public long blockX() {
+      // 🔧 256bit 坐标链：采样坐标直接用 long（不再截断）
+      return this.cellStartBlockX + this.inCellX;
    }
 
    @Override
@@ -229,27 +229,25 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    @Override
-   public int blockZ() {
-      // ⚠ 接口仍是 int（超 2^31 格时截断）——精确坐标请用 blockZAsLong()
-      return (int)(this.cellStartBlockZ + this.inCellZ);
+   public long blockZ() {
+      // 🔧 256bit 坐标链：采样坐标直接用 long（不再截断）
+      return this.cellStartBlockZ + this.inCellZ;
    }
 
    @Override
    public long blockXAsLong() {
-      // 🔧 256bit 坐标链：直接用 long 网格起点（不再经 int 截断路径）
-      return this.cellStartBlockX + this.inCellX;
+      return this.blockX();
    }
 
    @Override
    public long blockZAsLong() {
-      // 🔧 256bit 坐标链：直接用 long 网格起点
-      return this.cellStartBlockZ + this.inCellZ;
+      return this.blockZ();
    }
 
    @Override
    public BigDecimal blockXExact() {
       // 🔧 性能：缓存上一次结果（同一采样点重复调用时零分配）
-      final int projected = this.blockX();
+      final long projected = this.blockX();
       if (projected != this.lastExactX) {
          this.lastExactX = projected;
          this.lastExactXValue = this.exactSample(this.exactFirstCellBlockX, this.firstCellX, projected);
@@ -273,7 +271,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    @Override
    public BigDecimal blockZExact() {
       // 🔧 性能：缓存上一次结果
-      final int projected = this.blockZ();
+      final long projected = this.blockZ();
       if (projected != this.lastExactZ) {
          this.lastExactZ = projected;
          this.lastExactZValue = this.exactSample(this.exactFirstCellBlockZ, this.firstCellZ, projected);
@@ -320,21 +318,21 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    /** 🔧 性能：精确 X 采样结果缓存（同一采样点复用 BigDecimal 实例）。 */
-   private int lastExactX = Integer.MIN_VALUE;
+   private long lastExactX = Long.MIN_VALUE;
    private @Nullable BigDecimal lastExactXValue;
    /** 🔧 性能：精确 Z 采样结果缓存。 */
-   private int lastExactZ = Integer.MIN_VALUE;
+   private long lastExactZ = Long.MIN_VALUE;
    private @Nullable BigDecimal lastExactZValue;
    /** 🔧 性能：精确 Y 采样结果缓存。 */
    private int lastExactY = Integer.MIN_VALUE;
    private @Nullable BigDecimal lastExactYValue;
 
-   private BigDecimal exactSample(final @Nullable BigDecimal firstCellBlock, final int firstCell, final int projectedSample) {
+   private BigDecimal exactSample(final @Nullable BigDecimal firstCellBlock, final int firstCell, final long projectedSample) {
       if (firstCellBlock == null) {
          return BigDecimal.valueOf(projectedSample);
       }
 
-      int offset = this.offsetFromFirstCell(firstCell, projectedSample);
+      int offset = this.offsetFromFirstCell(firstCell, (int) projectedSample);
       if (offset == 0) {
          return firstCellBlock;
       }
@@ -344,6 +342,11 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    private int offsetFromFirstCell(final int firstCell, final int projectedSample) {
       return projectedSample - firstCell * this.cellWidth;
+   }
+
+   /** 🔧 256bit 坐标链：long 版区块内偏移（差值恒在 0..cellWidth-1）。 */
+   private int offsetFromFirstCell(final int firstCell, final long projectedSample) {
+      return (int)(projectedSample - (long)firstCell * this.cellWidth);
    }
 
    public int maxPreliminarySurfaceLevel(final long minBlockX, final long minBlockZ, final long maxBlockX, final long maxBlockZ) {

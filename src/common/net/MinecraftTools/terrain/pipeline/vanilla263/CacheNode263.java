@@ -24,9 +24,9 @@ final class CacheNode263 extends FloatNode263 {
     @Override
     float computeF(DensityFunction.FunctionContext context) {
         Memo263 memoized = this.memo.get();
-        int blockX = context.blockX();
+        int blockX = (int) context.blockX();
         int blockY = context.blockY();
-        int blockZ = context.blockZ();
+        int blockZ = (int) context.blockZ();
         if (memoized.context == context && memoized.blockX == blockX && memoized.blockY == blockY
                 && memoized.blockZ == blockZ) {
             return memoized.value;

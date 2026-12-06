@@ -9,22 +9,24 @@ public class ClientboundSetChunkCacheCenterPacket implements Packet<ClientGamePa
     public static final StreamCodec<FriendlyByteBuf, ClientboundSetChunkCacheCenterPacket> STREAM_CODEC = Packet.codec(
         ClientboundSetChunkCacheCenterPacket::write, ClientboundSetChunkCacheCenterPacket::new
     );
-    private final int x;
-    private final int z;
+    // 🔧 256bit 坐标链：区块坐标用 long（int 版在超 ±2^31 区块时截断 ⇒ 客户端视图中心错位）
+    private final long x;
+    private final long z;
 
-    public ClientboundSetChunkCacheCenterPacket(final int x, final int z) {
+    public ClientboundSetChunkCacheCenterPacket(final long x, final long z) {
         this.x = x;
         this.z = z;
     }
 
     private ClientboundSetChunkCacheCenterPacket(final FriendlyByteBuf input) {
-        this.x = input.readVarInt();
-        this.z = input.readVarInt();
+        // 🔧 协议变更：VarInt → long（区块坐标可超 int 范围）
+        this.x = input.readLong();
+        this.z = input.readLong();
     }
 
     private void write(final FriendlyByteBuf output) {
-        output.writeVarInt(this.x);
-        output.writeVarInt(this.z);
+        output.writeLong(this.x);
+        output.writeLong(this.z);
     }
 
     @Override
@@ -36,11 +38,11 @@ public class ClientboundSetChunkCacheCenterPacket implements Packet<ClientGamePa
         listener.handleSetChunkCacheCenter(this);
     }
 
-    public int getX() {
+    public long getX() {
         return this.x;
     }
 
-    public int getZ() {
+    public long getZ() {
         return this.z;
     }
 }

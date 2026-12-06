@@ -629,7 +629,7 @@ public final class DensityFunctions {
         @Override
         public double compute(final DensityFunction.FunctionContext context) {
             // 🔧 MCRe NoiseFarlands：传原始坐标进 getHeightValue，由内部 BigInteger 偏移后还原 /8
-            return (getHeightValue(this.islandNoise, context.blockX(), context.blockZ()) - 8.0) / 128.0;
+            return (getHeightValue(this.islandNoise, (int) context.blockX(), (int) context.blockZ()) - 8.0) / 128.0;
         }
 
         @Override

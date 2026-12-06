@@ -455,12 +455,23 @@ public record SerializableChunkData(
         if ((int)this.chunkPos.x() != this.chunkPos.x() || (int)this.chunkPos.z() != this.chunkPos.z()) {
             if (WARNED_OUT_OF_LEGACY_RANGE.compareAndSet(false, true)) {
                 LOGGER.warn(
-                    "[MCRe] Chunk {} exceeds the legacy int chunk-coordinate range (±{} chunks); "
+                    "[MCRe] Chunk {} exceeds the legacy int chunk-coordinate range (±{} chunks = ±{} blocks); "
                         + "it is stored as a long and cannot be read by vanilla-format tools or older clients.",
                     this.chunkPos,
-                    Integer.MAX_VALUE
+                    Integer.MAX_VALUE,
+                    (long)Integer.MAX_VALUE * 16L
                 );
             }
+        }
+
+        // 🔧 256bit 坐标链：2^63 区块是 long 键的硬边界（ChunkPos 用 long 存 ⇒ 理论上不可达，
+        //    这里做防御性诊断：一旦出现即说明坐标链被污染，必须显式暴露而不是静默回绕）
+        if (this.chunkPos.x() == Long.MIN_VALUE || this.chunkPos.z() == Long.MIN_VALUE) {
+            LOGGER.error(
+                "[MCRe] Chunk {} reached the signed-64-bit chunk-key boundary (2^63 chunks); "
+                    + "the chunk key can no longer be represented exactly.",
+                this.chunkPos
+            );
         }
 
         tag.putLong("xPos", this.chunkPos.x());

@@ -86,20 +86,19 @@ public class PlayerChunkSender {
         }
     }
 
-    /** 🔧 256bit 坐标链：已就「区块坐标超出协议 int 范围」告警过一次（避免刷屏）。 */
+    /** 🔧 256bit 坐标链：已就「区块坐标超出协议 long 范围」告警过一次（避免刷屏）。 */
     private static final java.util.concurrent.atomic.AtomicBoolean WARNED_PROTOCOL_RANGE = new java.util.concurrent.atomic.AtomicBoolean();
 
     private static void sendChunk(final ServerGamePacketListenerImpl connection, final ServerLevel level, final LevelChunk chunk) {
         final ChunkPos pos = chunk.getPos();
 
-        // 🔧 256bit 坐标链：区块下发协议用 int 坐标 ⇒ 超范围会被静默镜像到错误位置 ⇒ 跳过并告警
-        if ((int)pos.x() != pos.x() || (int)pos.z() != pos.z()) {
+        // 🔧 256bit 坐标链：协议已 long 化 ⇒ 远区块照常下发；
+        //    只有触及 signed-64-bit 硬边界（理论上不可达）才跳过并告警
+        if (pos.x() == Long.MIN_VALUE || pos.z() == Long.MIN_VALUE) {
             if (WARNED_PROTOCOL_RANGE.compareAndSet(false, true)) {
                 LOGGER.warn(
-                    "[MCRe] Chunk {} exceeds the level-chunk protocol int coordinate range (±{} chunks); "
-                        + "this chunk will not be sent to clients. The protocol needs a long-coordinate extension.",
-                    pos,
-                    Integer.MAX_VALUE
+                    "[MCRe] Chunk {} reached the signed-64-bit protocol coordinate boundary; it will not be sent to clients.",
+                    pos
                 );
             }
 

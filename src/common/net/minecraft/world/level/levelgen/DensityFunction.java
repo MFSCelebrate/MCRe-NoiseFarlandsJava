@@ -90,11 +90,12 @@ public interface DensityFunction {
    }
 
    interface FunctionContext {
-      int blockX();
+      // 🔧 256bit 坐标链：采样坐标用 long（int 版在超 2^31 格时截断 ⇒ 密度场与插值网格错位）
+      long blockX();
 
       int blockY();
 
-      int blockZ();
+      long blockZ();
 
       default long blockXAsLong() {
          return this.blockX();
@@ -150,22 +151,21 @@ public interface DensityFunction {
       }
    }
 
-   record SinglePointContext(int blockX, int blockY, int blockZ) implements DensityFunction.FunctionContext {
+   record SinglePointContext(long blockX, int blockY, long blockZ) implements DensityFunction.FunctionContext {
       public static DensityFunction.FunctionContext at(final long x, final int y, final long z) {
-         return (int)x == x && (int)z == z
-            ? new DensityFunction.SinglePointContext((int)x, y, (int)z)
-            : new DensityFunction.SinglePointContext.WidePointContext(x, y, z);
+         // 🔧 256bit 坐标链：long 坐标直存（原先超 int 时另建 WidePointContext，现在记录本身就是 long）
+         return new DensityFunction.SinglePointContext(x, y, z);
       }
 
       private record WidePointContext(long blockXAsLong, int blockY, long blockZAsLong) implements DensityFunction.FunctionContext {
          @Override
-         public int blockX() {
-            return (int)this.blockXAsLong;
+         public long blockX() {
+            return this.blockXAsLong;
          }
 
          @Override
-         public int blockZ() {
-            return (int)this.blockZAsLong;
+         public long blockZ() {
+            return this.blockZAsLong;
          }
 
          @Override

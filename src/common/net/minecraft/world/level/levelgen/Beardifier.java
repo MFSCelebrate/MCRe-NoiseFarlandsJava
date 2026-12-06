@@ -113,9 +113,9 @@ public class Beardifier implements DensityFunctions.BeardifierOrMarker {
             return 0.0;
         }
 
-        int blockX = context.blockX();
+        int blockX = (int) context.blockX();
         int blockY = context.blockY();
-        int blockZ = context.blockZ();
+        int blockZ = (int) context.blockZ();
         if (!this.affectedBox.isInside(blockX, blockY, blockZ)) {
             return 0.0;
         }

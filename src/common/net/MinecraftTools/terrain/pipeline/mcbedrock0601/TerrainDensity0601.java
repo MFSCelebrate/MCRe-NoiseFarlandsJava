@@ -38,7 +38,7 @@ public final class TerrainDensity0601 implements DensityFunction.SimpleFunction 
 
     @Override
     public double compute(final DensityFunction.FunctionContext ctx) {
-        return this.heightValue(ctx.blockX(), ctx.blockY(), ctx.blockZ());
+        return this.heightValue((int) ctx.blockX(), ctx.blockY(), (int) ctx.blockZ());
     }
 
     /** getHeights 公式单点化（源码逐字；bb/cc/pnr 用 8 堆单点采样，温度/湿度连续单点） */

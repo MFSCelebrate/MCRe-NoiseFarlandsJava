@@ -47,7 +47,8 @@ public class ClientboundLevelChunkPacketData {
         }
     }
 
-    public ClientboundLevelChunkPacketData(final RegistryFriendlyByteBuf input, final int x, final int z) {
+    // 🔧 256bit 坐标链：区块坐标用 long
+    public ClientboundLevelChunkPacketData(final RegistryFriendlyByteBuf input, final long x, final long z) {
         this.heightmaps = HEIGHTMAPS_STREAM_CODEC.decode(input);
         int size = input.readVarInt();
         if (size > 2097152) {
@@ -118,18 +119,19 @@ public class ClientboundLevelChunkPacketData {
         }
     }
 
-    public Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> getBlockEntitiesTagsConsumer(final int x, final int z) {
+    public Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> getBlockEntitiesTagsConsumer(final long x, final long z) {
         return output -> this.getBlockEntitiesTags(output, x, z);
     }
 
-    private void getBlockEntitiesTags(final ClientboundLevelChunkPacketData.BlockEntityTagOutput output, final int x, final int z) {
-        int baseX = 16 * x;
-        int baseZ = 16 * z;
+    private void getBlockEntitiesTags(final ClientboundLevelChunkPacketData.BlockEntityTagOutput output, final long x, final long z) {
+        // 🔧 256bit 坐标链：区块原点用 long（16 * 区块坐标 可能超 int）
+        long baseX = 16L * x;
+        long baseZ = 16L * z;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (ClientboundLevelChunkPacketData.BlockEntityInfo data : this.blockEntitiesData) {
-            int unpackedX = baseX + SectionPos.sectionRelative(data.packedXZ >> 4);
-            int unpackedZ = baseZ + SectionPos.sectionRelative(data.packedXZ);
+            long unpackedX = baseX + SectionPos.sectionRelative(data.packedXZ >> 4);
+            long unpackedZ = baseZ + SectionPos.sectionRelative(data.packedXZ);
             pos.set(unpackedX, data.y, unpackedZ);
             output.accept(pos, data.type, data.tag);
         }

@@ -89,9 +89,10 @@ public class Gizmos {
     public static GizmoProperties billboardTextOverMob(final Entity entity, final int row, final String text, final int color, final float scale) {
         double firstRowStartPosition = 2.4;
         double rowHeight = 0.25;
-        double x = entity.getBlockX() + 0.5;
+        // 🔧 256bit 坐标链：用 long 精确坐标
+        double x = entity.getBlockXAsLong() + 0.5;
         double y = entity.getY() + 2.4 + row * 0.25;
-        double z = entity.getBlockZ() + 0.5;
+        double z = entity.getBlockZAsLong() + 0.5;
         float textAdjustLeft = 0.5F;
         GizmoProperties properties = billboardText(text, new Vec3(x, y, z), TextGizmo.Style.forColor(color).withScale(scale).withLeftAlignment(0.5F));
         properties.setAlwaysOnTop();

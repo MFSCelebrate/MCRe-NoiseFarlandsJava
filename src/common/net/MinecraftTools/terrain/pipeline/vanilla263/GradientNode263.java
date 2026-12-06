@@ -37,7 +37,7 @@ final class GradientNode263 extends FloatNode263 {
 
     @Override
     float computeF(DensityFunction.FunctionContext context) {
-        int coordinate = this.axis.choose(context.blockX(), context.blockY(), context.blockZ());
+        int coordinate = this.axis.choose((int) context.blockX(), context.blockY(), (int) context.blockZ());
         int relative = Mth.clamp(coordinate, this.minCoordinate, this.maxCoordinate) - this.fromCoordinate;
         return this.fromValue + relative * this.coordinateFactor;
     }

@@ -14,6 +14,19 @@ public abstract class ChunkSource implements AutoCloseable, LightChunkGetter {
         return (LevelChunk)this.getChunk(x, z, ChunkStatus.FULL, loadOrGenerate);
     }
 
+    /**
+     * 🔧 256bit 坐标链：long 版区块获取（超 int 范围时默认返回 null，由子类覆写）。
+     *
+     * <p>客户端区块缓存已 long 化（协议坐标改 long）⇒ 需要 long 入口。
+     */
+    public @Nullable LevelChunk getChunk(final long x, final long z, final boolean loadOrGenerate) {
+        if ((int)x != x || (int)z != z) {
+            return null;
+        }
+
+        return this.getChunk((int)x, (int)z, loadOrGenerate);
+    }
+
     public @Nullable LevelChunk getChunkNow(final int x, final int z) {
         return this.getChunk(x, z, false);
     }

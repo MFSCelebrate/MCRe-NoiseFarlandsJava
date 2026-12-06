@@ -328,6 +328,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
         final NotificationManager notificationManager
     ) {
         super("Server", propagatesCrashes);
+
+        // 🔧 MCRe 诊断：开启服务端世界生成线程栈采样（每 10 秒一次，开销极小）
+        // ⇒ 实机「服务端延迟特别大」时可直接从日志看到热点方法，避免盲改
+        net.minecraft.util.ServerThreadSampler.enable();
         this.registries = worldStem.registries();
         if (!this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM).containsKey(LevelStem.OVERWORLD)) {
             throw new IllegalStateException("Missing Overworld dimension data");

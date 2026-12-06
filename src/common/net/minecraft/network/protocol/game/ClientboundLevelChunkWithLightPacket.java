@@ -14,8 +14,9 @@ public class ClientboundLevelChunkWithLightPacket implements Packet<ClientGamePa
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelChunkWithLightPacket> STREAM_CODEC = Packet.codec(
         ClientboundLevelChunkWithLightPacket::write, ClientboundLevelChunkWithLightPacket::new
     );
-    private final int x;
-    private final int z;
+    // 🔧 256bit 坐标链：区块坐标用 long（int 版在超 ±2^31 区块时截断 ⇒ 客户端把区块放进镜像槽位）
+    private final long x;
+    private final long z;
     private final ClientboundLevelChunkPacketData chunkData;
     private final ClientboundLightUpdatePacketData lightData;
 
@@ -27,8 +28,8 @@ public class ClientboundLevelChunkWithLightPacket implements Packet<ClientGamePa
         final it.unimi.dsi.fastutil.longs.@Nullable LongOpenHashSet blockChangedLightSections
     ) {
         ChunkPos chunkPos = levelChunk.getPos();
-        this.x = (int)chunkPos.x();
-        this.z = (int)chunkPos.z();
+        this.x = chunkPos.x();
+        this.z = chunkPos.z();
         this.chunkData = new ClientboundLevelChunkPacketData(levelChunk);
         // 🔧 MCRe P4b：全量模式用 chunk 窗口锚定（超高世界不能依赖 level 底部光照窗口）
         int winMin;
@@ -46,15 +47,16 @@ public class ClientboundLevelChunkWithLightPacket implements Packet<ClientGamePa
     }
 
     private ClientboundLevelChunkWithLightPacket(final RegistryFriendlyByteBuf input) {
-        this.x = input.readInt();
-        this.z = input.readInt();
+        // 🔧 协议变更：Int → long（区块坐标可超 int 范围）
+        this.x = input.readLong();
+        this.z = input.readLong();
         this.chunkData = new ClientboundLevelChunkPacketData(input, this.x, this.z);
         this.lightData = new ClientboundLightUpdatePacketData(input);
     }
 
     private void write(final RegistryFriendlyByteBuf output) {
-        output.writeInt(this.x);
-        output.writeInt(this.z);
+        output.writeLong(this.x);
+        output.writeLong(this.z);
         this.chunkData.write(output);
         this.lightData.write(output);
     }
@@ -68,11 +70,11 @@ public class ClientboundLevelChunkWithLightPacket implements Packet<ClientGamePa
         listener.handleLevelChunkWithLight(this);
     }
 
-    public int getX() {
+    public long getX() {
         return this.x;
     }
 
-    public int getZ() {
+    public long getZ() {
         return this.z;
     }
 

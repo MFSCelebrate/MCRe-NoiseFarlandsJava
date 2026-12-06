@@ -105,9 +105,10 @@ public class ClientChunkCache extends ChunkSource {
         }
     }
 
+    /** 🔧 256bit 坐标链：区块坐标用 long（协议已 long 化）。 */
     public @Nullable LevelChunk replaceWithPacketData(
-        final int chunkX,
-        final int chunkZ,
+        final long chunkX,
+        final long chunkZ,
         final FriendlyByteBuf readBuffer,
         final Map<Heightmap.Types, long[]> heightmaps,
         final Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities

@@ -47,7 +47,7 @@ final class NoiseNode263 extends FloatNode263 {
     @Override
     float computeF(DensityFunction.FunctionContext context) {
         if (this.shiftX == null) {
-            return this.noise.getScaled(context.blockX(), context.blockY(), context.blockZ(), this.xzScale,
+            return this.noise.getScaled((int) context.blockX(), context.blockY(), (int) context.blockZ(), this.xzScale,
                     this.yScale);
         }
         double x = context.blockX() * this.xzScale + this.shiftX.computeF(context);

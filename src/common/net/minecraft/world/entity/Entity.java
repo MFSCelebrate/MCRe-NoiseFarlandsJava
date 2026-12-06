@@ -3901,6 +3901,21 @@ public abstract class Entity
         return this.blockPosition.getX();
     }
 
+    /**
+     * 🔧 256bit 坐标链：方块 X 的<b>精确 long</b>值（{@link #getBlockX()} 是 int 版，
+     * 宽坐标下会饱和成镜像位置）。
+     */
+    public final long getBlockXAsLong() {
+        return this.blockPosition.getXAsLong();
+    }
+
+    /**
+     * 🔧 256bit 坐标链：方块 Z 的<b>精确 long</b>值。
+     */
+    public final long getBlockZAsLong() {
+        return this.blockPosition.getZAsLong();
+    }
+
     public final double getX() {
         // 🔧 MCRe「高精度位置」：有精确值时返回其 double 投影（出口仍是 double）
         final PrecisePosition precise = this.precisePosition;

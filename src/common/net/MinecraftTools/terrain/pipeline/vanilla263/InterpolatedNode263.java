@@ -55,9 +55,9 @@ final class InterpolatedNode263 extends FloatNode263 {
 
     @Override
     float computeF(DensityFunction.FunctionContext context) {
-        int blockX = context.blockX();
+        int blockX = (int) context.blockX();
         int blockY = context.blockY();
-        int blockZ = context.blockZ();
+        int blockZ = (int) context.blockZ();
         int inX = Math.floorMod(blockX, this.cellSizeXz);
         int inY = Math.floorMod(blockY, this.cellSizeY);
         int inZ = Math.floorMod(blockZ, this.cellSizeXz);
@@ -117,8 +117,17 @@ final class InterpolatedNode263 extends FloatNode263 {
     }
 
     /** 坐标换成角点，其余全部转发，blender 尤其不能丢。 */
-    private record CornerContext(DensityFunction.FunctionContext delegate, int blockX, int blockY, int blockZ)
+    private record CornerContext(DensityFunction.FunctionContext delegate, long blockXLong, int blockY, long blockZLong)
             implements DensityFunction.FunctionContext {
 
+        @Override
+        public long blockX() {
+            return this.blockXLong;
+        }
+
+        @Override
+        public long blockZ() {
+            return this.blockZLong;
+        }
     }
 }

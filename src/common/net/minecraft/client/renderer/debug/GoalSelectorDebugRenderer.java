@@ -32,9 +32,10 @@ public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRende
             if (playerPos.closerThan(entity.blockPosition(), 160.0)) {
                 for (int i = 0; i < goalInfo.goals().size(); i++) {
                     DebugGoalInfo.DebugGoal goal = goalInfo.goals().get(i);
-                    double x = entity.getBlockX() + 0.5;
+                    // 🔧 256bit 坐标链：用 long 精确坐标（getBlockX() 是 int 版，远坐标会镜像）
+                    double x = entity.getBlockXAsLong() + 0.5;
                     double y = entity.getY() + 2.0 + i * 0.25;
-                    double z = entity.getBlockZ() + 0.5;
+                    double z = entity.getBlockZAsLong() + 0.5;
                     int color = goal.isRunning() ? -16711936 : -3355444;
                     Gizmos.billboardText(goal.name(), new Vec3(x, y, z), TextGizmo.Style.forColorAndCentered(color));
                 }
