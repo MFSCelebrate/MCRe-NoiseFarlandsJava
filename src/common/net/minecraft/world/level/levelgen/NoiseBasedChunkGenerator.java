@@ -416,9 +416,9 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
                      () -> this.getBiomeGenerationSettings(
                         this.biomeSource
                            .getNoiseBiome(
-                              Math.toIntExact(QuartPos.fromBlock(sourcePos.getMinBlockX())),
+                              Mth.saturateToInt(QuartPos.fromBlock(sourcePos.getMinBlockX())),
                               0,
-                              Math.toIntExact(QuartPos.fromBlock(sourcePos.getMinBlockZ())),
+                              Mth.saturateToInt(QuartPos.fromBlock(sourcePos.getMinBlockZ())),
                               randomState.sampler()
                            )
                      )

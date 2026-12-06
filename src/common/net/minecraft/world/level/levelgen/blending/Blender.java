@@ -109,8 +109,8 @@ public class Blender {
    }
 
    public Blender.BlendingOutput blendOffsetAndFactor(final long blockX, final long blockZ) {
-      int cellX = Math.toIntExact(QuartPos.fromBlock(blockX));
-      int cellZ = Math.toIntExact(QuartPos.fromBlock(blockZ));
+      int cellX = Mth.saturateToInt(QuartPos.fromBlock(blockX));
+      int cellZ = Mth.saturateToInt(QuartPos.fromBlock(blockZ));
       double fixedHeight = this.getBlendingDataValue(cellX, 0, cellZ, BlendingData::getHeight);
       if (fixedHeight != Double.MAX_VALUE) {
          return new Blender.BlendingOutput(0.0, heightToOffset(fixedHeight));
@@ -154,9 +154,9 @@ public class Blender {
    }
 
    public double blendDensity(final DensityFunction.FunctionContext context, final double noiseValue) {
-      int cellX = Math.toIntExact(QuartPos.fromBlock(context.blockXAsLong()));
+      int cellX = Mth.saturateToInt(QuartPos.fromBlock(context.blockXAsLong()));
       int cellY = context.blockY() / 8;
-      int cellZ = Math.toIntExact(QuartPos.fromBlock(context.blockZAsLong()));
+      int cellZ = Mth.saturateToInt(QuartPos.fromBlock(context.blockZAsLong()));
       double fixedDensity = this.getBlendingDataValue(cellX, cellY, cellZ, BlendingData::getDensity);
       if (fixedDensity != Double.MAX_VALUE) {
          return fixedDensity;

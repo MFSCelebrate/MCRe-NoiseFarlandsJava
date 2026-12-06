@@ -105,9 +105,9 @@ public final class NaturalSpawner {
    }
 
    private static Biome getRoughBiome(final BlockPos pos, final ChunkAccess chunk) {
-      int quartX = Math.toIntExact(QuartPos.fromBlock(pos.getXAsLong()));
+      int quartX = Mth.saturateToInt(QuartPos.fromBlock(pos.getXAsLong()));
       int quartY = QuartPos.fromBlock(pos.getY());
-      int quartZ = Math.toIntExact(QuartPos.fromBlock(pos.getZAsLong()));
+      int quartZ = Mth.saturateToInt(QuartPos.fromBlock(pos.getZAsLong()));
       return chunk instanceof LevelChunk lc ? lc.getLevel().getNoiseBiome(quartX, quartY, quartZ).value() : chunk.getNoiseBiome(quartX, quartY, quartZ).value();
    }
 

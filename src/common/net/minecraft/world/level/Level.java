@@ -200,7 +200,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
    public LevelChunk getChunkAt(final BlockPos pos) {
       ChunkPos chunk = ChunkPos.containing(pos);
-      return this.getChunk(Math.toIntExact(chunk.x()), Math.toIntExact(chunk.z()));
+      return this.getChunk(Mth.saturateToInt(chunk.x()), Mth.saturateToInt(chunk.z()));
    }
 
    public LevelChunk getChunk(final BlockPos pos) {
