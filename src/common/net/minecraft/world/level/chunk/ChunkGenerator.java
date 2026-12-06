@@ -649,14 +649,16 @@ public abstract class ChunkGenerator {
     public void createReferences(final WorldGenLevel level, final StructureManager structureManager, final ChunkAccess centerChunk) {
         int range = 8;
         ChunkPos chunkPos = centerChunk.getPos();
-        int targetX = (int) chunkPos.x();
-        int targetZ = (int) chunkPos.z();
-        int targetBlockX = (int) chunkPos.getMinBlockX();
-        int targetBlockZ = (int) chunkPos.getMinBlockZ();
+        // 🔧 256bit 坐标链：结构引用的区块/方块坐标一律用 long
+        //    （原 (int) 截断会在超界处算出镜像坐标 ⇒ 区块生成失败 ⇒ 客户端雪崩式延迟）
+        long targetX = chunkPos.x();
+        long targetZ = chunkPos.z();
+        long targetBlockX = chunkPos.getMinBlockX();
+        long targetBlockZ = chunkPos.getMinBlockZ();
         SectionPos pos = SectionPos.bottomOf(centerChunk);
 
-        for (int sourceX = targetX - 8; sourceX <= targetX + 8; sourceX++) {
-            for (int sourceZ = targetZ - 8; sourceZ <= targetZ + 8; sourceZ++) {
+        for (long sourceX = targetX - 8; sourceX <= targetX + 8; sourceX++) {
+            for (long sourceZ = targetZ - 8; sourceZ <= targetZ + 8; sourceZ++) {
                 ChunkPos sourceChunkKey = new ChunkPos(sourceX, sourceZ);
 
                 for (StructureStart start : level.getChunk(sourceX, sourceZ).getAllStarts().values()) {

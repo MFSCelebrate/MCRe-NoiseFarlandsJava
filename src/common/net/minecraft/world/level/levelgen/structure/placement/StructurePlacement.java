@@ -96,7 +96,8 @@ public abstract class StructurePlacement {
     protected abstract boolean isPlacementChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ);
 
     public BlockPos getLocatePos(final ChunkPos chunkPos) {
-        return new BlockPos((int)chunkPos.getMinBlockX(), 0, (int)chunkPos.getMinBlockZ()).offset(this.locateOffset());
+        // 🔧 256bit 坐标链：用宽坐标 BlockPos（(int) 强转会在超界处镜像）
+        return BlockPos.of(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ()).offset(this.locateOffset());
     }
 
     public abstract StructurePlacementType<?> type();

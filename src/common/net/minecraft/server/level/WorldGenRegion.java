@@ -122,6 +122,22 @@ public class WorldGenRegion implements WorldGenLevel {
       }
    }
 
+   /**
+    * 🔧 256bit 坐标链：long 版区块获取（缓存键是 ChunkPos ⇒ 天然支持 long 区块坐标）。
+    *
+    * <p>结构引用路径必须走这里：int 版会把超界坐标截断成镜像值 ⇒ 找不到区块 ⇒ 生成失败。
+    */
+   @Override
+   public ChunkAccess getChunk(final long chunkX, final long chunkZ) {
+      ChunkPos pos = new ChunkPos(chunkX, chunkZ);
+      ChunkAccess chunk = this.getChunkOrLegacyCenter(pos, ChunkStatus.EMPTY);
+      if (chunk == null) {
+         throw new IllegalArgumentException("No generation chunk at " + pos);
+      } else {
+         return chunk;
+      }
+   }
+
    @Override
    public ChunkAccess getChunk(final BlockPos pos) {
       ChunkAccess chunk = this.getChunkForBlock(pos);

@@ -128,6 +128,13 @@ public class BoundingBox {
         return this.maxX >= minX && this.minX <= maxX && this.maxZ >= minZ && this.minZ <= maxZ;
     }
 
+    /**
+     * 🔧 256bit 坐标链：long 版相交判定（结构引用路径的绝对坐标可能超 int 范围）。
+     */
+    public boolean intersects(final long minX, final long minZ, final long maxX, final long maxZ) {
+        return this.maxX >= minX && this.minX <= maxX && this.maxZ >= minZ && this.minZ <= maxZ;
+    }
+
     public static Optional<BoundingBox> encapsulatingPositions(final Iterable<BlockPos> iterable) {
         Iterator<BlockPos> iterator = iterable.iterator();
         if (!iterator.hasNext()) {

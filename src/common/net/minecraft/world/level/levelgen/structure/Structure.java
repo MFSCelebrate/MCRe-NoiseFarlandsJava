@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -44,6 +45,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public abstract class Structure {
+    /** 🔧 256bit 坐标链：已就「结构超出 int 坐标域」告警过一次（避免刷屏）。 */
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED_OUT_OF_INT_RANGE = new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
     public static final Codec<Structure> DIRECT_CODEC = BuiltInRegistries.STRUCTURE_TYPE.byNameCodec().dispatch(Structure::type, StructureType::codec);
     public static final Codec<Holder<Structure>> CODEC = RegistryFileCodec.create(Registries.STRUCTURE, DIRECT_CODEC);
     protected final Structure.StructureSettings settings;
@@ -95,6 +100,29 @@ public abstract class Structure {
         final Predicate<Holder<Biome>> validBiome
     ) {
         ProfiledDuration profiled = JvmProfiler.INSTANCE.onStructureGenerate(sourceChunkPos, dimension, selected);
+
+        // 🔧 256bit 坐标链：结构包围盒（BoundingBox）是 int 坐标域 ⇒ 放置位置超 ±2^31 格时
+        //    包围盒会算成反向（"Invalid bounding box data, inverted bounds"）⇒ 明确跳过结构生成
+        //    （远坐标处无结构，但地形/方块正常），并只告警一次避免刷屏
+        if ((int)sourceChunkPos.getMinBlockX() != sourceChunkPos.getMinBlockX()
+            || (int)sourceChunkPos.getMinBlockZ() != sourceChunkPos.getMinBlockZ()) {
+            if (WARNED_OUT_OF_INT_RANGE.compareAndSet(false, true)) {
+                LOGGER.warn(
+                    "[MCRe] Structure {} skipped at chunk {} — 结构包围盒是 int 坐标域，超出 ±{} 格无法表示；"
+                        + "远坐标区域将不生成结构（地形不受影响）",
+                    this,
+                    sourceChunkPos,
+                    Integer.MAX_VALUE
+                );
+            }
+
+            if (profiled != null) {
+                profiled.finish(false);
+            }
+
+            return StructureStart.INVALID_START;
+        }
+
         Structure.GenerationContext context = new Structure.GenerationContext(
             registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager, seed, sourceChunkPos, heightAccessor, validBiome
         );

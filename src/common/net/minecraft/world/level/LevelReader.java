@@ -128,6 +128,20 @@ public interface LevelReader
         return this.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
     }
 
+    /**
+     * 🔧 256bit 坐标链：long 版区块获取（超 int 范围 ⇒ 默认返回 null，由子类覆写）。
+     *
+     * <p>结构引用等路径在超界处必须用 long 坐标，否则 {@code (int)} 截断会算出镜像区块坐标
+     * ⇒ 区块生成失败 ⇒ 客户端反复请求 ⇒ 服务端雪崩式延迟。
+     */
+    default @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ) {
+        if ((int) chunkX != chunkX || (int) chunkZ != chunkZ) {
+            return null;
+        }
+
+        return this.getChunk((int) chunkX, (int) chunkZ);
+    }
+
     default ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus status) {
         return this.getChunk(chunkX, chunkZ, status, true);
     }
