@@ -75,6 +75,29 @@ public class ClientChunkCache extends ChunkSource {
         }
     }
 
+    @Override
+    public @Nullable LevelChunk getChunk(final long x, final long z, final boolean loadOrGenerate) {
+        // 🔧 256bit 坐标链：long 版区块获取（Storage 已 long 化 ⇒ 超界也能查）
+        if (this.storage.inRange(x, z)) {
+            LevelChunk chunk = this.storage.getChunk(this.storage.getIndex(x, z));
+            if (isValidChunk(chunk, x, z)) {
+                return chunk;
+            }
+        }
+
+        return loadOrGenerate ? this.emptyChunk : null;
+    }
+
+    /**
+     * 🔧 256bit 坐标链：按 ChunkPos 获取（超 int 范围也能查，供渲染/实体 tick）。
+     */
+    @Override
+    public @Nullable LevelChunk getChunkNow(final ChunkPos pos) {
+        return this.storage.inRange(pos.x(), pos.z())
+            ? this.storage.getChunk(this.storage.getIndex(pos.x(), pos.z()))
+            : null;
+    }
+
     public @Nullable LevelChunk getChunk(final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
         if (this.storage.inRange(x, z)) {
             LevelChunk chunk = this.storage.getChunk(this.storage.getIndex(x, z));

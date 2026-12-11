@@ -1176,7 +1176,9 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
       if (player.level() == this.level) {
          ChunkTrackingView previous = player.getChunkTrackingView();
          if (next instanceof ChunkTrackingView.Positioned to && !(previous instanceof ChunkTrackingView.Positioned from && from.center().equals(to.center()))) {
-            player.connection.send(new ClientboundSetChunkCacheCenterPacket((int)to.center().x(), (int)to.center().z()));
+            // 🔧 256bit 坐标链：中心包坐标用 long（协议已 long 化 ⇒ (int) 截断会让客户端
+            //    viewCenter 错位 ⇒ inRange 判断失败 ⇒ 区块被客户端拒绝 ⇒ 「一个区块都渲染不出来」）
+            player.connection.send(new ClientboundSetChunkCacheCenterPacket(to.center().x(), to.center().z()));
          }
 
          ChunkTrackingView.difference(previous, next, pos -> this.markChunkPendingToSend(player, pos), pos -> dropChunk(player, pos));
