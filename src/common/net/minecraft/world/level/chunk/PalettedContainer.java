@@ -18,7 +18,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.SimpleBitStorage;
-import net.minecraft.util.ThreadingDetector;
+import java.util.concurrent.locks.ReentrantLock;
 import net.minecraft.util.ZeroBitStorage;
 import org.jspecify.annotations.Nullable;
 
@@ -26,14 +26,26 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
     private static final int MIN_PALETTE_BITS = 0;
     private volatile PalettedContainer.Data<T> data;
     private final Strategy<T> strategy;
-    private final ThreadingDetector threadingDetector = new ThreadingDetector("PalettedContainer");
+    /**
+     * 🔧 256bit 坐标链：section 容器的线程安全从「检测器」改为「真互斥锁」。
+     *
+     * <p>vanilla 的 {@link ThreadingDetector} 是<b>并发 bug 检测器</b>（同一容器的第二次
+     * acquire 会令两线程都抛 "Accessing PalettedContainer from multiple threads"）——
+     * 它的前提是「主线程与 worker 偶发并发访问」。
+     * <p>我们的 C2ME 式多线程 worldgen 下，相邻区块的矿脉（OreFeature 的 BulkSectionAccess）
+     * <b>必然</b>跨界读同一 section ⇒ 检测器从「bug 探测器」变成「死锁/异常制造机」
+     * （实测：2^32 处 OreFeature 的 acquire 超时 10s ⇒ 区块生成失败弹窗）。
+     * <p>改用真互斥锁：竞争时<b>等待而非抛异常</b>（BulkSectionAccess 生命周期短，
+     * 持有者终会 close ⇒ 无死锁风险）；ReentrantLock 可重入，嵌套 acquire 安全。
+     */
+    private final ReentrantLock sectionLock = new ReentrantLock();
 
     public void acquire() {
-        this.threadingDetector.checkAndLock();
+        this.sectionLock.lock();
     }
 
     public void release() {
-        this.threadingDetector.checkAndUnlock();
+        this.sectionLock.unlock();
     }
 
     public static <T> Codec<PalettedContainer<T>> codecRW(final Codec<T> elementCodec, final Strategy<T> strategy, final T defaultValue) {
