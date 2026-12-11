@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import com.mojang.logging.LogUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringUtil;
@@ -37,6 +38,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 public class StructureBlockEntity extends BlockEntity implements BoundingBoxRenderable {
+
+    /** 🔧 256bit 诊断：已就「结构方块超出 int 坐标域」告警过一次（避免刷屏）。 */
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED_OUT_OF_INT_RANGE = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** 🔧 独立诊断日志（BlockEntity.LOGGER 是 private，子类不可见）。 */
+    private static final org.slf4j.Logger DIAG_LOGGER = LogUtils.getLogger();
     private static final int SCAN_CORNER_BLOCKS_RANGE = 5;
     public static final int MAX_OFFSET_PER_AXIS = 48;
     public static final int MAX_SIZE_PER_AXIS = 48;
@@ -268,8 +275,23 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
 
         BlockPos pos = this.getBlockPos();
         int radius = 80;
-        BlockPos corner1 = new BlockPos(pos.getX() - 80, this.level.getMinY(), pos.getZ() - 80);
-        BlockPos corner2 = new BlockPos(pos.getX() + 80, this.level.getMaxY(), pos.getZ() + 80);
+        // 🔧 256bit 坐标链：范围框用 long（pos.getX() 是 int 饱和版，±80 在 2^31 附近溢出）
+        final long posX = pos.getXAsLong();
+        final long posZ = pos.getZAsLong();
+        // ⚠ 守卫：包围盒（BoundingBox）是 int 坐标域 ⇒ 超界时结构方块无法工作（明确降级）
+        if (posX - radius < Integer.MIN_VALUE || posX + radius > Integer.MAX_VALUE
+            || posZ - radius < Integer.MIN_VALUE || posZ + radius > Integer.MAX_VALUE) {
+            if (WARNED_OUT_OF_INT_RANGE.compareAndSet(false, true)) {
+                DIAG_LOGGER.warn(
+                    "[MCRe] Structure block at {} exceeds the int coordinate range (±{} blocks) — "
+                        + "structure block detection is disabled at far coordinates (bounding box is int-based)",
+                    pos, Integer.MAX_VALUE
+                );
+            }
+            return false;
+        }
+        BlockPos corner1 = BlockPos.of(posX - radius, this.level.getMinY(), posZ - radius);
+        BlockPos corner2 = BlockPos.of(posX + radius, this.level.getMaxY(), posZ + radius);
         Stream<BlockPos> relatedCorners = this.getRelatedCorners(corner1, corner2);
         return calculateEnclosingBoundingBox(pos, relatedCorners).filter(bb -> {
             int deltaX = bb.maxX() - bb.minX();

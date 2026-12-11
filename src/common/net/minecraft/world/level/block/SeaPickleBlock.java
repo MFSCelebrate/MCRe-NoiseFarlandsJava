@@ -136,7 +136,8 @@ public class SeaPickleBlock extends VegetationBlock implements SimpleWaterlogged
         int zSpan = 1;
         int height = 2;
         int count = 0;
-        int xStart = pos.getX() - 2;
+        // 🔧 256bit 坐标链：扫描起点用 long（pos.getX() 是 int 饱和版，±2 在 2^31 附近溢出）
+        long xStart = pos.getXAsLong() - 2;
         int zOffSet = 0;
 
         for (int x = 0; x < 5; x++) {
@@ -144,7 +145,7 @@ public class SeaPickleBlock extends VegetationBlock implements SimpleWaterlogged
                 int endY = 2 + pos.getY() - 1;
 
                 for (int startY = endY - 2; startY < endY; startY++) {
-                    BlockPos position = new BlockPos(xStart + x, startY, pos.getZ() - zOffSet + z);
+                    BlockPos position = BlockPos.of(xStart + x, startY, pos.getZAsLong() - zOffSet + z);
                     if (!position.equals(pos) && random.nextInt(6) == 0 && level.getBlockState(position).is(Blocks.WATER)) {
                         BlockState belowState = level.getBlockState(position.below());
                         if (belowState.is(BlockTags.CORAL_BLOCKS)) {

@@ -265,7 +265,8 @@ public class VineBlock extends Block {
 
     private boolean canSpread(final BlockGetter level, final BlockPos pos) {
         int radius = 4;
-        Iterable<BlockPos> iterable = BlockPos.betweenClosed(pos.getX() - 4, pos.getY() - 1, pos.getZ() - 4, pos.getX() + 4, pos.getY() + 1, pos.getZ() + 4);
+        // 🔧 256bit 坐标链：范围遍历用 long（pos.getX() 是 int 饱和版，±4 会在 2^31 附近溢出成反向范围）
+        Iterable<BlockPos> iterable = BlockPos.betweenClosed(pos.getXAsLong() - 4, pos.getY() - 1, pos.getZAsLong() - 4, pos.getXAsLong() + 4, pos.getY() + 1, pos.getZAsLong() + 4);
         int max = 5;
 
         for (BlockPos blockPos : iterable) {

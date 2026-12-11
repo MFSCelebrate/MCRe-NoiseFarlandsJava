@@ -451,6 +451,10 @@ public class ServerGamePacketListenerImpl
     @Override
     public void handleMoveVehicle(final ServerboundMoveVehiclePacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        // 🔧 256bit 坐标链：玩家所在区块未加载 ⇒ 忽略载具移动包（与 handleMovePlayer 同款冻结）
+        if (this.player.touchingUnloadedChunk()) {
+            return;
+        }
         if (containsInvalidValues(packet.position().x(), packet.position().y(), packet.position().z(), packet.yRot(), packet.xRot())) {
             this.disconnect(Component.translatable("multiplayer.disconnect.invalid_vehicle_movement"));
         } else if (!this.updateAwaitingTeleport() && this.hasClientLoaded()) {
@@ -1072,6 +1076,13 @@ public class ServerGamePacketListenerImpl
     @Override
     public void handleMovePlayer(final ServerboundMovePlayerPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        // 🔧 256bit 坐标链（方案 A/B）：玩家所在区块未加载 ⇒ 忽略移动包（冻结）
+        //   ⇒ 避免移动处理（Entity.move 的碰撞检测/insideBlocks）触发主线程同步区块生成
+        //     （managedBlock 死等 ⇒ 服务端卡死）。ChunkMap 基于玩家位置持续异步加载，
+        //     加载完成后本条件自动转 false ⇒ 恢复处理（无需额外回调）。
+        if (this.player.touchingUnloadedChunk()) {
+            return;
+        }
         if (containsInvalidValues(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0), packet.getYRot(0.0F), packet.getXRot(0.0F))) {
             this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"));
         } else {

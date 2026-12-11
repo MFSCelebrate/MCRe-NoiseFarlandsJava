@@ -483,7 +483,13 @@ public class BlockPos extends Vec3i {
       return betweenClosed((long)minX, minY, (long)minZ, (long)maxX, maxY, (long)maxZ);
    }
 
-   private static Iterable<BlockPos> betweenClosed(final long minX, final int minY, final long minZ, final long maxX, final int maxY, final long maxZ) {
+   /**
+    * 🔧 256bit 坐标链：long 版范围遍历（公开给方块随机 tick/生长等路径）。
+    *
+    * <p>int 版的坐标运算（{@code pos.getX() ± 4}）在超 2^31 格时会 int 溢出
+    * ⇒ 范围反向 ⇒ {@code Math.toIntExact(maxX - minX + 1)} 抛异常 ⇒ 方块随机 tick 崩溃。
+    */
+   public static Iterable<BlockPos> betweenClosed(final long minX, final int minY, final long minZ, final long maxX, final int maxY, final long maxZ) {
       int width = Math.toIntExact(maxX - minX + 1L);
       int height = maxY - minY + 1;
       int depth = Math.toIntExact(maxZ - minZ + 1L);
