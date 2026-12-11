@@ -1388,6 +1388,14 @@ public abstract class Entity
                     }
 
                     iterations.set(iteration);
+
+                    // 🔧 256bit 坐标链：碰撞盒可能跨界到未加载区块 ⇒ 该方块查询**不触发同步生成**
+                    //    （实体的碰撞检测是只读查询，跨界方块等异步加载完再检测）
+                    //    否则：未加载 ⇒ 主线程 managedBlock 死等 ⇒ worldgen 线程的锁/Semaphore 与之交叉 ⇒ 死锁
+                    if (!this.level().hasChunk(blockIntersection)) {
+                        return true;
+                    }
+
                     BlockState state = this.level().getBlockState(blockIntersection);
                     if (state.isAir()) {
                         if (debugEntityBlockIntersections) {

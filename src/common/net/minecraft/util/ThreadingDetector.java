@@ -37,7 +37,16 @@ public class ThreadingDetector {
                 this.stackTraceLock.unlock();
 
                 try {
-                    this.lock.acquire();
+                    // 🔧 256bit 坐标链：多线程 worldgen 下，相邻区块的矿脉（OreFeature 的 BulkSectionAccess）
+                    //    会跨界读同一 section ⇒ 触发本检测器 ⇒ 原实现的阻塞 acquire 会**永久死等**
+                    //    （持有者若卡在别的锁上 ⇒ 全链死锁 ⇒ 服务端卡死）。
+                    //    改为限时等待：超时抛明确异常 ⇒ 任务失败但不拖垮整片。
+                    if (!this.lock.tryAcquire(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                        throw makeThreadingException(
+                            this.name + "（acquire 超时 10s，疑似跨线程死锁）",
+                            this.threadThatFailedToAcquire
+                        );
+                    }
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                 }
