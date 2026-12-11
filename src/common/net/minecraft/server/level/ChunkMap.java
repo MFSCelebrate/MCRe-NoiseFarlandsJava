@@ -736,6 +736,8 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
 
       for (ServerPlayer player : this.playerMap.getAllPlayers()) {
          if (player.getChunkTrackingView().contains(chunkPos)) {
+            // 🔧 256bit 诊断：区块下发链追踪（生成完 → 标记发送）
+            LOGGER.debug("[MCRe][256bit-diag] onChunkReadyToSend: chunk {} → player {}（pendingChunks 标记）", chunkPos, player.getName().getString());
             markChunkPendingToSend(player, chunk);
          }
       }

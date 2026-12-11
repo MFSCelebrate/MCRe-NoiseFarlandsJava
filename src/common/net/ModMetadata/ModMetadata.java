@@ -31,7 +31,7 @@ public final class ModMetadata {
     private static final int RESOURCE_MINOR = 0;
     private static final int DATA_MAJOR = 107;
     private static final int DATA_MINOR = 1;
-    private static final Date BUILD_TIME = Date.from(ZonedDateTime.parse("2026-12-11T14:47:25.085509760Z").toInstant());
+    private static final Date BUILD_TIME = Date.from(ZonedDateTime.parse("2026-12-11T16:01:05.148950261Z").toInstant());
     private static final boolean STABLE = true;
 
     // ==================== MCRe Mod 扩展字段（硬编码） ====================

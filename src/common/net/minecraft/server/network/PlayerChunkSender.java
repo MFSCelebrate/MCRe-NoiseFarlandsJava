@@ -60,6 +60,12 @@ public class PlayerChunkSender {
                     ChunkMap chunkMap = level.getChunkSource().chunkMap;
                     List<LevelChunk> chunksToSend = this.collectChunksToSend(chunkMap, player.chunkPosition());
                     if (!chunksToSend.isEmpty()) {
+                        // 🔧 256bit 诊断：实际发送的区块坐标（下发链追踪）
+                        LOGGER.debug("[MCRe][256bit-diag] sendChunk batch: {} 个区块（{} ~ {}）",
+                            chunksToSend.size(),
+                            chunksToSend.isEmpty() ? "?" : chunksToSend.get(0).getPos(),
+                            chunksToSend.isEmpty() ? "?" : chunksToSend.get(chunksToSend.size() - 1).getPos()
+                        );
                         ServerGamePacketListenerImpl connection = player.connection;
                         this.unacknowledgedBatches++;
                         connection.send(ClientboundChunkBatchStartPacket.INSTANCE);
