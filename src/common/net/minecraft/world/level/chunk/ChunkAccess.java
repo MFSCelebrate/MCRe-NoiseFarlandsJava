@@ -369,6 +369,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
       this.getOrCreateHeightmapUnprimed(key).setRawData(this, key, data);
    }
 
+   /** 🔧 256bit 诊断：已告警过的「未初始化 heightmap」类型（避免刷屏）。 */
+   private static final java.util.Set<Heightmap.Types> UNPRIMED_HEIGHTMAP_WARNED =
+      java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
    public Heightmap getOrCreateHeightmapUnprimed(final Heightmap.Types type) {
       return this.heightmaps.computeIfAbsent(type, k -> new Heightmap(this, k));
    }
@@ -380,8 +384,16 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
    public int getHeight(final Heightmap.Types type, final int x, final int z) {
       Heightmap heightmap = this.heightmaps.get(type);
       if (heightmap == null) {
-         if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk) {
-            LOGGER.error("Unprimed heightmap: {} {} {}", new Object[]{type, x, z});
+         // 🔧 256bit 诊断：heightmap 未初始化时**只告警一次**（每 type），并**带上调用栈**
+         //    ⇒ 直接定位「谁用饱和后的坐标查询」（饱和源头一锤定音）
+         if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk && UNPRIMED_HEIGHTMAP_WARNED.add(type)) {
+            final StackTraceElement[] callerStack = Thread.currentThread().getStackTrace();
+            final StringBuilder stackBuilder = new StringBuilder();
+            for (int i = 1; i < Math.min(10, callerStack.length); i++) {
+                stackBuilder.append("\n      at ").append(callerStack[i]);
+            }
+            LOGGER.error("Unprimed heightmap: {} {} {}（同 type 后续不再重复打印；调用栈如下）{}",
+                new Object[]{type, x, z, stackBuilder});
          }
 
          Heightmap.primeHeightmaps(this, EnumSet.of(type));
@@ -702,6 +714,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
 
    public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final Climate.Sampler sampler) {
       ChunkPos pos = this.getPos();
+      // 🔧 256bit 坐标链：群系四分位坐标收窄用饱和（2^33 处 toIntExact 会抛 ⇒ 整局崩溃）
       int quartMinX = Mth.saturateToInt(pos.getMinBlockX() >> 2);
       int quartMinZ = Mth.saturateToInt(pos.getMinBlockZ() >> 2);
       LevelHeightAccessor heightAccessor = this.getHeightAccessorForGeneration();

@@ -366,7 +366,14 @@ tasks.named('build') {
      dependsOn tasks.jar //tasks.named('shadowJar')
 }
 
-// 保留普通 jar 任务（用于调试，但不作为主输出）
+// ===== 🔧 MCRe 构建改革（2026-12-06）：自包含主产物（原「覆盖原版 jar」模式的替代）=====
+// 背景：旧模式 = 启动器 classpath 里「原版 jar 在前 + modified.jar 在后覆盖」
+//   ⇒ 删除的原版类会被原版 jar 加回来（覆盖模式无法删除，只能替换）。
+// 新模式 = modified.jar 本身就是**完整游戏 jar**（多 src 根编译产物 + src/resources 资源），
+//   依赖（authlib/brigadier/datafixerupper/serialization/logging/jtracy 等）仍由启动器
+//   libraries 目录提供 ⇒ classpath 只需「modified.jar + libraries」⇒ 删除的原版类真正消失。
+// ⭐ 大佬裁定：**多 src 根的所有内容都必须打包，不做任何排除**——它们被加进 src 根就证明
+//   有用（依赖副本可能含 MCRe 的修改，或与 libraries 版本存在差异）⇒ 排除会导致部分修改失效。
 tasks.named('jar') {
     archiveFileName.set('modified.jar')
     manifest {

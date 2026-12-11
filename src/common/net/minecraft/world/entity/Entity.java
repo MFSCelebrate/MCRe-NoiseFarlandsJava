@@ -3816,10 +3816,12 @@ public abstract class Entity
 
     public boolean touchingUnloadedChunk() {
         AABB box = this.getBoundingBox().inflate(1.0);
-        int x0 = Mth.floor(box.minX);
-        int x1 = Mth.ceil(box.maxX);
-        int z0 = Mth.floor(box.minZ);
-        int z1 = Mth.ceil(box.maxZ);
+        // 🔧 256bit 坐标链：用 long 坐标（原 Mth.floor 的 int 截断会让 2^32 处的实体
+        //    检查「0 附近」的区块 ⇒ 误判为已加载 ⇒ 不冻结 ⇒ tick 内同步生成 ⇒ 服务端卡死）
+        long x0 = Mth.lfloor(box.minX);
+        long x1 = (long) Math.ceil(box.maxX);
+        long z0 = Mth.lfloor(box.minZ);
+        long z1 = (long) Math.ceil(box.maxZ);
         return !this.level().hasChunksAt(x0, z0, x1, z1);
     }
 

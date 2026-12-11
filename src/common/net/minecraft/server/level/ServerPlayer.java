@@ -670,7 +670,12 @@ public class ServerPlayer extends Player {
         // 🔧 MCRe 窗口化审计修复（Bug4）：服务端窗口体系——服务端玩家 tick 驱动（渲染层绝不参与窗口移动）
         this.updateServerChunkWindows();
         try {
-            if (!this.isSpectator() || !this.touchingUnloadedChunk()) {
+            // 🔧 256bit 坐标链（方案 A/B）：未加载区块 ⇒ 跳过本 tick（冻结）
+            //    原条件只对观察者生效 ⇒ 普通玩家传送到未生成区域时仍会 tick
+            //    ⇒ tick 内的方块查询触发主线程同步生成（managedBlock 死等）⇒ 服务端卡死。
+            //    冻结期间：玩家悬浮原地（不掉落/不移动），ChunkMap 基于玩家位置持续异步加载
+            //    ⇒ 加载完成后本条件自动转 true ⇒ 解冻（无需额外回调）。
+            if (!this.touchingUnloadedChunk()) {
                 super.tick();
                 if (!this.containerMenu.stillValid(this)) {
                     this.closeContainer();

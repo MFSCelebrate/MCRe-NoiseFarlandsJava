@@ -849,6 +849,12 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     }
 
     public void tickNonPassenger(final Entity entity) {
+        // 🔧 256bit 坐标链（方案 A/B）：实体所在区块未加载 ⇒ 跳过 tick（冻结）
+        //    防止实体 tick 内的方块查询触发主线程同步区块生成（managedBlock 死等 ⇒ 服务端卡死）
+        if (entity.touchingUnloadedChunk()) {
+            return;
+        }
+
         entity.setOldPosAndRot();
         ProfilerFiller profiler = Profiler.get();
         entity.tickCount++;
@@ -863,6 +869,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     }
 
     private void tickPassenger(final Entity vehicle, final Entity entity) {
+        // 🔧 256bit 坐标链（方案 A/B）：乘客与载具同域 ⇒ 载具冻结时乘客一致冻结
+        if (entity.touchingUnloadedChunk()) {
+            return;
+        }
+
         if (entity.isRemoved() || entity.getVehicle() != vehicle) {
             entity.stopRiding();
         } else if (entity instanceof Player || this.entityTickList.contains(entity)) {

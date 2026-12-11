@@ -33,8 +33,8 @@ public final class ServerThreadSampler {
     /** 统计输出的 Top-N 帧数。 */
     private static final int TOP_N = 12;
 
-    /** 完整栈输出的前 N 帧。 */
-    private static final int FULL_STACK_FRAMES = 8;
+    /** 完整栈输出的前 N 帧（加深到 16 ⇒ 看清 `Level.getChunk` 的上层调用者）。 */
+    private static final int FULL_STACK_FRAMES = 16;
 
     /** 死锁连续检出次数（连续 N 次 ⇒ 打详细报告）。 */
     private static final int DEADLOCK_CONFIRM_COUNT = 2;

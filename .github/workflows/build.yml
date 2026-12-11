@@ -189,29 +189,19 @@ jobs:
           echo "===== modified.jar 中的类（已去混淆） ====="
           jar tf build/libs/modified.jar | grep -E "\.class$" | head -30
 
-      - name: 解压原版 jar
+      - name: 打包自包含主产物（原「覆盖原版 jar」模式的替代）
         if: success()
         run: |
-          rm -rf extracted
-          mkdir -p extracted
-          cd extracted
-          jar xf ../original.jar
-          cd ..
-
-      - name: 用 modified.jar 覆盖原版
-        if: success()
-        run: |
-          cd extracted
-          jar xf ../build/libs/modified.jar
-          rm -f META-INF/*.SF META-INF/*.RSA META-INF/*.DSA
-          cd ..
-
-      - name: 重新打包完整 jar
-        if: success()
-        run: |
-          cd extracted
-          jar cfm ../26.2-Permanent.jar META-INF/MANIFEST.MF .
-          cd ..
+          # 🔧 MCRe 构建改革：modified.jar 本身就是**完整游戏 jar**
+          #   （多 src 根编译产物 + src/resources 资源，外部依赖仍由启动器 libraries 提供）
+          #   ⇒ 不再「解压原版 jar + 覆盖 + 重打包」⇒ 删除的原版类真正消失（不会被原版 jar 加回来）
+          #   ⇒ 26.2-Permanent.json 的 downloads 段已注释（启动器不下载/校验原版 jar）
+          cp build/libs/modified.jar 26.2-Permanent.jar
+          echo "===== 自包含产物校验 ====="
+          echo -n "总类数: " && jar tf 26.2-Permanent.jar | grep -cE "\.class$"
+          echo -n "资源（lang 等）: " && jar tf 26.2-Permanent.jar | grep -c "assets/minecraft/lang" || true
+          echo "===== 验证关键类 ====="
+          jar tf 26.2-Permanent.jar | grep -E "Minecraft\.class$" | head -3 || echo "⚠️ 未找到 Minecraft.class"
 
       - name: 验证关键类
         if: success()
