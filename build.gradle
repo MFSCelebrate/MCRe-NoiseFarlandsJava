@@ -376,6 +376,17 @@ tasks.named('build') {
 //   有用（依赖副本可能含 MCRe 的修改，或与 libraries 版本存在差异）⇒ 排除会导致部分修改失效。
 tasks.named('jar') {
     archiveFileName.set('modified.jar')
+    // ⚠ 签名文件清理（实机事故：SecurityException "Invalid signature file digest"）：
+    //   src/resources/META-INF 里带着**原版 jar 的 Mojang 签名**（MOJANGCS.SF/RSA），
+    //   Gradle 打包时带进 jar ⇒ JVM 校验时 MANIFEST 是我们重新生成的（与原版签名不匹配）
+    //   ⇒ 类加载直接失败（mio.Wrapper.main 都进不去）。
+    //   旧覆盖模式靠 `rm -f META-INF/*.SF *.RSA *.DSA` 清理；自包含模式在构建期排除。
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.RSA'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.EC'
+    // 原版资源的 MANIFEST.MF 也会与 jar 任务的 manifest 冲突，一并排除
+    exclude 'META-INF/MANIFEST.MF'
     manifest {
         attributes(
             'Main-Class': 'net.minecraft.client.main.Main',
