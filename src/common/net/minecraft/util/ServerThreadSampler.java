@@ -25,7 +25,7 @@ public final class ServerThreadSampler {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** 🔧 版本标记：复测时先确认日志里出现这一行 ⇒ 说明 jar 是最新构建。 */
-    public static final String BUILD_MARKER = "[MCRe][256bit-diag] v10: unpack-offset-wide(postprocess-root-cause) + comprehensive-wide + render-loop-fix + ore-bulksection + postprocess-guard + ticket-center-fix + mojang-free";
+    public static final String BUILD_MARKER = "[MCRe][256bit-diag] v11: phase-sampling(noisechunk-dual-coords+climate-absolute) + unpack-offset-wide + comprehensive-wide + render-loop-fix + ticket-center-fix + mojang-free";
 
     /** 采样间隔（毫秒）。 */
     public static final long INTERVAL_MILLIS = 10_000L;

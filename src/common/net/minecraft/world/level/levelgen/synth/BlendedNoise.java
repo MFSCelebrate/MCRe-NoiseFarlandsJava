@@ -194,9 +194,16 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
         double limitX = WorldReposition.reposition(context.blockX(), Direction.Axis.X);
         double limitY = WorldReposition.reposition(context.blockY(), Direction.Axis.Y);
         double limitZ = WorldReposition.reposition(context.blockZ(), Direction.Axis.Z);
+        // 🔧 256bit 坐标链（整数晶格除法，Frost_Nova 方案）：block → cell（cellWidth=4）**先除后采**——
+        //    原「先乘后采」（block × 171 = 2.9e12）会让 ImprovedNoise 内部的 Mth.floor (int) 截断
+        //    在 2^32 倍数处折叠到 0 ⇒ 网格世界复制。先除 cellWidth 后，输入降到 int 域内不截断。
+        //    数学等价：(block/4) × 171 ≡ block × 171 / 4（乘除交换），但采样输入域缩小 4 倍。
+        //    ⚠ 天花板：cell 域 × multiplier 超 int 仍会截断（≈2^38 格），渐进长尾。
+        limitX /= 4;
+        limitZ /= 4;
         // 🔧 256bit 坐标链（平滑偏移，Frost_Nova 方案）：int 域外叠加低频偏移——底层 Perlin wrap
         //    折回相同位置时真实坐标不同 ⇒ 偏移不同 ⇒ Perlin 晶格周期性打破（网格世界消除）。
-        //    偏移噪声输入 = 真实坐标 / 1024（低频平滑）；幅度 1024 格。
+        //    偏移噪声输入 = 真实坐标 / 2^20（低频平滑）；幅度 1024 格。
         if (smoothOffsetActive(context)) {
             final double offsetInputX = limitX / OFFSET_NOISE_SCALE;
             final double offsetInputZ = limitZ / OFFSET_NOISE_SCALE;

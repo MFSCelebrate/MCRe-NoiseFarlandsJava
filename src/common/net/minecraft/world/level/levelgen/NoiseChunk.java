@@ -34,6 +34,12 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    private final long firstCellBlockZ;
    private final long firstNoiseX;
    private final long firstNoiseZ;
+   /** 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：绝对原点 - 相位原点的偏移（块域/quart 域）——
+    *  气候采样用「相位 quart + 偏移」还原绝对 quart（气候不折叠，群系正确）。 */
+   private final long absoluteOffsetX;
+   private final long absoluteOffsetZ;
+   private final long absoluteQuartOffsetX;
+   private final long absoluteQuartOffsetZ;
    private final List<NoiseChunk.NoiseInterpolator> interpolators;
    private final List<NoiseChunk.CacheAllInCell> cellCaches;
    private final Map<DensityFunction, DensityFunction> wrapped = new HashMap<>();
@@ -105,9 +111,30 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       int cellCountXZ = 16 / noiseSettings.getCellWidth();
       IntRefactor256 blockX = pos.getBlockXExact(0);
       IntRefactor256 blockZ = pos.getBlockZExact(0);
+      // 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：绝对原点 → 相位折叠（int 域内）→
+      //    NoiseChunk 内部用相位坐标（Perlin 的 (int) 截断不触发），偏移（绝对 - 相位）用于气候采样绝对化。
+      final long absoluteX = blockX.toLong();
+      final long absoluteZ = blockZ.toLong();
+      final int sampleX = auxiliarySampleOrigin(absoluteX, noiseSettings.getCellWidth());
+      final int sampleZ = auxiliarySampleOrigin(absoluteZ, noiseSettings.getCellWidth());
+      final long absoluteOffsetX = absoluteX - sampleX;
+      final long absoluteOffsetZ = absoluteZ - sampleZ;
       return new NoiseChunk(
-         cellCountXZ, randomState, blockX.toLong(), blockZ.toLong(), noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ
+         cellCountXZ, randomState, sampleX, sampleZ, noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ,
+         absoluteOffsetX, absoluteOffsetZ
       );
+   }
+
+   /** 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：辅助采样原点——
+    *  小坐标（bitLength ≤ 26）直接用（原版行为）；大坐标按「2^20 × cellWidth」周期折叠到 ±period/2
+    *  （周期是区块与噪声 cell 的公倍数，相位域内 Perlin 的 (int) 截断不触发）。 */
+   private static int auxiliarySampleOrigin(final long absolute, final int cellWidth) {
+      if (Math.abs(absolute) <= (1 << 26)) {
+         return (int) absolute;
+      }
+      final long period = (1 << 20) * (long) cellWidth;
+      final int phase = (int) Math.floorMod(absolute, period);
+      return phase < period / 2 ? phase : (int) (phase - period);
    }
 
    public NoiseChunk(
@@ -121,8 +148,14 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       final Aquifer.FluidPicker globalFluidPicker,
       final Blender blender,
       final @Nullable IntRefactor256 exactChunkMinBlockX,
-      final @Nullable IntRefactor256 exactChunkMinBlockZ
+      final @Nullable IntRefactor256 exactChunkMinBlockZ,
+      final long absoluteOffsetX,
+      final long absoluteOffsetZ
    ) {
+      this.absoluteOffsetX = absoluteOffsetX;
+      this.absoluteOffsetZ = absoluteOffsetZ;
+      this.absoluteQuartOffsetX = absoluteOffsetX >> 2;
+      this.absoluteQuartOffsetZ = absoluteOffsetZ >> 2;
       this.cellWidth = noiseSettings.getCellWidth();
       this.exactFirstCellBlockX = alignToCell(exactChunkMinBlockX, this.cellWidth);
       this.exactFirstCellBlockZ = alignToCell(exactChunkMinBlockZ, this.cellWidth);
@@ -198,13 +231,15 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    protected Climate.Sampler cachedClimateSampler(final NoiseRouter noises, final List<Climate.ParameterPoint> spawnTarget) {
+      // 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：气候采样用「相位 quart + 绝对偏移」= 绝对 quart
+      //    ——气候不折叠（群系正确）；主地形 Perlin 在相位域内连续（(int) 截断不触发）。
       return new Climate.Sampler(
-         noises.temperature().mapAll(this::wrap),
-         noises.vegetation().mapAll(this::wrap),
-         noises.continents().mapAll(this::wrap),
-         noises.erosion().mapAll(this::wrap),
-         noises.depth().mapAll(this::wrap),
-         noises.ridges().mapAll(this::wrap),
+         new Climate.OffsetDensityFunction(noises.temperature().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         new Climate.OffsetDensityFunction(noises.vegetation().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         new Climate.OffsetDensityFunction(noises.continents().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         new Climate.OffsetDensityFunction(noises.erosion().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         new Climate.OffsetDensityFunction(noises.depth().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         new Climate.OffsetDensityFunction(noises.ridges().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
          spawnTarget
       );
    }
