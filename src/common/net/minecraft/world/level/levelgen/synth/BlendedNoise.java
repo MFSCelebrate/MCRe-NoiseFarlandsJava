@@ -86,7 +86,9 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
      *  仅在 int 域外（|blockX/Z| > 2^31-1）生效——0 附近地形逐位不变。系统属性 -Dmcre.noiseSmoothOffset=false 可关闭。 */
     private static final boolean SMOOTH_OFFSET_ENABLED =
         !"false".equalsIgnoreCase(System.getProperty("mcre.noiseSmoothOffset", "true"));
-    private static final double OFFSET_NOISE_SCALE = 1024.0;
+    /** 🔧 偏移噪声的输入降频因子：2^20 格的输入尺度——保证 2^35 格处的偏移噪声输入
+     *  （≈2.76e6）落在 int 域内（否则 ImprovedNoise 的 floorToIntWithWrap 饱和 ⇒ 偏移失效）。 */
+    private static final double OFFSET_NOISE_SCALE = 1048576.0;
     private static final double OFFSET_AMPLITUDE = 1024.0;
 
     private static long deriveOffsetSeed(final PerlinNoise noise) {
