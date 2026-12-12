@@ -256,10 +256,13 @@ public class ProtoChunk extends ChunkAccess {
     }
 
     public static BlockPos unpackOffsetCoordinates(final short packedData, final int sectionY, final ChunkPos chunkPos) {
-        int posX = SectionPos.sectionToBlockCoord((int)chunkPos.x(), packedData & 15);
+        // 🔧 256bit 坐标链：chunkPos.x() 的 long 域 + 低 4 位偏移——原 (int) 截断后走 int 版
+        //    sectionToBlockCoord，2^31 外的 blockPos 会 int 溢出成镜像假窄坐标
+        //    ⇒ postProcess 的邻居查询死等（实测 Server thread 80 秒死等）。
+        long posX = SectionPos.sectionToBlockCoordLong(chunkPos.x()) + (packedData & 15);
         int posY = SectionPos.sectionToBlockCoord(sectionY, packedData >>> 4 & 15);
-        int posZ = SectionPos.sectionToBlockCoord((int)chunkPos.z(), packedData >>> 8 & 15);
-        return new BlockPos(posX, posY, posZ);
+        long posZ = SectionPos.sectionToBlockCoordLong(chunkPos.z()) + (packedData >>> 8 & 15);
+        return BlockPos.of(posX, posY, posZ);
     }
 
     @Override
