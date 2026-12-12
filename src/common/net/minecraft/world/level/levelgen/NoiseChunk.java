@@ -121,7 +121,10 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       final long absoluteOffsetX = absoluteX - sampleX;
       final long absoluteOffsetZ = absoluteZ - sampleZ;
       return new NoiseChunk(
-         cellCountXZ, randomState, sampleX, sampleZ, noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ,
+         cellCountXZ, randomState, sampleX, sampleZ, noiseSettings, beardifier, settings, globalFluidPicker, blender,
+         // 🔧 相位采样：exact 坐标也传相位（原传真实 blockX ⇒ exactFirstCellBlockX 优先于相位
+         //    ⇒ firstCellBlockX/blockX() 回到真实域 ⇒ 与 Aquifer 的相位 grid 域错位 ⇒ NPE 崩溃）
+         IntRefactor256.of(sampleX), IntRefactor256.of(sampleZ),
          absoluteOffsetX, absoluteOffsetZ
       );
    }
