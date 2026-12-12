@@ -667,9 +667,12 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
       } catch (Exception e) {
          if (WorldMainSettingScreen.FarLandsConfigData.activeConfig != null && WorldMainSettingScreen.FarLandsConfigData.activeConfig.preventGenerationFails) {
             final long failureCount = FAILED_GENERATION_COUNT.incrementAndGet();
+            // 🔧 256bit 诊断修复：原参数顺序 [pos, status, e, failureCount] 把异常填进了
+            //    failures 占位符（slf4j/log4j2 占位符错位 → 完整异常栈被吞）。
+            //    改为 [pos, status, failureCount, e]——末位 Throwable 触发 log4j2 打印完整栈。
             LOGGER.error(
                 "[MCRe] Chunk generation failed at {} ({}), skipping crash (total failures: {} — 若该数持续增长即为重试风暴)",
-                new Object[]{pos, step.targetStatus().getName(), e, failureCount}
+                new Object[]{pos, step.targetStatus().getName(), failureCount, e}
             );
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {

@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.entity.EntityAccess;
 import org.jspecify.annotations.Nullable;
 
@@ -69,6 +70,19 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public static SectionPos of(final EntityAccess entity) {
+      // 🔧 256bit 坐标链：宽坐标实体的 section——原走 blockPosition()（getX() 饱和 int 构造的
+      //    「假窄 BlockPos」）⇒ ticket 中心镜像到 2^31 格附近 ⇒ 生成调度/下发全在饱和位置。
+      //    改走 Entity 的 double 坐标（2^34 的 double 精度足够）——区块坐标在 int 内走 narrow 即可。
+      if (entity instanceof final Entity entityImpl) {
+         final long blockX = Mth.lfloor(entityImpl.getX());
+         final long blockZ = Mth.lfloor(entityImpl.getZ());
+         if (blockX < -2147483648L || blockX > 2147483647L || blockZ < -2147483648L || blockZ > 2147483647L) {
+            // 区块坐标超 int 域（>±2^35 格）：走 wideChunk 载体
+            return of(ChunkPos.containing(BlockPos.of(blockX, (int) entityImpl.getY(), blockZ)),
+                SectionPos.blockToSectionCoord((int) entityImpl.getY()));
+         }
+         return new SectionPos((int) (blockX >> 4), SectionPos.blockToSectionCoord((int) entityImpl.getY()), (int) (blockZ >> 4));
+      }
       return of(entity.blockPosition());
    }
 
