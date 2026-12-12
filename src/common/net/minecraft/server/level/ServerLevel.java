@@ -534,8 +534,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
         if (!this.hasAllNeighborsFull(chunkPos)) {
             return;
         }
-        int minX = (int) chunkPos.getMinBlockX();
-        int minZ = (int) chunkPos.getMinBlockZ();
+        // 🔧 死锁修复第三轮（2026-12-12 v3 日志破案）：**(int) 截断 = 镜像坐标**——
+        //    区块 1054624663 的 minBlockX=16873994608，(int) 截断成 -305874576 ⇒ 随机 tick 的 pos
+        //    全部构造在**镜像坐标**上 ⇒ 方块蔓延查询（canStayAlive/offset）打到 -3 亿格的镜像区块
+        //    ⇒ 未加载 ⇒ getBlockState(load=true) managedBlock **同步生成垃圾区块**（Server Chunks
+        //    增长的真相：生成的全是镜像位垃圾）⇒ Server thread 冻结（实测单次 2 分 50 秒）。
+        //    minX/minZ 改 long ⇒ getBlockRandomPos 走 long 版 ⇒ pos 带宽坐标 ⇒ 方块查询走
+        //    Level.getBlockState 宽分支（getChunkNow 真区块，FULL 命中缓存不卡）✓
+        final long minX = chunkPos.getMinBlockX();
+        final long minZ = chunkPos.getMinBlockZ();
         ProfilerFiller profiler = Profiler.get();
         profiler.push("iceandsnow");
 
@@ -568,7 +575,10 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                     for (int i = 0; i < tickSpeed; i++) {
                         BlockPos pos = this.getBlockRandomPos(minX, minYInSection, minZ, 15);
                         profiler.push("randomTick");
-                        BlockState blockState = section.getBlockState(pos.getX() - minX, pos.getY() - minYInSection, pos.getZ() - minZ);
+                        // 🔧 死锁修复第三轮：pos 是宽坐标（X 可超 int）⇒ 局部坐标用 XAsLong 差值
+                        //    （pos.getX() 是饱和 int，减 minX 会得到错误偏移）
+                        BlockState blockState = section.getBlockState(
+                            (int) (pos.getXAsLong() - minX), pos.getY() - minYInSection, (int) (pos.getZAsLong() - minZ));
                         if (blockState.isRandomlyTicking()) {
                             blockState.randomTick(this, pos, this.random);
                         }
@@ -590,8 +600,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     public void tickThunder(final LevelChunk chunk) {
         ChunkPos chunkPos = chunk.getPos();
         boolean raining = this.isRaining();
-        int minX = (int) chunkPos.getMinBlockX();
-        int minZ = (int) chunkPos.getMinBlockZ();
+        // 🔧 死锁修复第三轮：同 tickChunk——(int) 截断 = 镜像坐标 ⇒ 雷电目标查询打到镜像区块
+        final long minX = chunkPos.getMinBlockX();
+        final long minZ = chunkPos.getMinBlockZ();
         ProfilerFiller profiler = Profiler.get();
         profiler.push("thunder");
         if ((raining && this.isThundering() && this.random.nextInt(100000) == 0) && !disabledEntitySpawnMode()) {
