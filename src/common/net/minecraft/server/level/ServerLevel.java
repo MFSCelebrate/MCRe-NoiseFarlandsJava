@@ -509,8 +509,31 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                 ::isSleeping).collect(Collectors.toList()).forEach(player -> player.stopSleepInBed(false, false));
     }
 
+    /** 🔧 死锁修复第二轮（2026-12-12 实机日志破案）：检查 8 邻区块是否 FULL（返回 LevelChunk）。
+     *  冰雪/随机 tick 的方块查询（草蔓延/存活检查/降雪）会触及相邻区块；邻居「已请求但还在生成中」
+     *  时 getBlockState(FULL) 会 managedBlock 死等 ⇒ 主线程卡（实测延迟大头：SpreadingSnowyBlock.randomTick ×5）。 */
+    private boolean hasAllNeighborsFull(final ChunkPos pos) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0)
+                        && this.getChunkSource().getChunkNow(new ChunkPos(pos.x() + dx, pos.z() + dz)) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public void tickChunk(final LevelChunk chunk, final int tickSpeed) {
         ChunkPos chunkPos = chunk.getPos();
+        // 🔧 死锁修复第二轮（2026-12-12 实机日志破案）：hasChunk（holder 存在）≠ 可用——
+        //    邻居「已请求但还在生成中」时，冰雪/随机 tick 的方块查询会 managedBlock 死等生成完成
+        //    ⇒ 主线程卡（实测：传送后 8932ms 延迟，6 次卡死等里 5 次是随机 tick 蔓延查询）。
+        //    邻居未 FULL ⇒ 跳过本 chunk 的本 tick（邻居加载完自然恢复；vanilla 语义无损——
+        //    边缘 chunk 的蔓延/降雪本就依赖邻居加载）。
+        if (!this.hasAllNeighborsFull(chunkPos)) {
+            return;
+        }
         int minX = (int) chunkPos.getMinBlockX();
         int minZ = (int) chunkPos.getMinBlockZ();
         ProfilerFiller profiler = Profiler.get();

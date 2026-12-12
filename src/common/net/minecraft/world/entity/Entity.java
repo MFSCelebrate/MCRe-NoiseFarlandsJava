@@ -1392,7 +1392,13 @@ public abstract class Entity
                     // 🔧 256bit 坐标链：碰撞盒可能跨界到未加载区块 ⇒ 该方块查询**不触发同步生成**
                     //    （实体的碰撞检测是只读查询，跨界方块等异步加载完再检测）
                     //    否则：未加载 ⇒ 主线程 managedBlock 死等 ⇒ worldgen 线程的锁/Semaphore 与之交叉 ⇒ 死锁
-                    if (!this.level().hasChunk(blockIntersection)) {
+                    // 🔧 死锁修复第二轮：hasChunk（holder 存在）≠ 可用——「生成中」的区块查询仍会死等
+                    //    ⇒ 改 getChunkNow（FULL）判定，未 FULL 当空气跳过（与未加载同语义）
+                    if (this.level().getChunkSource().getChunkNow(
+                            new ChunkPos(
+                                SectionPos.blockToSectionCoord(blockIntersection.getXAsLong()),
+                                SectionPos.blockToSectionCoord(blockIntersection.getZAsLong())
+                            )) == null) {
                         return true;
                     }
 
@@ -3830,7 +3836,22 @@ public abstract class Entity
         long x1 = (long) Math.ceil(box.maxX);
         long z0 = Mth.lfloor(box.minZ);
         long z1 = (long) Math.ceil(box.maxZ);
-        return !this.level().hasChunksAt(x0, z0, x1, z1);
+        // 🔧 死锁修复第二轮（2026-12-12 实机日志破案）：hasChunk（holder 存在）≠ 可用——
+        //    「已请求但还在生成中」的区块 hasChunk=true，但 getBlockState(FULL) 会 managedBlock
+        //    死等生成完成 ⇒ 玩家过早解冻后 tick 的物理查询卡主线程（实测：传送后 8932ms，
+        //    Server thread 卡在 travelInAir 的脚下方块查询）。
+        //    改用 getChunkNow（返回 LevelChunk = FULL 生成完）⇒ 冻结到区块完全可用
+        //    ⇒ 解冻后 tick 全部查询命中缓存 ⇒ 零同步等待。
+        //    超过 int 区块域的坐标经 ChunkPos 版自动按「不可用」处理（与未加载同语义）。
+        final var source = this.level().getChunkSource();
+        for (long cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (long cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (source.getChunkNow(new ChunkPos(cx, cz)) == null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public double getFluidHeight(final TagKey<Fluid> type) {
