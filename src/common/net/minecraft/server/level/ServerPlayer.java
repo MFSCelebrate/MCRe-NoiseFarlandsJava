@@ -659,7 +659,8 @@ public class ServerPlayer extends Player {
         this.lastWindowCenterSectionY = centerSectionY;
         final ServerLevel level = this.level();
         this.getChunkTrackingView().forEach(chunkPos -> {
-            final LevelChunk chunk = level.getChunkSource().getChunkNow((int) chunkPos.x(), (int) chunkPos.z());
+            // 🔧 256bit 坐标链（宽化生成）：窗口跟随的 chunk 查询走 ChunkPos 版（宽区块不截断）
+            final LevelChunk chunk = level.getChunkSource().getChunkNow(chunkPos);
             if (chunk != null) {
                 ((WindowedChunk) chunk).moveWindowTo(centerSectionY);
             }

@@ -251,7 +251,8 @@ public abstract class ChunkGenerator {
         BlockPos.MutableBlockPos structurePos = new BlockPos.MutableBlockPos();
 
         for (ChunkPos chunkPos : positions) {
-            structurePos.set(SectionPos.sectionToBlockCoord((int) chunkPos.x(), 8), 32, SectionPos.sectionToBlockCoord((int) chunkPos.z(), 8));
+            // 🔧 256bit 坐标链（宽化生成）：structurePos 走 long（饱和 int 会镜像最近结构搜索）
+            structurePos.set(SectionPos.sectionToBlockCoordLong(chunkPos.x()) + 8, 32, SectionPos.sectionToBlockCoordLong(chunkPos.z()) + 8);
             double distSqr = structurePos.distSqr(pos);
             boolean isClosest = closestPos == null || distSqr < closest;
             if (isClosest) {
@@ -351,7 +352,8 @@ public abstract class ChunkGenerator {
             long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
             Set<Holder<Biome>> possibleBiomes = new ObjectArraySet<>();
             ChunkPos.rangeClosed(sectionPos.chunk(), 1).forEach(chunkPos -> {
-                ChunkAccess chunkInRange = level.getChunk((int) chunkPos.x(), (int) chunkPos.z());
+                // 🔧 256bit 坐标链（宽化生成）：相邻 chunk 查询走 long（宽区块不截断）
+                ChunkAccess chunkInRange = level.getChunk(chunkPos.x(), chunkPos.z());
 
                 // 🔧 MCRe：遍历全部 section（含窗口外），否则分带生成的 section 生物群系收集不到
                 if (chunkInRange instanceof net.minecraft.world.level.chunk.WindowedChunk windowed) {

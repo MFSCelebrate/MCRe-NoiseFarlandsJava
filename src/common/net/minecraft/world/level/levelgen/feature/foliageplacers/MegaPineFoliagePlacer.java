@@ -52,7 +52,8 @@ public class MegaPineFoliagePlacer extends FoliagePlacer {
             }
 
             this.placeLeavesRow(
-                level, foliageSetter, random, config, new BlockPos(foliagePos.getX(), yy, foliagePos.getZ()), jaggedRadius, 0, foliageAttachment.doubleTrunk()
+                // 🔧 256bit 坐标链（宽化生成）：宽 foliagePos 保持宽态
+                level, foliageSetter, random, config, BlockPos.of(foliagePos.getXAsLong(), yy, foliagePos.getZAsLong()), jaggedRadius, 0, foliageAttachment.doubleTrunk()
             );
             prevRadius = smoothRadius;
         }

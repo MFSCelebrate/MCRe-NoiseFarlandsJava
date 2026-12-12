@@ -20,7 +20,8 @@ public class IcebergFeature extends Feature<BlockStateConfiguration> {
     public boolean place(final FeaturePlaceContext<BlockStateConfiguration> context) {
         BlockPos origin = context.origin();
         WorldGenLevel level = context.level();
-        origin = new BlockPos(origin.getX(), context.chunkGenerator().getSeaLevel(), origin.getZ());
+        // 🔧 256bit 坐标链（宽化生成）：宽 origin 保持宽态
+        origin = BlockPos.of(origin.getXAsLong(), context.chunkGenerator().getSeaLevel(), origin.getZAsLong());
         RandomSource random = context.random();
         boolean snowOnTop = random.nextDouble() > 0.7;
         BlockState mainBlockState = context.config().state;

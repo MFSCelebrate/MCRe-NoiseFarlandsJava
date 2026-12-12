@@ -21,8 +21,9 @@ public class KelpFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         RandomSource random = context.random();
-        int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ());
-        BlockPos kelpPos = new BlockPos(origin.getX(), y, origin.getZ());
+        // 🔧 256bit 坐标链（宽化生成）：宽 origin 走 XAsLong + BlockPos.of（保持宽态）
+        int y = (int) level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getXAsLong(), origin.getZAsLong());
+        BlockPos kelpPos = BlockPos.of(origin.getXAsLong(), y, origin.getZAsLong());
         if (level.getBlockState(kelpPos).is(Blocks.WATER)) {
             BlockState stateTop = Blocks.KELP.defaultBlockState();
             BlockState state = Blocks.KELP_PLANT.defaultBlockState();
