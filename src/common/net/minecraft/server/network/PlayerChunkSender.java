@@ -35,6 +35,9 @@ public class PlayerChunkSender {
     private float batchQuota;
     /** 🔧 256bit 诊断：状态日志的时间戳（每 10 秒一次）。 */
     private long lastStateLogTime;
+    /** 🔧 死锁修复第二轮诊断：tryBeginExternalWrite 失败累计（分带生成的「生成式独占」挡发区块的次数）。
+     *  「Server Chunks 增长但 Client 零增长」时：此值快速增长 = 分带占用主因；不增长 = 看 tick 是否被卡。 */
+    private long externalWriteBlockedTotal;
     private int unacknowledgedBatches;
     private int maxUnacknowledgedBatches = 1;
 
@@ -55,13 +58,17 @@ public class PlayerChunkSender {
     public void sendNextChunks(final ServerPlayer player) {
         // 🔧 256bit 诊断：每 10 秒打印一次发送状态（pendingChunks/batchQuota/unacknowledgedBatches）
         //    ⇒ 复测时直接看「服务端是否在发区块」「卡在哪个条件」
-        if (System.currentTimeMillis() - this.lastStateLogTime > 10_000L && !this.pendingChunks.isEmpty()) {
+        // 🔧 死锁修复第二轮诊断（2026-12-12）：改为无条件打印 + 新增 extWriteBlocked 计数——
+        //    「Server Chunks 增长但 Client 零增长」的三大候选：①分带生成占用（tryBeginExternalWrite 失败）
+        //    ②Server thread 残余卡点（tick 不跑）③客户端确认限速（unacknowledgedBatches 顶格）。
+        if (System.currentTimeMillis() - this.lastStateLogTime > 10_000L) {
             this.lastStateLogTime = System.currentTimeMillis();
             LOGGER.info(
-                "[MCRe][256bit-diag] ChunkSender 状态: pendingChunks={}, batchQuota={}, unacknowledgedBatches={}/{}, desiredChunksPerTick={}, playerChunk={}",
+                "[MCRe][256bit-diag] ChunkSender 状态: pendingChunks={}, batchQuota={}, unacknowledgedBatches={}/{}, desiredChunksPerTick={}, playerChunk={}, extWriteBlocked={}",
                 this.pendingChunks.size(), String.format("%.2f", this.batchQuota),
                 this.unacknowledgedBatches, this.maxUnacknowledgedBatches,
-                String.format("%.2f", this.desiredChunksPerTick), player.chunkPosition()
+                String.format("%.2f", this.desiredChunksPerTick), player.chunkPosition(),
+                this.externalWriteBlockedTotal
             );
         }
 
@@ -163,6 +170,7 @@ public class PlayerChunkSender {
                 sendable.add(chunk);
             } else {
                 this.pendingChunks.add(chunk.getPos());
+                this.externalWriteBlockedTotal++;  // 🔧 死锁修复第二轮诊断：分带占用计数
             }
         }
 
