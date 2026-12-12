@@ -140,9 +140,10 @@ public class OreFeature extends Feature<OreConfiguration> {
                                     if (level.ensureCanWrite(orePos)) {
                                        LevelChunkSection section = sectionGetter.getSection(orePos);
                                        if (section != null) {
-                                          int sectionRelativeX = SectionPos.sectionRelative((int)x);
+                                          // 🔧 256bit 坐标链：long 循环变量的局部坐标显式取低 4 位（语义清晰防患）
+                                          int sectionRelativeX = SectionPos.sectionRelative((int) (x & 15));
                                           int sectionRelativeY = SectionPos.sectionRelative(y);
-                                          int sectionRelativeZ = SectionPos.sectionRelative((int)z);
+                                          int sectionRelativeZ = SectionPos.sectionRelative((int) (z & 15));
                                           BlockState blockState = section.getBlockState(sectionRelativeX, sectionRelativeY, sectionRelativeZ);
 
                                           for (OreConfiguration.TargetBlockState targetState : config.targetStates) {

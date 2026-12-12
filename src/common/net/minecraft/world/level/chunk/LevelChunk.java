@@ -633,6 +633,21 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
             while (var5.hasNext()) {
                Short packedOffset = (Short)var5.next();
                BlockPos blockPos = ProtoChunk.unpackOffsetCoordinates(packedOffset, this.getSectionYFromSectionIndex(sectionIndex), chunkPos);
+               // 🔧 256bit 坐标链：邻居 tick/形状更新会查询相邻区块——相邻区块未 FULL（生成中/未加载）
+               //    时 getBlockState(load=true) 会 managedBlock 死等（实测 Server thread 卡点）。
+               //    邻居未就绪 ⇒ 跳过本方块的 post 处理（region 内的邻居稍后就绪；
+               //    post 处理只发生一次，跳过的形状更新会残留——可接受 vs 死等）。
+               boolean neighborsReady = true;
+               for (int dx = -1; dx <= 1 && neighborsReady; dx++) {
+                  for (int dz = -1; dz <= 1 && neighborsReady; dz++) {
+                     if ((dx != 0 || dz != 0) && level.getChunkSource().getChunkNow(new ChunkPos(chunkPos.x() + dx, chunkPos.z() + dz)) == null) {
+                        neighborsReady = false;
+                     }
+                  }
+               }
+               if (!neighborsReady) {
+                  continue;
+               }
                BlockState blockState = this.getBlockState(blockPos);
                FluidState fluidState = blockState.getFluidState();
                if (!fluidState.isEmpty()) {

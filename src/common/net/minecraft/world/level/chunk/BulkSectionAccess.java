@@ -27,7 +27,9 @@ public class BulkSectionAccess implements AutoCloseable {
             SectionPos sectionKey = SectionPos.of(pos);
             if (this.lastSection == null || !sectionKey.equals(this.lastSectionKey)) {
                 this.lastSection = this.acquiredSections.computeIfAbsent(sectionKey, key -> {
-                    ChunkAccess chunk = this.level.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+                    // 🔧 256bit 坐标链：宽 pos 的区块定位走 XAsLong（饱和 int 会镜像到 2^31 格附近 → No generation chunk）
+                    ChunkAccess chunk = this.level.getChunk(
+                        (int) SectionPos.blockToSectionCoord(pos.getXAsLong()), (int) SectionPos.blockToSectionCoord(pos.getZAsLong()));
                     LevelChunkSection result = chunk.getSection(sectionIndex);
                     result.acquire();
                     return result;
