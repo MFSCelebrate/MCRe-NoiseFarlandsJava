@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import org.jspecify.annotations.Nullable;
 
 public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunction.ContextProvider {
@@ -203,14 +204,12 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
          this.aquifer = Aquifer.createDisabled(globalFluidPicker);
       } else {
          // 🔧 256bit 坐标链：区块坐标用 long（int 版会截断）
+         // 🔧 相位采样（Frost_Nova 方案）：aquiferChunk 用【相位区块】（chunkMinBlockX 已是相位）——
+         //    Aquifer 的 grid 域与 NoiseChunk 内部的相位域一致（原用真实宽坐标 ⇒ grid 域错位 ⇒
+         //    相位域查询算出巨大负 index ⇒ closestIndex1 保持初始 0 ⇒ cache[0] 未填充 ⇒ NPE 崩溃）。
          long chunkX = SectionPos.blockToSectionCoord(chunkMinBlockX);
          long chunkZ = SectionPos.blockToSectionCoord(chunkMinBlockZ);
-         ChunkPos aquiferChunk = exactChunkMinBlockX == null && exactChunkMinBlockZ == null
-            ? new ChunkPos(chunkX, chunkZ)
-            : ChunkPos.containing(
-               exactChunkMinBlockX == null ? IntRefactor256.of(chunkMinBlockX) : exactChunkMinBlockX,
-               exactChunkMinBlockZ == null ? IntRefactor256.of(chunkMinBlockZ) : exactChunkMinBlockZ
-            );
+         ChunkPos aquiferChunk = new ChunkPos(chunkX, chunkZ);
          this.aquifer = Aquifer.create(
             this, aquiferChunk, wrappedRouter, randomState.aquiferRandom(), noiseSettings.minY(), noiseSettings.height(), globalFluidPicker
          );
@@ -563,6 +562,11 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    private DensityFunction wrapNew(final DensityFunction function) {
+      // 🔧 256bit 坐标链（相位采样）：BlendedNoise 节点跳过——它自己在 compute 里叠加偏移
+      //    （避免 wrap 层再包一层导致双重偏移）。
+      if (function instanceof BlendedNoise) {
+         return function;
+      }
       return switch (function) {
          case DensityFunctions.Marker(DensityFunctions.Marker.Type type, DensityFunction wrapped) -> {
             switch (type) {
@@ -583,12 +587,18 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
             }
          }
          case DensityFunctions.HolderHolder(Holder<DensityFunction> holder) -> (DensityFunction)holder.value();
+         // 🔧 256bit 坐标链（相位采样）：普通节点包 Offset（相位域坐标 + 绝对偏移 = 绝对域采样，
+         //    打破 Perlin 晶格周期性的网格世界复制）。插值器/缓存类节点不包（cell 内插值连续）。
          default -> function == DensityFunctions.BlendAlpha.INSTANCE && this.blendAlpha != null
             ? this.blendAlpha
             : (
                function == DensityFunctions.BlendOffset.INSTANCE && this.blendOffset != null
                   ? this.blendOffset
-                  : (function == DensityFunctions.BeardifierMarker.INSTANCE ? this.beardifier : function)
+                  : (
+                     function == DensityFunctions.BeardifierMarker.INSTANCE
+                        ? this.beardifier
+                        : new Climate.OffsetDensityFunction(function, this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ)
+                  )
             );
       };
    }
