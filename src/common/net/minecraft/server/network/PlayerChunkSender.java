@@ -33,6 +33,8 @@ public class PlayerChunkSender {
     private final boolean memoryConnection;
     private float desiredChunksPerTick = 9.0F;
     private float batchQuota;
+    /** 🔧 256bit 诊断：状态日志的时间戳（每 10 秒一次）。 */
+    private long lastStateLogTime;
     private int unacknowledgedBatches;
     private int maxUnacknowledgedBatches = 1;
 
@@ -51,6 +53,18 @@ public class PlayerChunkSender {
     }
 
     public void sendNextChunks(final ServerPlayer player) {
+        // 🔧 256bit 诊断：每 10 秒打印一次发送状态（pendingChunks/batchQuota/unacknowledgedBatches）
+        //    ⇒ 复测时直接看「服务端是否在发区块」「卡在哪个条件」
+        if (System.currentTimeMillis() - this.lastStateLogTime > 10_000L && !this.pendingChunks.isEmpty()) {
+            this.lastStateLogTime = System.currentTimeMillis();
+            LOGGER.info(
+                "[MCRe][256bit-diag] ChunkSender 状态: pendingChunks={}, batchQuota={}, unacknowledgedBatches={}/{}, desiredChunksPerTick={}, playerChunk={}",
+                this.pendingChunks.size(), String.format("%.2f", this.batchQuota),
+                this.unacknowledgedBatches, this.maxUnacknowledgedBatches,
+                String.format("%.2f", this.desiredChunksPerTick), player.chunkPosition()
+            );
+        }
+
         if (this.unacknowledgedBatches < this.maxUnacknowledgedBatches) {
             float maxBatchSize = Math.max(1.0F, this.desiredChunksPerTick);
             this.batchQuota = Math.min(this.batchQuota + this.desiredChunksPerTick, maxBatchSize);
