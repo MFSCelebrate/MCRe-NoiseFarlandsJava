@@ -141,6 +141,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -452,7 +453,11 @@ public class ServerGamePacketListenerImpl
     public void handleMoveVehicle(final ServerboundMoveVehiclePacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         // 🔧 256bit 坐标链：玩家所在区块未加载 ⇒ 忽略载具移动包（与 handleMovePlayer 同款冻结）
+        // 🔧 死锁破案修复（2026-12-12）：同 handleMovePlayer——冻结内保留区块加载中心同步
         if (this.player.touchingUnloadedChunk()) {
+            if (!SectionPos.of(this.player).equals(this.player.getLastSectionPos())) {
+                this.player.level().getChunkSource().move(this.player);
+            }
             return;
         }
         if (containsInvalidValues(packet.position().x(), packet.position().y(), packet.position().z(), packet.yRot(), packet.xRot())) {
@@ -1078,9 +1083,18 @@ public class ServerGamePacketListenerImpl
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         // 🔧 256bit 坐标链（方案 A/B）：玩家所在区块未加载 ⇒ 忽略移动包（冻结）
         //   ⇒ 避免移动处理（Entity.move 的碰撞检测/insideBlocks）触发主线程同步区块生成
-        //     （managedBlock 死等 ⇒ 服务端卡死）。ChunkMap 基于玩家位置持续异步加载，
-        //     加载完成后本条件自动转 false ⇒ 恢复处理（无需额外回调）。
+        //     （managedBlock 死等 ⇒ 服务端卡死）。
+        // 🔧 死锁破案修复（2026-12-12）：冻结移动处理，但**保留区块加载中心同步**——
+        //    vanilla 的 ticket 中心更新只存在于移动包处理链（handleMovePlayer 尾部
+        //    getChunkSource().move），守卫把它挡死后：传送（teleportTo 不调 move）后中心
+        //    钉在传送前位置 ⇒ 目标区块永不进入 tracking view ⇒ 永不加载 ⇒
+        //    touchingUnloadedChunk 恒真 ⇒ 永久冻结（「区块生成原点固定在 0,0」）。
+        //    move() 用服务端当前位置更新中心（ChunkMap.move 内部自带 positionChanged diff）；
+        //    这里仅在玩家 section 变化时调用，避免每个移动包都做 O(实体数) 遍历。
         if (this.player.touchingUnloadedChunk()) {
+            if (!SectionPos.of(this.player).equals(this.player.getLastSectionPos())) {
+                this.player.level().getChunkSource().move(this.player);
+            }
             return;
         }
         if (containsInvalidValues(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0), packet.getYRot(0.0F), packet.getXRot(0.0F))) {

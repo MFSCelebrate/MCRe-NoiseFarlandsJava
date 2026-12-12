@@ -415,61 +415,6 @@
         {
             "downloads": {
                 "artifact": {
-                    "path": "com/mojang/authlib/9.0.75/authlib-9.0.75.jar",
-                    "sha1": "d61056a234d5e4b272e09d59b0713f80d6c0b6af",
-                    "size": 145285,
-                    "url": "https://libraries.minecraft.net/com/mojang/authlib/9.0.75/authlib-9.0.75.jar"
-                }
-            },
-            "name": "com.mojang:authlib:9.0.75"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar",
-                    "sha1": "5c685c5ffa94c4cd39496c7184c1d122e515ecef",
-                    "size": 964,
-                    "url": "https://libraries.minecraft.net/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar"
-                }
-            },
-            "name": "com.mojang:blocklist:1.0.10"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar",
-                    "sha1": "d15b53a14cf20fdcaa98f731af5dda654452c010",
-                    "size": 80082,
-                    "url": "https://libraries.minecraft.net/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar"
-                }
-            },
-            "name": "com.mojang:brigadier:1.3.10"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar",
-                    "sha1": "b6b2ae770c02e0c1eb90f9985b151e9085a38d0b",
-                    "size": 753612,
-                    "url": "https://libraries.minecraft.net/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar"
-                }
-            },
-            "name": "com.mojang:datafixerupper:10.0.21"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar",
-                    "sha1": "a3fb649b2e2b2288d2978f0b0bc3d83f62809d1e",
-                    "size": 12876,
-                    "url": "https://libraries.minecraft.net/com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar"
-                }
-            },
-            "name": "com.mojang:jtracy:1.0.37"
-        },
-        {
-            "downloads": {
-                "artifact": {
                     "path": "com/mojang/jtracy/1.0.37/jtracy-1.0.37-natives-linux.jar",
                     "sha1": "e1b4395227af41195da9e2ead13c48ee0b7d31cd",
                     "size": 193951,
@@ -542,39 +487,6 @@
                     }
                 }
             ]
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/logging/1.7.12/logging-1.7.12.jar",
-                    "sha1": "351cea64a5233361327d8d54c44277041beed97f",
-                    "size": 19540,
-                    "url": "https://libraries.minecraft.net/com/mojang/logging/1.7.12/logging-1.7.12.jar"
-                }
-            },
-            "name": "com.mojang:logging:1.7.12"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/patchy/2.2.10/patchy-2.2.10.jar",
-                    "sha1": "da05971b07cbb379d002cf7eaec6a2048211fefc",
-                    "size": 4439,
-                    "url": "https://libraries.minecraft.net/com/mojang/patchy/2.2.10/patchy-2.2.10.jar"
-                }
-            },
-            "name": "com.mojang:patchy:2.2.10"
-        },
-        {
-            "downloads": {
-                "artifact": {
-                    "path": "com/mojang/text2speech/1.19.12/text2speech-1.19.12.jar",
-                    "sha1": "2e517a75c79d34d32de2b5d68422150836c2133e",
-                    "size": 14009,
-                    "url": "https://libraries.minecraft.net/com/mojang/text2speech/1.19.12/text2speech-1.19.12.jar"
-                }
-            },
-            "name": "com.mojang:text2speech:1.19.12"
         },
         {
             "downloads": {

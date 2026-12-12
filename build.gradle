@@ -108,14 +108,15 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     // ===== Mojang 原生库 =====
     implementation 'net.minecraftforge:forgespi:' + spi_version
-    implementation "com.mojang:authlib:10.0.76"
-    implementation "com.mojang:brigadier:1.3.10"
-    implementation "com.mojang:datafixerupper:10.0.21"
-    implementation "com.mojang:logging:1.7.12"
-    implementation "com.mojang:blocklist:1.0.10"
-    implementation "com.mojang:jtracy:1.0.37"
-    implementation "com.mojang:text2speech:1.19.12"
-    implementation "com.mojang:patchy:2.2.10"
+    // 🔧 2026-12-12：移除全部 8 条 com.mojang 库依赖（authlib/brigadier/datafixerupper/logging/
+    //   blocklist/jtracy/text2speech/patchy）——它们的反编译源码副本已全部补进 src/common/com/mojang/
+    //   并与主源码同 sourceSet 编译、随 modified.jar 打包（javac 同批源码优先，副本一直是实际生效方，
+    //   jar 仅为被遮蔽的冗余；运行期 libraries 的同名 jar 同样被副本遮蔽——authlib 声明 10.0.76 vs
+    //   启动器 9.0.75 版本不一致却从未炸，即副本生效的铁证）。
+    //   下方两条是副本的编译期传递依赖（原先靠已删 jar 的 pom 传递进来），改为独立声明：
+    implementation "ca.weblite:java-objc-bridge:1.1"                        // text2speech 的 macOS 语音桥（Android/Windows 不加载）
+    implementation "com.google.auto.service:auto-service-annotations:1.0.1" // patchy 的 @AutoService 注解（服务注册文件已手写，见 src/resources/META-INF/services/）
+    implementation "com.google.code.findbugs:jsr305:3.0.2"                  // javax.annotation.@Nullable（主源码 Vec3i/BlockPos + authlib 副本共用，原靠 authlib jar 传递）
 
     // ===== P2P / WebRTC 依赖 (from 26.2 Snapshot 8 version.json) =====
     // Group ID is dev.onvoid.webrtc, artifact is webrtc-java

@@ -1746,6 +1746,15 @@ public class ServerPlayer extends Player {
         if (success) {
             this.setYHeadRot(relatives.contains(Relative.Y_ROT) ? this.getYHeadRot() + newYRot : newYRot);
             this.connection.resetFlyingTicks();
+            // 🔧 256bit 坐标链（死锁破案修复 2026-12-12）：传送后**立即同步区块加载中心**——
+            //    vanilla 的中心同步完全依赖后续移动包处理（handleMovePlayer 尾部 move()），
+            //    而移动包被 touchingUnloadedChunk 守卫冻结 ⇒ 传送（位置瞬移、中心不跟）后
+            //    中心钉在传送前位置 ⇒ 目标区块永不进入 tracking view ⇒ 永不加载 ⇒
+            //    touchingUnloadedChunk 恒真 ⇒ 永久冻结（「区块生成原点固定在 0,0」死锁）。
+            //    此处传送当 tick 即 move()，ChunkMap 立刻开始异步加载目标区块；
+            //    isChangingDimension / spectator 分支由 ChunkMap.move 内部自带处理，跨维度安全。
+            //    覆盖链：/tp 普通坐标（teleportToExact → 本方法）、/teleport 实体/坐标形式、setCamera。
+            this.level().getChunkSource().move(this);
         }
 
         return success;
