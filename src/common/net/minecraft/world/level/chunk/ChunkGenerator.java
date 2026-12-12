@@ -349,7 +349,9 @@ public abstract class ChunkGenerator {
                     .collect(Collectors.groupingBy(structure -> structure.step().ordinal()));
             List<FeatureSorter.StepFeatureData> featureList = this.featuresPerStep.get();
             WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
-            long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
+            // 🔧 256bit 坐标链（宽化生成）：decorationSeed 用真实宽 origin（原 getX() 饱和 int——
+            //    2^31 外相邻区块的 origin 饱和到同一值 ⇒ seed 相同 ⇒ feature 布置 XZ 双轴无限重复）
+            long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getXAsLong(), origin.getZAsLong());
             Set<Holder<Biome>> possibleBiomes = new ObjectArraySet<>();
             ChunkPos.rangeClosed(sectionPos.chunk(), 1).forEach(chunkPos -> {
                 // 🔧 256bit 坐标链（宽化生成）：相邻 chunk 查询走 long（宽区块不截断）
