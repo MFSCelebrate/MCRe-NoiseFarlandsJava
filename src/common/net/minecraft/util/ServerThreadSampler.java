@@ -25,7 +25,7 @@ public final class ServerThreadSampler {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** 🔧 版本标记：复测时先确认日志里出现这一行 ⇒ 说明 jar 是最新构建。 */
-    public static final String BUILD_MARKER = "[MCRe][256bit-diag] v4: mirror-coords-fixed(tickChunk/tickThunder-long) + unloaded-guard=FULL + tickChunk-8-neighbors + tp-center-sync + mojang-free";
+    public static final String BUILD_MARKER = "[MCRe][256bit-diag] v5: wide-gen(feature/biome/structure-anchor-shift) + mirror-coords-fixed + unloaded-guard=FULL + tp-center-sync + mojang-free";
 
     /** 采样间隔（毫秒）。 */
     public static final long INTERVAL_MILLIS = 10_000L;

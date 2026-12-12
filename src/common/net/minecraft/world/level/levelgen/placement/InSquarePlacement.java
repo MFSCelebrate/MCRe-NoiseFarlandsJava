@@ -15,9 +15,11 @@ public class InSquarePlacement extends PlacementModifier {
 
     @Override
     public Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        int x = random.nextInt(16) + origin.getX();
-        int z = random.nextInt(16) + origin.getZ();
-        return Stream.of(new BlockPos(x, origin.getY(), z));
+        // 🔧 256bit 坐标链：宽 origin 的 getX() 是饱和 int，+ random 必然溢出成镜像坐标
+        //    ⇒ far chunk 写入被拒（feature 全灭 + 日志刷屏）。改 XAsLong 保持宽态。
+        long x = random.nextInt(16) + origin.getXAsLong();
+        long z = random.nextInt(16) + origin.getZAsLong();
+        return Stream.of(BlockPos.of(x, origin.getY(), z));
     }
 
     @Override

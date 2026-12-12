@@ -700,10 +700,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
    }
 
    @Override
-   public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+   public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
       try {
-         LevelChunkSection s = this.allSections.get(quartY >> 2);
-         return s != null ? s.getNoiseBiome(quartX & 3, quartY & 3, quartZ & 3) : this.containerFactory.defaultBiome();
+         // 🔧 256bit 坐标链（宽化生成）：quart long 位运算（饱和 int 的 & 3 会取错低 2 位）
+         LevelChunkSection s = this.allSections.get((int) (quartY >> 2));
+         return s != null ? s.getNoiseBiome((int) (quartX & 3), (int) (quartY & 3), (int) (quartZ & 3)) : this.containerFactory.defaultBiome();
       } catch (Throwable t) {
          CrashReport report = CrashReport.forThrowable(t, "Getting biome");
          CrashReportCategory category = report.addCategory("Biome being got");
@@ -714,9 +715,9 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
 
    public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final Climate.Sampler sampler) {
       ChunkPos pos = this.getPos();
-      // 🔧 256bit 坐标链：群系四分位坐标收窄用饱和（2^33 处 toIntExact 会抛 ⇒ 整局崩溃）
-      int quartMinX = Mth.saturateToInt(pos.getMinBlockX() >> 2);
-      int quartMinZ = Mth.saturateToInt(pos.getMinBlockZ() >> 2);
+      // 🔧 256bit 坐标链（宽化生成）：quart 真值 long（原 saturateToInt 折叠到边界群系）
+      long quartMinX = pos.getMinBlockX() >> 2;
+      long quartMinZ = pos.getMinBlockZ() >> 2;
       LevelHeightAccessor heightAccessor = this.getHeightAccessorForGeneration();
 
       for (int sectionY = heightAccessor.getMinSectionY(); sectionY <= heightAccessor.getMaxSectionY(); sectionY++) {

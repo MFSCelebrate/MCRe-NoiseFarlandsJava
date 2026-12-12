@@ -411,14 +411,15 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
             for (int dx = -8; dx <= 8; dx++) {
                for (int dz = -8; dz <= 8; dz++) {
                   ChunkPos sourcePos = new ChunkPos(pos.x() + dx, pos.z() + dz);
-                  ChunkAccess carverCenterChunk = region.getChunk((int)sourcePos.x(), (int)sourcePos.z());
+                  // 🔧 256bit 坐标链（宽化生成）：区块查询/群系采样走 long 真值（原 saturateToInt 折叠到边界群系）
+                  ChunkAccess carverCenterChunk = region.getChunk(sourcePos.x(), sourcePos.z());
                   BiomeGenerationSettings sourceBiomeGenerationSettings = carverCenterChunk.carverBiome(
                      () -> this.getBiomeGenerationSettings(
                         this.biomeSource
                            .getNoiseBiome(
-                              Mth.saturateToInt(QuartPos.fromBlock(sourcePos.getMinBlockX())),
+                              QuartPos.fromBlock(sourcePos.getMinBlockX()),
                               0,
-                              Mth.saturateToInt(QuartPos.fromBlock(sourcePos.getMinBlockZ())),
+                              QuartPos.fromBlock(sourcePos.getMinBlockZ()),
                               randomState.sampler()
                            )
                      )

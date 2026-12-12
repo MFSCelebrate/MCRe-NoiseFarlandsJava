@@ -101,35 +101,26 @@ public abstract class Structure {
     ) {
         ProfiledDuration profiled = JvmProfiler.INSTANCE.onStructureGenerate(sourceChunkPos, dimension, selected);
 
-        // 🔧 256bit 坐标链：结构包围盒（BoundingBox）是 int 坐标域 ⇒ 放置位置超 ±2^31 格时
-        //    包围盒会算成反向（"Invalid bounding box data, inverted bounds"）⇒ 明确跳过结构生成
-        //    （远坐标处无结构，但地形/方块正常），并只告警一次避免刷屏
-        if ((int)sourceChunkPos.getMinBlockX() != sourceChunkPos.getMinBlockX()
-            || (int)sourceChunkPos.getMinBlockZ() != sourceChunkPos.getMinBlockZ()) {
-            if (WARNED_OUT_OF_INT_RANGE.compareAndSet(false, true)) {
-                LOGGER.warn(
-                    "[MCRe] Structure {} skipped at chunk {} — 结构包围盒是 int 坐标域，超出 ±{} 格无法表示；"
-                        + "远坐标区域将不生成结构（地形不受影响）",
-                    this,
-                    sourceChunkPos,
-                    Integer.MAX_VALUE
-                );
-            }
-
-            if (profiled != null) {
-                profiled.finish(false);
-            }
-
-            return StructureStart.INVALID_START;
-        }
+        // 🔧 256bit 坐标链（Structure 锚点平移宽化生成）：
+        //    随机数用【真实区块坐标】进种子（存档确定性）；piece 构造用【局部锚点 ChunkPos(0,0)】
+        //    （pieces 全局部小数值永不溢出）；偏移 = 真实锚点 - 局部锚点（方块域 long），
+        //    由 StructureStart 持有，placeInChunk 经 OffsetWorldGenLevel 把局部写入平移到真实世界域。
+        //    （旧版此处是「(int) 截断守卫跳过」——宽化生成后远坐标结构正常生成。）
+        final long anchorOffsetX = sourceChunkPos.getMinBlockX();
+        final long anchorOffsetZ = sourceChunkPos.getMinBlockZ();
+        final ChunkPos localChunkPos = new ChunkPos(0, 0);
+        final WorldgenRandom anchoredRandom = Structure.GenerationContext.makeRandom(seed, sourceChunkPos);
 
         Structure.GenerationContext context = new Structure.GenerationContext(
-            registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager, seed, sourceChunkPos, heightAccessor, validBiome
+            registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager,
+            anchoredRandom, seed, localChunkPos, anchorOffsetX, anchorOffsetZ, heightAccessor, validBiome
         );
         Optional<Structure.GenerationStub> generation = this.findValidGenerationPoint(context);
         if (generation.isPresent()) {
             StructurePiecesBuilder builder = generation.get().getPiecesBuilder();
-            StructureStart testStart = new StructureStart(this, sourceChunkPos, references, builder.build());
+            StructureStart testStart = new StructureStart(
+                this, sourceChunkPos, references, builder.build(), anchorOffsetX, anchorOffsetZ
+            );
             if (testStart.isValid()) {
                 if (profiled != null) {
                     profiled.finish(true);
@@ -157,15 +148,20 @@ public abstract class Structure {
     }
 
     private static boolean isValidBiome(final Structure.GenerationStub stub, final Structure.GenerationContext context) {
-        BlockPos startPos = stub.position();
+        // 🔧 256bit 坐标链（锚点平移）：stub.position 是局部锚点域 → 加 offset 还原真实位置再查群系
+        BlockPos startPos = BlockPos.of(
+            stub.position().getXAsLong() + context.offsetX(),
+            stub.position().getY(),
+            stub.position().getZAsLong() + context.offsetZ()
+        );
         return context.validBiome
             .test(
                 context.chunkGenerator
                     .getBiomeSource()
                     .getNoiseBiome(
-                        QuartPos.fromBlock(startPos.getX()),
+                        QuartPos.fromBlock(startPos.getXAsLong()),
                         QuartPos.fromBlock(startPos.getY()),
-                        QuartPos.fromBlock(startPos.getZ()),
+                        QuartPos.fromBlock(startPos.getZAsLong()),
                         context.randomState.sampler()
                     )
             );
@@ -247,9 +243,12 @@ public abstract class Structure {
         WorldgenRandom random,
         long seed,
         ChunkPos chunkPos,
+        long offsetX,
+        long offsetZ,
         LevelHeightAccessor heightAccessor,
         Predicate<Holder<Biome>> validBiome
     ) {
+        /** 🔧 256bit 坐标链：兼容构造器（无平移——int 域锚点，offset 恒 0）。 */
         public GenerationContext(
             final RegistryAccess registryAccess,
             final ChunkGenerator chunkGenerator,
@@ -270,6 +269,8 @@ public abstract class Structure {
                 makeRandom(seed, chunkPos),
                 seed,
                 chunkPos,
+                0L,
+                0L,
                 heightAccessor,
                 validBiome
             );
@@ -277,7 +278,8 @@ public abstract class Structure {
 
         private static WorldgenRandom makeRandom(final long seed, final ChunkPos chunkPos) {
             WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
-            random.setLargeFeatureSeed(seed, (int)chunkPos.x(), (int)chunkPos.z());
+            // 🔧 256bit 坐标链：setLargeFeatureSeed 的 long 版（宽区块坐标不截断——存档确定性）
+            random.setLargeFeatureSeed(seed, chunkPos.x(), chunkPos.z());
             return random;
         }
     }

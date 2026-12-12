@@ -236,13 +236,15 @@ public class Blender {
       };
    }
 
-   private Holder<Biome> blendBiome(final int quartX, final int quartY, final int quartZ) {
+   private Holder<Biome> blendBiome(final long quartX, final long quartY, final long quartZ) {
+      // 🔧 256bit 坐标链（宽化生成）：签名 long 化；混合数据只存在于旧世界升级区（小坐标），
+      //     内部的 (int) 截断在该前提下无害
       MutableDouble closestDistance = new MutableDouble(Double.POSITIVE_INFINITY);
       MutableObject<Holder<Biome>> closestBiome = new MutableObject();
       this.heightAndBiomeBlendingData
          .forEach(
             (chunkPos, blendingData) -> blendingData.iterateBiomes(
-               QuartPos.fromSection((int)chunkPos.x()), quartY, QuartPos.fromSection((int)chunkPos.z()), (testCellX, testCellZ, biome) -> {
+               QuartPos.fromSection((int)chunkPos.x()), (int) quartY, QuartPos.fromSection((int)chunkPos.z()), (testCellX, testCellZ, biome) -> {
                   double distance = Mth.length(quartX - testCellX, quartZ - testCellZ);
                   if (!(distance > HEIGHT_BLENDING_RANGE_CELLS) && distance < closestDistance.doubleValue()) {
                      closestBiome.setValue(biome);

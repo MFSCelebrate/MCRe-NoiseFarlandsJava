@@ -25,8 +25,9 @@ public class SeagrassFeature extends Feature<ProbabilityFeatureConfiguration> {
         ProbabilityFeatureConfiguration config = context.config();
         int x = random.nextInt(8) - random.nextInt(8);
         int z = random.nextInt(8) - random.nextInt(8);
-        int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + x, origin.getZ() + z);
-        BlockPos grassPos = new BlockPos(origin.getX() + x, y, origin.getZ() + z);
+        // 🔧 256bit 坐标链：宽 origin 走 XAsLong + BlockPos.of（保持宽态）
+        int y = (int) level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getXAsLong() + x, origin.getZAsLong() + z);
+        BlockPos grassPos = BlockPos.of(origin.getXAsLong() + x, y, origin.getZAsLong() + z);
         if (level.getBlockState(grassPos).is(Blocks.WATER)) {
             boolean isTall = random.nextDouble() < config.probability;
             BlockState state = isTall ? Blocks.TALL_SEAGRASS.defaultBlockState() : Blocks.SEAGRASS.defaultBlockState();

@@ -194,8 +194,9 @@ public class LevelChunkSection {
         return this.biomes.get(quartX, quartY, quartZ);
     }
 
+    /** 🔧 256bit 坐标链（宽化生成）：quartMin long 化（绝对 quart 超 int 不截断）；内部 4×4×4 局部循环恒 int。 */
     public void fillBiomesFromNoise(
-        final BiomeResolver biomeResolver, final Climate.Sampler sampler, final int quartMinX, final int quartMinY, final int quartMinZ
+        final BiomeResolver biomeResolver, final Climate.Sampler sampler, final long quartMinX, final long quartMinY, final long quartMinZ
     ) {
         PalettedContainer<Holder<Biome>> newBiomes = this.biomes.recreate();
         int size = 4;

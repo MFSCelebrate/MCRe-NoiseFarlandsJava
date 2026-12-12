@@ -174,7 +174,8 @@ public abstract class BiomeSource implements BiomeResolver {
     }
 
     @Override
-    public abstract Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ, final Climate.Sampler sampler);
+    /** 🔧 256bit 坐标链（宽化生成）：quart 坐标 long 化——2^33 格外群系不再冻结。 */
+    public abstract Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ, final Climate.Sampler sampler);
 
     public void addDebugInfo(final List<String> result, final BlockPos feetPos, final Climate.Sampler sampler) {
     }

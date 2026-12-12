@@ -557,8 +557,9 @@ public final class MCBedrock0601GenPipeline implements TerrainPipeline {
 
         final net.minecraft.world.level.biome.BiomeResolver resolver =
             (quartX, quartY, quartZ, sampler) -> {
-                final int blockX = quartX * 4 + 2; // quart 中心块作判定点
-                final int blockZ = quartZ * 4 + 2;
+                // 🔧 256bit 坐标链（宽化生成）：block 坐标 long 化（reposition 有 long 重载）
+                final long blockX = quartX * 4 + 2; // quart 中心块作判定点
+                final long blockZ = quartZ * 4 + 2;
                 final float temperature = biomeSource0601.temperatureAt(
                     (float) WorldReposition.reposition(blockX, Direction.Axis.X),
                     (float) WorldReposition.reposition(blockZ, Direction.Axis.Z));

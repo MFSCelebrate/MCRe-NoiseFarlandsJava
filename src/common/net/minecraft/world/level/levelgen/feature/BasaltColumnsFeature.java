@@ -53,8 +53,9 @@ public class BasaltColumnsFeature extends Feature<ColumnFeatureConfiguration> {
         int count = genereteClustered ? 50 : 15;
         boolean placed = false;
 
+        // 🔧 256bit 坐标链：宽 origin 走 randomBetweenClosed 的 long 版（饱和 int 会镜像范围）
         for (BlockPos pos : BlockPos.randomBetweenClosed(
-            random, count, origin.getX() - reach, origin.getY(), origin.getZ() - reach, origin.getX() + reach, origin.getY(), origin.getZ() + reach
+            random, count, origin.getXAsLong() - reach, origin.getY(), origin.getZAsLong() - reach, origin.getXAsLong() + reach, origin.getY(), origin.getZAsLong() + reach
         )) {
             int blocksToPlaceY = columnHeight - pos.distManhattan(origin);
             if (blocksToPlaceY >= 0) {
@@ -69,7 +70,8 @@ public class BasaltColumnsFeature extends Feature<ColumnFeatureConfiguration> {
         boolean placedAny = false;
 
         for (BlockPos pos : BlockPos.betweenClosed(
-            origin.getX() - reach, origin.getY(), origin.getZ() - reach, origin.getX() + reach, origin.getY(), origin.getZ() + reach
+            // 🔧 256bit 坐标链：betweenClosed 的 long 版（宽 origin 保持宽态）
+            origin.getXAsLong() - reach, origin.getY(), origin.getZAsLong() - reach, origin.getXAsLong() + reach, origin.getY(), origin.getZAsLong() + reach
         )) {
             int stepLimit = pos.distManhattan(origin);
             BlockPos columnPos = isAirOrLavaOcean(level, lavaSeaLevel, pos)

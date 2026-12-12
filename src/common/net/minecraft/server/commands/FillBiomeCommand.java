@@ -90,9 +90,11 @@ public class FillBiomeCommand {
         final MutableInt count, final ChunkAccess chunk, final BoundingBox region, final Holder<Biome> toFill, final Predicate<Holder<Biome>> filter
     ) {
         return (quartX, quartY, quartZ, sampler) -> {
-            int blockX = QuartPos.toBlock(quartX);
-            int blockY = QuartPos.toBlock(quartY);
-            int blockZ = QuartPos.toBlock(quartZ);
+            // 🔧 256bit 坐标链（宽化生成）：block 坐标 long 化 + isInside 的 long 重载
+            //    （远坐标 region box 在 int 域 → isInside 恒 false = fill 命令远坐标不生效，与结构守卫语义一致）
+            long blockX = QuartPos.toBlock(quartX);
+            long blockY = QuartPos.toBlock(quartY);
+            long blockZ = QuartPos.toBlock(quartZ);
             Holder<Biome> currentBiome = chunk.getNoiseBiome(quartX, quartY, quartZ);
             if (region.isInside(blockX, blockY, blockZ) && filter.test(currentBiome)) {
                 count.increment();

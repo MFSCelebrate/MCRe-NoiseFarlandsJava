@@ -985,7 +985,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
    }
 
    @Override
-   public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+   public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
       return this.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
    }
 

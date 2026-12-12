@@ -335,7 +335,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
 
     @Override
     public Holder<
-                    Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+                    Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
         return this.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(quartX, quartY, quartZ, this.getChunkSource().randomState().sampler());
     }
 

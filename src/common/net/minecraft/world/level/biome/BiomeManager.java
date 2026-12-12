@@ -32,10 +32,10 @@ public class BiomeManager {
       long absX = pos.getXAsLong() - 2L;
       int absY = pos.getY() - 2;
       long absZ = pos.getZAsLong() - 2L;
-      // 🔧 256bit 坐标链：群系四分位坐标收窄用饱和（2^33 处 toIntExact 会抛 ⇒ 整局崩溃）
-      int parentX = Mth.saturateToInt(absX >> 2);
+      // 🔧 256bit 坐标链（宽化生成）：quart 全程 long（原 saturateToInt 会把 2^33 外折叠到边界群系）
+      long parentX = absX >> 2;
       int parentY = absY >> 2;
-      int parentZ = Mth.saturateToInt(absZ >> 2);
+      long parentZ = absZ >> 2;
       double fractX = (absX & 3L) / 4.0;
       double fractY = (absY & 3) / 4.0;
       double fractZ = (absZ & 3L) / 4.0;
@@ -46,9 +46,9 @@ public class BiomeManager {
          boolean xEven = (i & 4) == 0;
          boolean yEven = (i & 2) == 0;
          boolean zEven = (i & 1) == 0;
-         int cornerX = xEven ? parentX : parentX + 1;
+         long cornerX = xEven ? parentX : parentX + 1;
          int cornerY = yEven ? parentY : parentY + 1;
-         int cornerZ = zEven ? parentZ : parentZ + 1;
+         long cornerZ = zEven ? parentZ : parentZ + 1;
          double distanceX = xEven ? fractX : fractX - 1.0;
          double distanceY = yEven ? fractY : fractY - 1.0;
          double distanceZ = zEven ? fractZ : fractZ - 1.0;
@@ -59,32 +59,33 @@ public class BiomeManager {
          }
       }
 
-      int biomeX = (minI & 4) == 0 ? parentX : parentX + 1;
+      long biomeX = (minI & 4) == 0 ? parentX : parentX + 1;
       int biomeY = (minI & 2) == 0 ? parentY : parentY + 1;
-      int biomeZ = (minI & 1) == 0 ? parentZ : parentZ + 1;
+      long biomeZ = (minI & 1) == 0 ? parentZ : parentZ + 1;
       return this.noiseBiomeSource.getNoiseBiome(biomeX, biomeY, biomeZ);
    }
 
    public Holder<Biome> getNoiseBiomeAtPosition(final double x, final double y, final double z) {
-      int quartX = Mth.saturateToInt(Mth.lfloor(x) >> 2);
+      // 🔧 256bit 坐标链（宽化生成）：quart 真值 long（原 saturateToInt 折叠到边界群系）
+      long quartX = Mth.lfloor(x) >> 2;
       int quartY = QuartPos.fromBlock(Mth.floor(y));
-      int quartZ = Mth.saturateToInt(Mth.lfloor(z) >> 2);
+      long quartZ = Mth.lfloor(z) >> 2;
       return this.getNoiseBiomeAtQuart(quartX, quartY, quartZ);
    }
 
    public Holder<Biome> getNoiseBiomeAtPosition(final BlockPos blockPos) {
-      int quartX = Mth.saturateToInt(blockPos.getXAsLong() >> 2);
+      long quartX = blockPos.getXAsLong() >> 2;
       int quartY = QuartPos.fromBlock(blockPos.getY());
-      int quartZ = Mth.saturateToInt(blockPos.getZAsLong() >> 2);
+      long quartZ = blockPos.getZAsLong() >> 2;
       return this.getNoiseBiomeAtQuart(quartX, quartY, quartZ);
    }
 
-   public Holder<Biome> getNoiseBiomeAtQuart(final int quartX, final int quartY, final int quartZ) {
+   public Holder<Biome> getNoiseBiomeAtQuart(final long quartX, final long quartY, final long quartZ) {
       return this.noiseBiomeSource.getNoiseBiome(quartX, quartY, quartZ);
    }
 
    private static double getFiddledDistance(
-      final long seed, final int xRandom, final int yRandom, final int zRandom, final double distanceX, final double distanceY, final double distanceZ
+      final long seed, final long xRandom, final int yRandom, final long zRandom, final double distanceX, final double distanceY, final double distanceZ
    ) {
       long rval = seed;
       rval = LinearCongruentialGenerator.next(rval, xRandom);
@@ -107,6 +108,7 @@ public class BiomeManager {
    }
 
    public interface NoiseBiomeSource {
-      Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ);
+      /** 🔧 256bit 坐标链（宽化生成）：quart long 化。 */
+      Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ);
    }
 }

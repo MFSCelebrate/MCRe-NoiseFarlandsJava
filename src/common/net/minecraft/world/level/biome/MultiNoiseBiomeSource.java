@@ -56,7 +56,8 @@ public class MultiNoiseBiomeSource extends BiomeSource {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ, final Climate.Sampler sampler) {
+    public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ, final Climate.Sampler sampler) {
+        // 🔧 256bit 坐标链（宽化生成）：long quart 采样（Climate.Sampler 的 long 版 = double 量化）
         return this.getNoiseBiome(sampler.sample(quartX, quartY, quartZ));
     }
 

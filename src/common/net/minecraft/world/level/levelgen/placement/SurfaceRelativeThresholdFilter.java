@@ -32,7 +32,7 @@ public class SurfaceRelativeThresholdFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        long surfaceY = context.getHeight(this.heightmap, origin.getX(), origin.getZ());
+        long surfaceY = context.getHeight(this.heightmap, origin.getXAsLong(), origin.getZAsLong());
         long minY = surfaceY + this.minInclusive;
         long maxY = surfaceY + this.maxInclusive;
         return minY <= origin.getY() && origin.getY() <= maxY;

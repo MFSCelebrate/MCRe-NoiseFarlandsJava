@@ -42,12 +42,13 @@ public class BambooFeature extends Feature<ProbabilityFeatureConfiguration> {
                 if (random.nextFloat() < config.probability) {
                     int r = random.nextInt(4) + 1;
 
-                    for (int xx = origin.getX() - r; xx <= origin.getX() + r; xx++) {
-                        for (int zz = origin.getZ() - r; zz <= origin.getZ() + r; zz++) {
-                            int xd = xx - origin.getX();
-                            int zd = zz - origin.getZ();
+                    // 🔧 256bit 坐标链：宽 origin 的循环坐标走 long（getX() 饱和 ± r 会溢出镜像）
+                    for (long xx = origin.getXAsLong() - r; xx <= origin.getXAsLong() + r; xx++) {
+                        for (long zz = origin.getZAsLong() - r; zz <= origin.getZAsLong() + r; zz++) {
+                            int xd = (int) (xx - origin.getXAsLong());
+                            int zd = (int) (zz - origin.getZAsLong());
                             if (xd * xd + zd * zd <= r * r) {
-                                podzolPos.set(xx, level.getHeight(Heightmap.Types.WORLD_SURFACE, xx, zz) - 1, zz);
+                                podzolPos.set(xx, (int) (level.getHeight(Heightmap.Types.WORLD_SURFACE, xx, zz) - 1), zz);
                                 if (level.getBlockState(podzolPos).is(BlockTags.BENEATH_BAMBOO_PODZOL_REPLACEABLE)) {
                                     level.setBlock(podzolPos, Blocks.PODZOL.defaultBlockState(), 2);
                                 }

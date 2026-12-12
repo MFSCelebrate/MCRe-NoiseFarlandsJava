@@ -49,7 +49,8 @@ public class FossilFeature extends Feature<FossilFeatureConfiguration> {
 
         for (int xscan = 0; xscan < size.getX(); xscan++) {
             for (int zscan = 0; zscan < size.getZ(); zscan++) {
-                lowestSurfaceY = Math.min(lowestSurfaceY, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, lowCorner.getX() + xscan, lowCorner.getZ() + zscan));
+                // 🔧 256bit 坐标链：lowCorner（offset 宽态保持）走 XAsLong（饱和 int 会镜像）
+                lowestSurfaceY = (int) Math.min(lowestSurfaceY, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, lowCorner.getXAsLong() + xscan, lowCorner.getZAsLong() + zscan));
             }
         }
 

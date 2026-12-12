@@ -31,7 +31,7 @@ public class EndPodiumFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
 
         for (BlockPos pos : BlockPos.betweenClosed(
-            new BlockPos(origin.getX() - 4, origin.getY() - 1, origin.getZ() - 4), new BlockPos(origin.getX() + 4, origin.getY() + 32, origin.getZ() + 4)
+            BlockPos.of(origin.getXAsLong() - 4, origin.getY() - 1, origin.getZAsLong() - 4), BlockPos.of(origin.getXAsLong() + 4, origin.getY() + 32, origin.getZAsLong() + 4)
         )) {
             boolean insideRim = pos.closerThan(origin, 2.5);
             if (insideRim || pos.closerThan(origin, 3.5)) {

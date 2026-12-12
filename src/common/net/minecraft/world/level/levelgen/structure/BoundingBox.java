@@ -254,6 +254,12 @@ public class BoundingBox {
         return x >= this.minX && x <= this.maxX && z >= this.minZ && z <= this.maxZ && y >= this.minY && y <= this.maxY;
     }
 
+    /** 🔧 256bit 坐标链：long 坐标的包含判定（远坐标 pos 与 int 域 box 直接 long 比较——
+     *  box 在 int 域内、pos 超域时恒 false，避免饱和值与镜像 box 碰巧匹配）。 */
+    public boolean isInside(final long x, final long y, final long z) {
+        return x >= this.minX && x <= this.maxX && y >= this.minY && y <= this.maxY && z >= this.minZ && z <= this.maxZ;
+    }
+
     public Vec3i getLength() {
         return new Vec3i(this.maxX - this.minX, this.maxY - this.minY, this.maxZ - this.minZ);
     }

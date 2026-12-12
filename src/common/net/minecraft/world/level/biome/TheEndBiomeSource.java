@@ -58,18 +58,20 @@ public class TheEndBiomeSource extends BiomeSource {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ, final Climate.Sampler sampler) {
-        int blockX = QuartPos.toBlock(quartX);
-        int blockY = QuartPos.toBlock(quartY);
-        int blockZ = QuartPos.toBlock(quartZ);
-        int chunkX = SectionPos.blockToSectionCoord(blockX);
-        int chunkZ = SectionPos.blockToSectionCoord(blockZ);
-        if ((long)chunkX * chunkX + (long)chunkZ * chunkZ <= 4096L) {
+    public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ, final Climate.Sampler sampler) {
+        // 🔧 256bit 坐标链（宽化生成）：全程 long（公式与 int 版一致，int 域内行为逐位一致；
+        //    远坐标无 int 溢出——末地环语义只属于 int 域原版行为，不受影响）
+        long blockX = QuartPos.toBlock(quartX);
+        long blockY = QuartPos.toBlock(quartY);
+        long blockZ = QuartPos.toBlock(quartZ);
+        long chunkX = SectionPos.blockToSectionCoord(blockX);
+        long chunkZ = SectionPos.blockToSectionCoord(blockZ);
+        if (chunkX * chunkX + chunkZ * chunkZ <= 4096L) {
             return this.end;
         } else {
-            int weirdBlockX = (SectionPos.blockToSectionCoord(blockX) * 2 + 1) * 8;
-            int weirdBlockZ = (SectionPos.blockToSectionCoord(blockZ) * 2 + 1) * 8;
-            double heightValue = sampler.erosion().compute(new DensityFunction.SinglePointContext(weirdBlockX, blockY, weirdBlockZ));
+            long weirdBlockX = (chunkX * 2 + 1) * 8;
+            long weirdBlockZ = (chunkZ * 2 + 1) * 8;
+            double heightValue = sampler.erosion().compute(new DensityFunction.SinglePointContext(weirdBlockX, (int) blockY, weirdBlockZ));
             if (heightValue > 0.25) {
                 return this.highlands;
             } else if (heightValue >= -0.0625) {

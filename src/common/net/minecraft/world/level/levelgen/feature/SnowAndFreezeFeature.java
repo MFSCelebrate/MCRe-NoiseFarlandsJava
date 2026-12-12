@@ -25,8 +25,9 @@ public class SnowAndFreezeFeature extends Feature<NoneFeatureConfiguration> {
 
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
-                int x = origin.getX() + dx;
-                int z = origin.getZ() + dz;
+                // 🔧 256bit 坐标链：宽 origin 走 XAsLong（MutableBlockPos.set(long,int,long) 保持宽态）
+                long x = origin.getXAsLong() + dx;
+                long z = origin.getZAsLong() + dz;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 topPos.set(x, y, z);
                 belowPos.set(topPos).move(Direction.DOWN, 1);

@@ -68,6 +68,15 @@ public class WorldgenRandom extends LegacyRandomSource {
         this.setSeed(result);
     }
 
+    /** 🔧 256bit 坐标链：宽区块坐标版（乘法本就在 long 域——参数不截断即可）。 */
+    public void setLargeFeatureSeed(final long seed, final long chunkX, final long chunkZ) {
+        this.setSeed(seed);
+        long xScale = this.nextLong();
+        long zScale = this.nextLong();
+        long result = chunkX * xScale ^ chunkZ * zScale ^ seed;
+        this.setSeed(result);
+    }
+
     public void setLargeFeatureWithSalt(final long seed, final int x, final int z, final int blend) {
         long result = x * 341873128712L + z * 132897987541L + seed + blend;
         this.setSeed(result);

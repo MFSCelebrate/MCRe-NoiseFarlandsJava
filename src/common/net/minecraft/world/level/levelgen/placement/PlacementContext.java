@@ -27,6 +27,11 @@ public class PlacementContext extends WorldGenerationContext {
       return this.level.getHeight(type, x, z);
    }
 
+   /** 🔧 256bit 坐标链：宽 XZ 的高度图查询（委托 WorldGenLevel 的 long 版；运行时 WorldGenRegion 真宽）。 */
+   public int getHeight(final Heightmap.Types type, final long x, final long z) {
+      return this.level.getHeight(type, x, z);
+   }
+
    public int getHeight(final Heightmap.Types type, final BlockPos pos) {
       return this.level.getHeight(type, pos);
    }

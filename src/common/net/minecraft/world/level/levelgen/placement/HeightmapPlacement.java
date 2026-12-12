@@ -23,10 +23,11 @@ public class HeightmapPlacement extends PlacementModifier {
 
     @Override
     public Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        int x = origin.getX();
-        int z = origin.getZ();
-        int height = context.getHeight(this.heightmap, x, z);
-        return height > context.getMinY() ? Stream.of(new BlockPos(x, height, z)) : Stream.of();
+        // 🔧 256bit 坐标链：宽 origin 走 XAsLong（getHeight 已有 long 重载）
+        long x = origin.getXAsLong();
+        long z = origin.getZAsLong();
+        int height = (int) context.getHeight(this.heightmap, x, z);
+        return height > context.getMinY() ? Stream.of(BlockPos.of(x, height, z)) : Stream.of();
     }
 
     @Override

@@ -43,6 +43,9 @@ public record PlacedFeature(Holder<ConfiguredFeature<?, ?>> feature, List<Placem
     }
 
     private boolean placeWithContext(final PlacementContext context, final RandomSource random, final BlockPos origin) {
+        // 🔧 256bit 坐标链（宽化生成）：placement 链与 feature 本体的坐标运算已全部 XAsLong 化
+        //    ⇒ 宽 origin（远坐标区块）全程保持宽态，不再钳制到 int（旧的 fitsInInt 守卫已解除）。
+        //    查询走 WorldGenRegion/Level 的宽分支，写入走 LevelChunk 的宽局部提取（sectionRelativePos）。
         Stream<BlockPos> placements = Stream.of(origin);
 
         for (PlacementModifier placementModifier : this.placement) {

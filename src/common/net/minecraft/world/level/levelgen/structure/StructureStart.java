@@ -28,12 +28,25 @@ public final class StructureStart {
     private final ChunkPos chunkPos;
     private int references;
     private volatile @Nullable BoundingBox cachedBoundingBox;
+    /** 🔧 256bit 坐标链（锚点平移宽化生成）：真实锚点 - 局部锚点(ChunkPos(0,0)) 的方块域偏移——
+     *  piece 坐标全局部，写入经 OffsetWorldGenLevel 平移到真实世界域。 */
+    private final long offsetX;
+    private final long offsetZ;
 
     public StructureStart(final Structure structure, final ChunkPos chunkPos, final int references, final PiecesContainer pieceContainer) {
+        this(structure, chunkPos, references, pieceContainer, 0L, 0L);
+    }
+
+    public StructureStart(
+        final Structure structure, final ChunkPos chunkPos, final int references, final PiecesContainer pieceContainer,
+        final long offsetX, final long offsetZ
+    ) {
         this.structure = structure;
         this.chunkPos = chunkPos;
         this.references = references;
         this.pieceContainer = pieceContainer;
+        this.offsetX = offsetX;
+        this.offsetZ = offsetZ;
     }
 
     public static @Nullable StructureStart loadStaticStart(final StructurePieceSerializationContext context, final CompoundTag tag, final long seed) {
@@ -86,13 +99,24 @@ public final class StructureStart {
     ) {
         List<StructurePiece> pieces = this.pieceContainer.pieces();
         if (!pieces.isEmpty()) {
+            // 🔧 256bit 坐标链（锚点平移宽化生成）：
+            //   ①写入经 OffsetWorldGenLevel 平移（piece 局部坐标 → 真实宽坐标），piece 类零改动
+            //   ②裁剪盒换算到局部域：局部 chunkBB = (真实chunkPos - 锚点chunkPos) × 16 ± 15，
+            //     与 piece 局部坐标同域，语义与 vanilla 的「piece box ∩ 本 chunk」逐位一致
+            final WorldGenLevel shiftedLevel = new OffsetWorldGenLevel(level, this.offsetX, this.offsetZ);
+            final long localChunkX = chunkPos.x() - this.chunkPos.x();
+            final long localChunkZ = chunkPos.z() - this.chunkPos.z();
+            final BoundingBox localChunkBB = new BoundingBox(
+                (int) (localChunkX * 16), chunkBB.minY(), (int) (localChunkZ * 16),
+                (int) (localChunkX * 16 + 15), chunkBB.maxY(), (int) (localChunkZ * 16 + 15)
+            );
             BoundingBox centerBB = pieces.get(0).boundingBox;
             BlockPos centerPos = centerBB.getCenter();
             BlockPos referencePos = new BlockPos(centerPos.getX(), centerBB.minY(), centerPos.getZ());
 
             for (StructurePiece next : pieces) {
-                if (next.getBoundingBox().intersects(chunkBB)) {
-                    next.postProcess(level, structureManager, generator, random, chunkBB, chunkPos, referencePos);
+                if (next.getBoundingBox().intersects(localChunkBB)) {
+                    next.postProcess(shiftedLevel, structureManager, generator, random, localChunkBB, chunkPos, referencePos);
                 }
             }
 

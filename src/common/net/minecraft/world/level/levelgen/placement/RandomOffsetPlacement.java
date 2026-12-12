@@ -44,10 +44,11 @@ public class RandomOffsetPlacement extends PlacementModifier {
 
     @Override
     public Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        int scatterX = origin.getX() + this.xzSpread.sample(random);
+        // 🔧 256bit 坐标链：宽 origin 走 XAsLong（spread 是小值，long 加法不溢出）
+        long scatterX = origin.getXAsLong() + this.xzSpread.sample(random);
         int scatterY = origin.getY() + this.ySpread.sample(random);
-        int scatterZ = origin.getZ() + this.xzSpread.sample(random);
-        return Stream.of(new BlockPos(scatterX, scatterY, scatterZ));
+        long scatterZ = origin.getZAsLong() + this.xzSpread.sample(random);
+        return Stream.of(BlockPos.of(scatterX, scatterY, scatterZ));
     }
 
     @Override

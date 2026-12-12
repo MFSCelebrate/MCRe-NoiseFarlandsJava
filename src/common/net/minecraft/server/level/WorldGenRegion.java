@@ -153,6 +153,12 @@ public class WorldGenRegion implements WorldGenLevel {
       return this.getChunkOrLegacyCenter(new ChunkPos(chunkX, chunkZ), targetStatus);
    }
 
+   /** 🔧 256bit 坐标链（宽化生成）：宽区块坐标的四参查询（ChunkPos(long,long) 天然宽域）。 */
+   @Override
+   public ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+      return this.getChunkOrLegacyCenter(new ChunkPos(chunkX, chunkZ), targetStatus);
+   }
+
    private @Nullable ChunkAccess getChunkOrLegacyCenter(final ChunkPos pos, final ChunkStatus targetStatus) {
       ChunkAccess chunk = this.getAvailableChunk(pos, targetStatus);
       return chunk == null && this.legacyCenter && isInsideLegacyBlockRange(pos) ? this.center : chunk;
@@ -222,7 +228,7 @@ public class WorldGenRegion implements WorldGenLevel {
    }
 
    @Override
-   public Holder<Biome> getUncachedNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+   public Holder<Biome> getUncachedNoiseBiome(final long quartX, final long quartY, final long quartZ) {
       return this.level.getUncachedNoiseBiome(quartX, quartY, quartZ);
    }
 
@@ -474,6 +480,19 @@ public class WorldGenRegion implements WorldGenLevel {
    @Override
    public int getHeight(final Heightmap.Types type, final int x, final int z) {
       return this.getHeight(type, new BlockPos(x, 0, z));
+   }
+
+   /** 🔧 256bit 坐标链（宽化生成）：宽 XZ 的高度图查询——getChunkForBlock 做生成范围检查
+    *  （范围外返回最小 Y，与 getBlockState 的 VOID_AIR 兜底同语义），范围内按 long 差值取局部坐标。 */
+   @Override
+   public int getHeight(final Heightmap.Types type, final long x, final long z) {
+      ChunkAccess chunk = this.getChunkForBlock(BlockPos.of(x, 0, z));
+      if (chunk == null) {
+         return this.getMinY();
+      }
+      long localX = x - chunk.getPos().getMinBlockX();
+      long localZ = z - chunk.getPos().getMinBlockZ();
+      return chunk.getHeight(type, (int) localX, (int) localZ) + 1;
    }
 
    @Override

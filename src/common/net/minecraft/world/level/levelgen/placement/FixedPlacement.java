@@ -24,8 +24,10 @@ public class FixedPlacement extends PlacementModifier {
 
     @Override
     public Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        int chunkX = SectionPos.blockToSectionCoord(origin.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(origin.getZ());
+        // 🔧 256bit 坐标链：宽 origin 走 long 版 blockToSectionCoord（饱和 int 会镜像区块坐标，
+        //    与固定位置表碰巧匹配时会在远坐标错误放置）
+        final long chunkX = SectionPos.blockToSectionCoord(origin.getXAsLong());
+        final long chunkZ = SectionPos.blockToSectionCoord(origin.getZAsLong());
         boolean hasPositions = false;
 
         for (BlockPos position : this.positions) {
@@ -38,8 +40,8 @@ public class FixedPlacement extends PlacementModifier {
         return !hasPositions ? Stream.empty() : this.positions.stream().filter(pos -> isSameChunk(chunkX, chunkZ, pos));
     }
 
-    private static boolean isSameChunk(final int chunkX, final int chunkZ, final BlockPos position) {
-        return chunkX == SectionPos.blockToSectionCoord(position.getX()) && chunkZ == SectionPos.blockToSectionCoord(position.getZ());
+    private static boolean isSameChunk(final long chunkX, final long chunkZ, final BlockPos position) {
+        return chunkX == SectionPos.blockToSectionCoord(position.getXAsLong()) && chunkZ == SectionPos.blockToSectionCoord(position.getZAsLong());
     }
 
     @Override

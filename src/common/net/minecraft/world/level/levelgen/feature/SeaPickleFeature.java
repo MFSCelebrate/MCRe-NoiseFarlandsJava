@@ -26,8 +26,9 @@ public class SeaPickleFeature extends Feature<CountConfiguration> {
         for (int i = 0; i < count; i++) {
             int x = random.nextInt(8) - random.nextInt(8);
             int z = random.nextInt(8) - random.nextInt(8);
-            int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + x, origin.getZ() + z);
-            BlockPos picklePos = new BlockPos(origin.getX() + x, y, origin.getZ() + z);
+            // 🔧 256bit 坐标链：宽 origin 走 XAsLong + BlockPos.of（保持宽态）
+            int y = (int) level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getXAsLong() + x, origin.getZAsLong() + z);
+            BlockPos picklePos = BlockPos.of(origin.getXAsLong() + x, y, origin.getZAsLong() + z);
             BlockState pickleState = Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, random.nextInt(4) + 1);
             if (level.getBlockState(picklePos).is(Blocks.WATER) && pickleState.canSurvive(level, picklePos)) {
                 level.setBlock(picklePos, pickleState, 2);

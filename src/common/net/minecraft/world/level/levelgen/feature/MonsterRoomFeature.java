@@ -93,10 +93,11 @@ public class MonsterRoomFeature extends Feature<NoneFeatureConfiguration> {
 
             for (int cc = 0; cc < 2; cc++) {
                 for (int i = 0; i < 3; i++) {
-                    int xc = origin.getX() + random.nextInt(xr * 2 + 1) - xr;
+                    // 🔧 256bit 坐标链：宽 origin 走 XAsLong + BlockPos.of（保持宽态）
+                    long xc = origin.getXAsLong() + random.nextInt(xr * 2 + 1) - xr;
                     int yc = origin.getY();
-                    int zc = origin.getZ() + random.nextInt(zr * 2 + 1) - zr;
-                    BlockPos chestPos = new BlockPos(xc, yc, zc);
+                    long zc = origin.getZAsLong() + random.nextInt(zr * 2 + 1) - zr;
+                    BlockPos chestPos = BlockPos.of(xc, yc, zc);
                     if (level.isEmptyBlock(chestPos)) {
                         int wallCount = 0;
 

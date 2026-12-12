@@ -23,8 +23,9 @@ public class SurfaceWaterDepthFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(final PlacementContext context, final RandomSource random, final BlockPos origin) {
-        int yOceanFloor = context.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX(), origin.getZ());
-        int ySurfaceFloor = context.getHeight(Heightmap.Types.WORLD_SURFACE, origin.getX(), origin.getZ());
+        // 🔧 256bit 坐标链：宽 origin 走 getHeight 的 long 重载
+        int yOceanFloor = (int) context.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getXAsLong(), origin.getZAsLong());
+        int ySurfaceFloor = (int) context.getHeight(Heightmap.Types.WORLD_SURFACE, origin.getXAsLong(), origin.getZAsLong());
         return ySurfaceFloor - yOceanFloor <= this.maxWaterDepth;
     }
 

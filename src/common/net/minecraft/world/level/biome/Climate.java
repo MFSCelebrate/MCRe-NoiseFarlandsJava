@@ -541,6 +541,23 @@ public class Climate {
             );
         }
 
+        /** 🔧 256bit 坐标链（宽化生成）：long quart 采样——宽化场景必然大坐标，
+         *  无条件走 double 量化（float 的 ULP 在大坐标彻底失效，无「原版语义」可保）。 */
+        public Climate.TargetPoint sample(final long quartX, final long quartY, final long quartZ) {
+            long blockX = QuartPos.toBlock(quartX);
+            long blockY = QuartPos.toBlock(quartY);
+            long blockZ = QuartPos.toBlock(quartZ);
+            DensityFunction.SinglePointContext context = new DensityFunction.SinglePointContext(blockX, (int) blockY, blockZ);
+            return Climate.target(
+                this.temperature.compute(context),
+                this.humidity.compute(context),
+                this.continentalness.compute(context),
+                this.erosion.compute(context),
+                this.depth.compute(context),
+                this.weirdness.compute(context)
+            );
+        }
+
         public BlockPos findSpawnPosition() {
             return this.spawnTarget.isEmpty() ? BlockPos.ZERO : Climate.findSpawnPosition(this.spawnTarget, this);
         }

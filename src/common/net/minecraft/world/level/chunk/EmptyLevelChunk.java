@@ -75,7 +75,7 @@ public class EmptyLevelChunk extends LevelChunk {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+    public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
         return this.biome;
     }
 }

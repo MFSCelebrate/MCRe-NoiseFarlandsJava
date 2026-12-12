@@ -32,7 +32,8 @@ public class NoiseThresholdCountPlacement extends RepeatingPlacement {
 
     @Override
     protected int count(final RandomSource random, final BlockPos origin) {
-        double flowerNoise = Biome.BIOME_INFO_NOISE.getValue(origin.getX() / 200.0, origin.getZ() / 200.0, false);
+        // 🔧 256bit 坐标链：宽 origin 的噪声采样坐标走 XAsLong
+        double flowerNoise = Biome.BIOME_INFO_NOISE.getValue(origin.getXAsLong() / 200.0, origin.getZAsLong() / 200.0, false);
         return flowerNoise < this.noiseLevel ? this.belowNoise : this.aboveNoise;
     }
 

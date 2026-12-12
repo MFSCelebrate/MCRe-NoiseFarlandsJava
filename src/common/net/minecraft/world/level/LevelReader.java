@@ -27,6 +27,14 @@ public interface LevelReader
         extends BlockAndLightGetter, CollisionGetter, SignalGetter, BiomeManager.NoiseBiomeSource {
     @Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate);
 
+    /** 🔧 256bit 坐标链（宽化生成）：宽区块坐标的四参查询——默认只服务 int 域（超域返回 null），
+     *  Level/WorldGenRegion 等覆写真宽实现。 */
+    default @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+        return chunkX >= -2147483648L && chunkX <= 2147483647L && chunkZ >= -2147483648L && chunkZ <= 2147483647L
+            ? this.getChunk((int) chunkX, (int) chunkZ, targetStatus, loadOrGenerate)
+            : null;
+    }
+
     @Deprecated
     boolean hasChunk(int chunkX, int chunkZ);
 
@@ -55,12 +63,13 @@ public interface LevelReader
     }
 
     @Override
-    default Holder<Biome> getNoiseBiome(final int quartX, final int quartY, final int quartZ) {
+    default Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ) {
+        // 🔧 256bit 坐标链（宽化生成）：quart long 化——toSection(long) 真区块定位（饱和 int 会镜像）
         ChunkAccess chunk = this.getChunk(QuartPos.toSection(quartX), QuartPos.toSection(quartZ), ChunkStatus.BIOMES, false);
         return chunk != null ? chunk.getNoiseBiome(quartX, quartY, quartZ) : this.getUncachedNoiseBiome(quartX, quartY, quartZ);
     }
 
-    Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
+    Holder<Biome> getUncachedNoiseBiome(long quartX, long quartY, long quartZ);
 
     boolean isClientSide();
 
