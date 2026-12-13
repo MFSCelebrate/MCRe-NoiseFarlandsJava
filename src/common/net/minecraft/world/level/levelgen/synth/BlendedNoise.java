@@ -11,7 +11,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldReposition;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
@@ -44,10 +43,6 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
     protected double yFactor;
     protected double smearScaleMultiplier;
     protected double maxValue;
-    /** 🔧 256bit 坐标链（平滑偏移，Frost_Nova 方案）：低频偏移噪声（种子派生自主噪声 origin）——
-     *  采样坐标 + 偏移打破 Perlin 晶格周期性（int 域外生效，0 附近逐位不变）。 */
-    protected ImprovedNoise offsetNoiseX;
-    protected ImprovedNoise offsetNoiseZ;
     protected double xzScale;
     protected double yScale;
 
@@ -81,35 +76,6 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
         return new BlendedNoise(new XoroshiroRandomSource(0L), xzScale, yScale, xzFactor, yFactor, smearScaleMultiplier);
     }
 
-    /** 🔧 256bit 坐标链（平滑偏移，Frost_Nova 方案）：辅助噪声的采样坐标叠加「由世界种子派生的
-     *  低频偏移噪声」——底层 Perlin wrap 折回相同位置时，真实坐标不同 ⇒ 偏移不同 ⇒ 周期性打破。
-     *  仅在 int 域外（|blockX/Z| > 2^31-1）生效——0 附近地形逐位不变。系统属性 -Dmcre.noiseSmoothOffset=false 可关闭。 */
-    private static final boolean SMOOTH_OFFSET_ENABLED =
-        !"false".equalsIgnoreCase(System.getProperty("mcre.noiseSmoothOffset", "true"));
-    /** 🔧 偏移噪声的输入降频因子：2^20 格的输入尺度——保证 2^35 格处的偏移噪声输入
-     *  （≈2.76e6）落在 int 域内（否则 ImprovedNoise 的 floorToIntWithWrap 饱和 ⇒ 偏移失效）。 */
-    private static final double OFFSET_NOISE_SCALE = 1048576.0;
-    private static final double OFFSET_AMPLITUDE = 1024.0;
-
-    private static long deriveOffsetSeed(final PerlinNoise noise) {
-        for (int i = 0; i < 16; i++) {
-            ImprovedNoise octave = noise.getOctaveNoise(i);
-            if (octave != null) {
-                return Double.doubleToRawLongBits(octave.xo) ^ Double.doubleToRawLongBits(octave.zo);
-            }
-        }
-        return 0x5EED0000L;
-    }
-
-    private static boolean smoothOffsetActive(final DensityFunction.FunctionContext context) {
-        if (!SMOOTH_OFFSET_ENABLED) {
-            return false;
-        }
-        final long bx = context.blockX();
-        final long bz = context.blockZ();
-        return bx > 2147483647L || bx < -2147483648L || bz > 2147483647L || bz < -2147483648L;
-    }
-
     private BlendedNoise(
             final PerlinNoise minLimitNoise,
             final PerlinNoise maxLimitNoise,
@@ -140,11 +106,6 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
         // maxValue 通过 minLimitNoise.maxBrokenValue 计算，该方法内部已根据 isBedrockMode() 切换精度
         // 若当前为 Bedrock 模式，maxBrokenValue 会返回截断后的值
         this.maxValue = minLimitNoise.maxBrokenValue(this.yMultiplier);
-
-        // 🔧 平滑偏移噪声：种子派生自主噪声的 origin 位模式（世界种子间接派生——不同世界不同偏移）
-        final long offsetSeed = deriveOffsetSeed(minLimitNoise);
-        this.offsetNoiseX = new ImprovedNoise(new LegacyRandomSource(offsetSeed));
-        this.offsetNoiseZ = new ImprovedNoise(new LegacyRandomSource(offsetSeed ^ 0x9E3779B97F4A7C15L));
 
         // 🔧 MCRe 精确路径常量：把上面那些 double 系数解释为它们的精确 IEEE 754 值
         // （构造期初始化 → 多线程区块生成时无可见性风险）
@@ -191,28 +152,9 @@ public class BlendedNoise implements DensityFunction.SimpleFunction {
 
         // === 原 double 实现 ===
         // 🔧 MCRe：先施加 WorldReposition 偏移（newPos = pos * scale + shift），再乘 xzMultiplier/yMultiplier
-        double limitX = WorldReposition.reposition(context.blockX(), Direction.Axis.X);
-        double limitY = WorldReposition.reposition(context.blockY(), Direction.Axis.Y);
-        double limitZ = WorldReposition.reposition(context.blockZ(), Direction.Axis.Z);
-        // 🔧 256bit 坐标链（整数晶格除法，Frost_Nova 方案）：block → cell（cellWidth=4）**先除后采**——
-        //    原「先乘后采」（block × 171 = 2.9e12）会让 ImprovedNoise 内部的 Mth.floor (int) 截断
-        //    在 2^32 倍数处折叠到 0 ⇒ 网格世界复制。先除 cellWidth 后，输入降到 int 域内不截断。
-        //    数学等价：(block/4) × 171 ≡ block × 171 / 4（乘除交换），但采样输入域缩小 4 倍。
-        //    ⚠ 天花板：cell 域 × multiplier 超 int 仍会截断（≈2^38 格），渐进长尾。
-        limitX /= 4;
-        limitZ /= 4;
-        // 🔧 256bit 坐标链（平滑偏移，Frost_Nova 方案）：int 域外叠加低频偏移——底层 Perlin wrap
-        //    折回相同位置时真实坐标不同 ⇒ 偏移不同 ⇒ Perlin 晶格周期性打破（网格世界消除）。
-        //    偏移噪声输入 = 真实坐标 / 2^20（低频平滑）；幅度 1024 格。
-        if (smoothOffsetActive(context)) {
-            final double offsetInputX = limitX / OFFSET_NOISE_SCALE;
-            final double offsetInputZ = limitZ / OFFSET_NOISE_SCALE;
-            limitX += this.offsetNoiseX.noise(offsetInputX, 0.0, offsetInputZ) * OFFSET_AMPLITUDE;
-            limitZ += this.offsetNoiseZ.noise(offsetInputX, 0.0, offsetInputZ) * OFFSET_AMPLITUDE;
-        }
-        limitX = limitX * this.xzMultiplier;
-        limitY = limitY * this.yMultiplier;
-        limitZ = limitZ * this.xzMultiplier;
+        double limitX = WorldReposition.reposition(context.blockX(), Direction.Axis.X) * this.xzMultiplier;
+        double limitY = WorldReposition.reposition(context.blockY(), Direction.Axis.Y) * this.yMultiplier;
+        double limitZ = WorldReposition.reposition(context.blockZ(), Direction.Axis.Z) * this.xzMultiplier;
         double mainX = limitX / this.xzFactor;
         double mainY = limitY / this.yFactor;
         double mainZ = limitZ / this.xzFactor;

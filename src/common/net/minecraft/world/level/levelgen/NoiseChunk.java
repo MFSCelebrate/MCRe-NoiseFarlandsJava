@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
-import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import org.jspecify.annotations.Nullable;
 
 public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunction.ContextProvider {
@@ -29,18 +28,14 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    private final NoiseSettings generationNoiseSettings;
    private final int cellCountY;
    private final int cellNoiseMinY;
-   private final int firstCellX;
-   private final int firstCellZ;
+   // 🔧 网格世界修复：cell 网格原点保持绝对 long（原先 int 强转在 2^31 cell 外回绕
+   //    ⇒ cellStartBlockX/blockX() 返回镜像坐标 ⇒ 密度函数树按镜像位置采样 ⇒ 网格世界）
+   private final long firstCellX;
+   private final long firstCellZ;
    private final long firstCellBlockX;
    private final long firstCellBlockZ;
    private final long firstNoiseX;
    private final long firstNoiseZ;
-   /** 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：绝对原点 - 相位原点的偏移（块域/quart 域）——
-    *  气候采样用「相位 quart + 偏移」还原绝对 quart（气候不折叠，群系正确）。 */
-   private final long absoluteOffsetX;
-   private final long absoluteOffsetZ;
-   private final long absoluteQuartOffsetX;
-   private final long absoluteQuartOffsetZ;
    private final List<NoiseChunk.NoiseInterpolator> interpolators;
    private final List<NoiseChunk.CacheAllInCell> cellCaches;
    private final Map<DensityFunction, DensityFunction> wrapped = new HashMap<>();
@@ -112,33 +107,9 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       int cellCountXZ = 16 / noiseSettings.getCellWidth();
       IntRefactor256 blockX = pos.getBlockXExact(0);
       IntRefactor256 blockZ = pos.getBlockZExact(0);
-      // 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：绝对原点 → 相位折叠（int 域内）→
-      //    NoiseChunk 内部用相位坐标（Perlin 的 (int) 截断不触发），偏移（绝对 - 相位）用于气候采样绝对化。
-      final long absoluteX = blockX.toLong();
-      final long absoluteZ = blockZ.toLong();
-      final int sampleX = auxiliarySampleOrigin(absoluteX, noiseSettings.getCellWidth());
-      final int sampleZ = auxiliarySampleOrigin(absoluteZ, noiseSettings.getCellWidth());
-      final long absoluteOffsetX = absoluteX - sampleX;
-      final long absoluteOffsetZ = absoluteZ - sampleZ;
       return new NoiseChunk(
-         cellCountXZ, randomState, sampleX, sampleZ, noiseSettings, beardifier, settings, globalFluidPicker, blender,
-         // 🔧 相位采样：exact 坐标也传相位（原传真实 blockX ⇒ exactFirstCellBlockX 优先于相位
-         //    ⇒ firstCellBlockX/blockX() 回到真实域 ⇒ 与 Aquifer 的相位 grid 域错位 ⇒ NPE 崩溃）
-         IntRefactor256.of(sampleX), IntRefactor256.of(sampleZ),
-         absoluteOffsetX, absoluteOffsetZ
+         cellCountXZ, randomState, blockX.toLong(), blockZ.toLong(), noiseSettings, beardifier, settings, globalFluidPicker, blender, blockX, blockZ
       );
-   }
-
-   /** 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：辅助采样原点——
-    *  小坐标（bitLength ≤ 26）直接用（原版行为）；大坐标按「2^20 × cellWidth」周期折叠到 ±period/2
-    *  （周期是区块与噪声 cell 的公倍数，相位域内 Perlin 的 (int) 截断不触发）。 */
-   private static int auxiliarySampleOrigin(final long absolute, final int cellWidth) {
-      if (Math.abs(absolute) <= (1 << 26)) {
-         return (int) absolute;
-      }
-      final long period = (1 << 20) * (long) cellWidth;
-      final int phase = (int) Math.floorMod(absolute, period);
-      return phase < period / 2 ? phase : (int) (phase - period);
    }
 
    public NoiseChunk(
@@ -152,14 +123,8 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       final Aquifer.FluidPicker globalFluidPicker,
       final Blender blender,
       final @Nullable IntRefactor256 exactChunkMinBlockX,
-      final @Nullable IntRefactor256 exactChunkMinBlockZ,
-      final long absoluteOffsetX,
-      final long absoluteOffsetZ
+      final @Nullable IntRefactor256 exactChunkMinBlockZ
    ) {
-      this.absoluteOffsetX = absoluteOffsetX;
-      this.absoluteOffsetZ = absoluteOffsetZ;
-      this.absoluteQuartOffsetX = absoluteOffsetX >> 2;
-      this.absoluteQuartOffsetZ = absoluteOffsetZ >> 2;
       this.cellWidth = noiseSettings.getCellWidth();
       this.exactFirstCellBlockX = alignToCell(exactChunkMinBlockX, this.cellWidth);
       this.exactFirstCellBlockZ = alignToCell(exactChunkMinBlockZ, this.cellWidth);
@@ -170,10 +135,11 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       this.cellNoiseMinY = Mth.floorDiv(noiseSettings.minY(), this.cellHeight);
       // 🔧 256bit 坐标链：区块原点用 long（原先 int 参数在超 2^31 格时被截断
       //    ⇒ 插值网格原点错位 ⇒ 与精确路径（blockXAsLong）给出两个世界）
-      this.firstCellX = (int)Math.floorDiv(chunkMinBlockX, this.cellWidth);
-      this.firstCellZ = (int)Math.floorDiv(chunkMinBlockZ, this.cellWidth);
-      this.firstCellBlockX = this.exactFirstCellBlockX == null ? (long)this.firstCellX * this.cellWidth : this.exactFirstCellBlockX.longValue();
-      this.firstCellBlockZ = this.exactFirstCellBlockZ == null ? (long)this.firstCellZ * this.cellWidth : this.exactFirstCellBlockZ.longValue();
+      // 🔧 网格世界修复：floorDiv 结果保持 long（原先 (int) 强转在 2^31 cell 外回绕 ⇒ 镜像）
+      this.firstCellX = Math.floorDiv(chunkMinBlockX, this.cellWidth);
+      this.firstCellZ = Math.floorDiv(chunkMinBlockZ, this.cellWidth);
+      this.firstCellBlockX = this.exactFirstCellBlockX == null ? this.firstCellX * this.cellWidth : this.exactFirstCellBlockX.longValue();
+      this.firstCellBlockZ = this.exactFirstCellBlockZ == null ? this.firstCellZ * this.cellWidth : this.exactFirstCellBlockZ.longValue();
       this.interpolators = Lists.newArrayList();
       this.cellCaches = Lists.newArrayList();
       this.firstNoiseX = QuartPos.fromBlock(exactChunkMinBlockX == null ? chunkMinBlockX : exactChunkMinBlockX.toLong());
@@ -207,12 +173,14 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
          this.aquifer = Aquifer.createDisabled(globalFluidPicker);
       } else {
          // 🔧 256bit 坐标链：区块坐标用 long（int 版会截断）
-         // 🔧 相位采样（Frost_Nova 方案）：aquiferChunk 用【相位区块】（chunkMinBlockX 已是相位）——
-         //    Aquifer 的 grid 域与 NoiseChunk 内部的相位域一致（原用真实宽坐标 ⇒ grid 域错位 ⇒
-         //    相位域查询算出巨大负 index ⇒ closestIndex1 保持初始 0 ⇒ cache[0] 未填充 ⇒ NPE 崩溃）。
          long chunkX = SectionPos.blockToSectionCoord(chunkMinBlockX);
          long chunkZ = SectionPos.blockToSectionCoord(chunkMinBlockZ);
-         ChunkPos aquiferChunk = new ChunkPos(chunkX, chunkZ);
+         ChunkPos aquiferChunk = exactChunkMinBlockX == null && exactChunkMinBlockZ == null
+            ? new ChunkPos(chunkX, chunkZ)
+            : ChunkPos.containing(
+               exactChunkMinBlockX == null ? IntRefactor256.of(chunkMinBlockX) : exactChunkMinBlockX,
+               exactChunkMinBlockZ == null ? IntRefactor256.of(chunkMinBlockZ) : exactChunkMinBlockZ
+            );
          this.aquifer = Aquifer.create(
             this, aquiferChunk, wrappedRouter, randomState.aquiferRandom(), noiseSettings.minY(), noiseSettings.height(), globalFluidPicker
          );
@@ -233,15 +201,13 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    protected Climate.Sampler cachedClimateSampler(final NoiseRouter noises, final List<Climate.ParameterPoint> spawnTarget) {
-      // 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：气候采样用「相位 quart + 绝对偏移」= 绝对 quart
-      //    ——气候不折叠（群系正确）；主地形 Perlin 在相位域内连续（(int) 截断不触发）。
       return new Climate.Sampler(
-         new Climate.OffsetDensityFunction(noises.temperature().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
-         new Climate.OffsetDensityFunction(noises.vegetation().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
-         new Climate.OffsetDensityFunction(noises.continents().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
-         new Climate.OffsetDensityFunction(noises.erosion().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
-         new Climate.OffsetDensityFunction(noises.depth().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
-         new Climate.OffsetDensityFunction(noises.ridges().mapAll(this::wrap), this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ),
+         noises.temperature().mapAll(this::wrap),
+         noises.vegetation().mapAll(this::wrap),
+         noises.continents().mapAll(this::wrap),
+         noises.erosion().mapAll(this::wrap),
+         noises.depth().mapAll(this::wrap),
+         noises.ridges().mapAll(this::wrap),
          spawnTarget
       );
    }
@@ -364,12 +330,13 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    private int lastExactY = Integer.MIN_VALUE;
    private @Nullable BigDecimal lastExactYValue;
 
-   private BigDecimal exactSample(final @Nullable BigDecimal firstCellBlock, final int firstCell, final long projectedSample) {
+   private BigDecimal exactSample(final @Nullable BigDecimal firstCellBlock, final long firstCell, final long projectedSample) {
       if (firstCellBlock == null) {
          return BigDecimal.valueOf(projectedSample);
       }
 
-      int offset = this.offsetFromFirstCell(firstCell, (int) projectedSample);
+      // 🔧 网格世界修复：projectedSample 与 firstCell 同为绝对域，差值 = 区块内偏移（0..cellWidth-1，int 安全）
+      int offset = this.offsetFromFirstCell(firstCell, projectedSample);
       if (offset == 0) {
          return firstCellBlock;
       }
@@ -377,13 +344,9 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       return firstCellBlock.add(offset >= 0 && offset < OFFSET_BIG_DECIMALS.length ? OFFSET_BIG_DECIMALS[offset] : BigDecimal.valueOf(offset));
    }
 
-   private int offsetFromFirstCell(final int firstCell, final int projectedSample) {
-      return projectedSample - firstCell * this.cellWidth;
-   }
-
-   /** 🔧 256bit 坐标链：long 版区块内偏移（差值恒在 0..cellWidth-1）。 */
-   private int offsetFromFirstCell(final int firstCell, final long projectedSample) {
-      return (int)(projectedSample - (long)firstCell * this.cellWidth);
+   /** 🔧 网格世界修复：firstCell 绝对 long 版（原先 int firstCell + (int) projectedSample 双截断在 2^31 cell 外镜像）。 */
+   private int offsetFromFirstCell(final long firstCell, final long projectedSample) {
+      return (int)(projectedSample - firstCell * this.cellWidth);
    }
 
    public int maxPreliminarySurfaceLevel(final long minBlockX, final long minBlockZ, final long maxBlockX, final long maxBlockZ) {
@@ -411,13 +374,13 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
       return Mth.floor(this.preliminarySurfaceLevel.compute(DensityFunction.SinglePointContext.at(key.getXAsLong(), 0, key.getZAsLong())));
    }
 
-   private void fillSlice(final boolean slice0, final int cellX) {
-      this.cellStartBlockX = (long)cellX * this.cellWidth;
+   private void fillSlice(final boolean slice0, final long cellX) {
+      this.cellStartBlockX = cellX * this.cellWidth;
       this.inCellX = 0;
 
       for (int cellZIndex = 0; cellZIndex < this.cellCountXZ + 1; cellZIndex++) {
-         int cellZ = this.firstCellZ + cellZIndex;
-         this.cellStartBlockZ = (long)cellZ * this.cellWidth;
+         long cellZ = this.firstCellZ + cellZIndex;
+         this.cellStartBlockZ = cellZ * this.cellWidth;
          this.inCellZ = 0;
          this.arrayInterpolationCounter++;
 
@@ -442,7 +405,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
    public void advanceCellX(final int cellXIndex) {
       this.fillSlice(false, this.firstCellX + cellXIndex + 1);
-      this.cellStartBlockX = (long)(this.firstCellX + cellXIndex) * this.cellWidth;
+      this.cellStartBlockX = (this.firstCellX + cellXIndex) * this.cellWidth;
    }
 
    public NoiseChunk forIndex(final int cellIndex) {
@@ -482,7 +445,7 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
 
       this.fillingCell = true;
       this.cellStartBlockY = (cellYIndex + this.cellNoiseMinY) * this.cellHeight;
-      this.cellStartBlockZ = (long)(this.firstCellZ + cellZIndex) * this.cellWidth;
+      this.cellStartBlockZ = (this.firstCellZ + cellZIndex) * this.cellWidth;
       this.arrayInterpolationCounter++;
 
       for (NoiseChunk.CacheAllInCell cellCache : this.cellCaches) {
@@ -565,11 +528,6 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
    }
 
    private DensityFunction wrapNew(final DensityFunction function) {
-      // 🔧 256bit 坐标链（相位采样）：BlendedNoise 节点跳过——它自己在 compute 里叠加偏移
-      //    （避免 wrap 层再包一层导致双重偏移）。
-      if (function instanceof BlendedNoise) {
-         return function;
-      }
       return switch (function) {
          case DensityFunctions.Marker(DensityFunctions.Marker.Type type, DensityFunction wrapped) -> {
             switch (type) {
@@ -590,18 +548,12 @@ public class NoiseChunk implements DensityFunction.FunctionContext, DensityFunct
             }
          }
          case DensityFunctions.HolderHolder(Holder<DensityFunction> holder) -> (DensityFunction)holder.value();
-         // 🔧 256bit 坐标链（相位采样）：普通节点包 Offset（相位域坐标 + 绝对偏移 = 绝对域采样，
-         //    打破 Perlin 晶格周期性的网格世界复制）。插值器/缓存类节点不包（cell 内插值连续）。
          default -> function == DensityFunctions.BlendAlpha.INSTANCE && this.blendAlpha != null
             ? this.blendAlpha
             : (
                function == DensityFunctions.BlendOffset.INSTANCE && this.blendOffset != null
                   ? this.blendOffset
-                  : (
-                     function == DensityFunctions.BeardifierMarker.INSTANCE
-                        ? this.beardifier
-                        : new Climate.OffsetDensityFunction(function, this.absoluteQuartOffsetX, this.absoluteQuartOffsetZ)
-                  )
+                  : (function == DensityFunctions.BeardifierMarker.INSTANCE ? this.beardifier : function)
             );
       };
    }

@@ -218,9 +218,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
             this.globalFluidPicker.get(),
             Blender.empty(),
             IntRefactor256.of(originX),
-            IntRefactor256.of(originZ),
-            0L,
-            0L
+            IntRefactor256.of(originZ)
          );
          noiseChunk.initializeForFirstCellX();
          noiseChunk.advanceCellX(0);
@@ -308,9 +306,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
          this.globalFluidPicker.get(),
          Blender.empty(),
          null,
-         null,
-         0L,
-         0L
+         null
       );
       noiseChunk.initializeForFirstCellX();
       noiseChunk.advanceCellX(0);

@@ -8,8 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
-import com.mojang.logging.LogUtils;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.world.level.block.state.BlockState;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jspecify.annotations.Nullable;
@@ -90,14 +88,15 @@ public interface Aquifer {
       private final PositionalRandomFactory positionalRandomFactory;
       private final Aquifer.@Nullable FluidStatus[] aquiferCache;
       private final BlockPos[] aquiferLocationCache;
-      private static final java.util.concurrent.atomic.AtomicBoolean NULL_LOCATION_WARNED = new java.util.concurrent.atomic.AtomicBoolean(false);
-      private static final org.slf4j.Logger DIAG_LOGGER = com.mojang.logging.LogUtils.getLogger();
-      private static final org.slf4j.Logger LOGGER = DIAG_LOGGER;
       private final Aquifer.FluidPicker globalFluidPicker;
       private final DensityFunction erosion;
       private final DensityFunction depth;
       private boolean shouldScheduleFluidUpdate;
       private final int skipSamplingAboveY;
+      // 🔧 网格世界修复：grid 的绝对 long 基准（gridX 的 int 版在 2^31 grid 外回绕成镜像，
+      //    镜像域喂给绝对域的 preliminarySurfaceLevel map / 流体位置 BlockPos 会跨域错位）
+      private final long minGridXAbs;
+      private final long minGridZAbs;
       private final int minGridX;
       private final int minGridY;
       private final int minGridZ;
@@ -124,21 +123,27 @@ public interface Aquifer {
          this.erosion = router.erosion();
          this.depth = router.depth();
          this.positionalRandomFactory = positionalRandomFactory;
-         this.minGridX = gridX(pos.getMinBlockX() - 5L) + 0;
+         // 🔧 网格世界修复：绝对 grid 基准（long）+ 镜像 int 版（cache 索引差值域自洽）
+         this.minGridXAbs = (pos.getMinBlockX() - 5L) >> 4;
+         this.minGridX = (int)this.minGridXAbs;
          this.globalFluidPicker = globalFluidPicker;
          int maxGridX = gridX(pos.getMaxBlockX() - 5L) + 1;
          this.gridSizeX = maxGridX - this.minGridX + 1;
          this.minGridY = gridY(minBlockY + 1) + -1;
          int maxGridY = gridY(minBlockY + yBlockSize + 1) + 1;
          int gridSizeY = maxGridY - this.minGridY + 1;
-         this.minGridZ = gridZ(pos.getMinBlockZ() - 5L) + 0;
+         this.minGridZAbs = (pos.getMinBlockZ() - 5L) >> 4;
+         this.minGridZ = (int)this.minGridZAbs;
          int maxGridZ = gridZ(pos.getMaxBlockZ() - 5L) + 1;
          this.gridSizeZ = maxGridZ - this.minGridZ + 1;
          int totalGridSize = this.gridSizeX * gridSizeY * this.gridSizeZ;
          this.aquiferCache = new Aquifer.FluidStatus[totalGridSize];
          this.aquiferLocationCache = new BlockPos[totalGridSize];
          int maxAdjustedSurfaceLevel = this.adjustSurfaceLevel(
-            noiseChunk.maxPreliminarySurfaceLevel(fromGridX(this.minGridX, 0), fromGridZ(this.minGridZ, 0), fromGridX(maxGridX, 9), fromGridZ(maxGridZ, 9))
+            noiseChunk.maxPreliminarySurfaceLevel(
+               this.fromGridXAbs(this.minGridX, 0), this.fromGridZAbs(this.minGridZ, 0),
+               this.fromGridXAbs(maxGridX, 9), this.fromGridZAbs(maxGridZ, 9)
+            )
          );
          int skipSamplingAboveGridY = gridY(maxAdjustedSurfaceLevel + 12) - -1;
          this.skipSamplingAboveY = fromGridY(skipSamplingAboveGridY, 11) - 1;
@@ -212,9 +217,12 @@ public interface Aquifer {
                      if (existingLocation != null) {
                         location = existingLocation;
                      } else {
-                        RandomSource random = this.positionalRandomFactory.at(spacedGridX, spacedGridY, spacedGridZ);
+                        // 🔧 网格世界修复：含水层锚点/随机源用绝对 grid（镜像域的 BlockPos 会与绝对 posX 距离计算错位）
+                        RandomSource random = this.positionalRandomFactory.at(
+                           this.minGridXAbs + (spacedGridX - this.minGridX), spacedGridY, this.minGridZAbs + (spacedGridZ - this.minGridZ)
+                        );
                         location = BlockPos.of(
-                           fromGridX(spacedGridX, random.nextInt(10)), fromGridY(spacedGridY, random.nextInt(9)), fromGridZ(spacedGridZ, random.nextInt(10))
+                           this.fromGridXAbs(spacedGridX, random.nextInt(10)), fromGridY(spacedGridY, random.nextInt(9)), this.fromGridZAbs(spacedGridZ, random.nextInt(10))
                         );
                         this.aquiferLocationCache[index] = location;
                      }
@@ -379,8 +387,9 @@ public interface Aquifer {
          return (int)(blockCoord >> 4);
       }
 
-      private static long fromGridX(final int gridCoord, final int blockOffset) {
-         return ((long)gridCoord << 4) + blockOffset;
+      // 🔧 网格世界修复：镜像 grid 坐标 → 绝对块坐标（相对 minGridXAbs 基准还原差值）
+      private long fromGridXAbs(final int gridCoord, final int blockOffset) {
+         return ((this.minGridXAbs + (gridCoord - this.minGridX)) << 4) + blockOffset;
       }
 
       private static int gridY(final int blockCoord) {
@@ -395,8 +404,9 @@ public interface Aquifer {
          return (int)(blockCoord >> 4);
       }
 
-      private static long fromGridZ(final int gridCoord, final int blockOffset) {
-         return ((long)gridCoord << 4) + blockOffset;
+      // 🔧 网格世界修复：镜像 grid 坐标 → 绝对块坐标（相对 minGridZAbs 基准还原差值）
+      private long fromGridZAbs(final int gridCoord, final int blockOffset) {
+         return ((this.minGridZAbs + (gridCoord - this.minGridZ)) << 4) + blockOffset;
       }
 
       private Aquifer.FluidStatus getAquiferStatus(final int index) {
@@ -407,17 +417,6 @@ public interface Aquifer {
             }
 
             BlockPos location = this.aquiferLocationCache[index];
-            if (location == null) {
-               // 🔧 256bit 坐标链（相位采样防御）：槽位未填充（填充域与查询域错位）→ 不崩，返回 AIR。
-               //    首次触发时打印诊断（index/cache 长度/minGridX），用于定位域错位的方向。
-               if (NULL_LOCATION_WARNED.compareAndSet(false, true)) {
-                  LOGGER.warn(
-                     "[MCRe] Aquifer locationCache[{}] is null (cacheLen={}, minGridX={}, minGridZ={}, gridSizeX={}, gridSizeZ={}) — 返回 AIR 防御，后续同槽位静默",
-                     index, this.aquiferLocationCache.length, this.minGridX, this.minGridZ, this.gridSizeX, this.gridSizeZ
-                  );
-               }
-               return new Aquifer.FluidStatus(Integer.MIN_VALUE, Blocks.AIR.defaultBlockState());
-            }
             Aquifer.FluidStatus status = this.computeFluid(location.getXAsLong(), location.getY(), location.getZAsLong());
             this.aquiferCache[index] = status;
             return status;

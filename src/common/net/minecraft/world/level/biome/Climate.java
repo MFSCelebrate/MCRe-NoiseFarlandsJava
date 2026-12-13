@@ -19,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -623,41 +622,6 @@ public class Climate {
         @VisibleForTesting
         long[] toParameterArray() {
             return new long[]{this.temperature, this.humidity, this.continentalness, this.erosion, this.depth, this.weirdness, 0L};
-        }
-    }
-
-    /** 🔧 256bit 坐标链（相位采样，Frost_Nova 方案）：气候采样的 quart 偏移包装——
-     *  采样坐标 = 局部相位 + 绝对偏移 = 绝对 quart（气候不折叠，群系正确）。 */
-    public record OffsetDensityFunction(DensityFunction delegate, long offsetX, long offsetZ) implements DensityFunction {
-        @Override
-        public double compute(final DensityFunction.FunctionContext context) {
-            return this.delegate.compute(new DensityFunction.SinglePointContext(
-                context.blockX() + this.offsetX, context.blockY(), context.blockZ() + this.offsetZ));
-        }
-
-        @Override
-        public void fillArray(final double[] array, final DensityFunction.ContextProvider contextProvider) {
-            this.delegate.fillArray(array, contextProvider);
-        }
-
-        @Override
-        public DensityFunction mapChildren(final DensityFunction.Visitor visitor) {
-            return this.delegate.mapChildren(visitor);
-        }
-
-        @Override
-        public double minValue() {
-            return this.delegate.minValue();
-        }
-
-        @Override
-        public double maxValue() {
-            return this.delegate.maxValue();
-        }
-
-        @Override
-        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-            throw new UnsupportedOperationException("OffsetDensityFunction is internal (phase sampling)");
         }
     }
 }
