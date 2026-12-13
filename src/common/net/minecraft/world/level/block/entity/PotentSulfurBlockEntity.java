@@ -41,6 +41,9 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     private static final int EFFECT_DURATION_IN_TICKS = 80;
     public static final float EFFECT_RANGE = 3.0F;
     private static final Predicate<Entity> EFFECT_PREDICATE = EntitySelector.NO_SPECTATORS.and(EntitySelector.ENTITY_STILL_ALIVE);
+    // 🔧 网格世界诊断（教训 56：止血优先于根因，诊断日志让下轮定位）
+    private static final java.util.concurrent.atomic.AtomicBoolean DIAG_FIRST_RUN = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final org.slf4j.Logger DIAG_LOGGER = com.mojang.logging.LogUtils.getLogger();
     public static final int PARTICLE_FREQUENCY_TICKS = 20;
     public static final int SOUND_FREQUENCY_TICKS = 40;
     private static final float GEYSER_BASE_LAUNCH_SPEED = 0.3F;
@@ -49,6 +52,17 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     public long eruptionTick = -1L;
     public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_NAUSEA_EFFECT_TICKER = (level, pos, state, potentSulfur) -> {
         if (level.getGameTime() % 10L == 0L) {
+            // 🔧 网格世界诊断：实机反馈传送后服务端延迟且采样钉在本 ticker——首次触发打
+            //    「区块坐标 + 本 chunk 计数 + 单次查询耗时」，用于定位「数量规模 vs 单次成本」
+            if (DIAG_FIRST_RUN.compareAndSet(false, true) && level instanceof ServerLevel serverLevel) {
+                long t0 = System.nanoTime();
+                getNearbyLivingEntities(level, pos);
+                long costNs = System.nanoTime() - t0;
+                DIAG_LOGGER.info(
+                    "[MCRe] PotentSulfur ticker first run: chunk={} blockPos={} singleQueryNs={}",
+                    pos.getXAsLong() >> 4, pos.toShortString(), costNs
+                );
+            }
             BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
             if (sourceBlock != null) {
                 for (LivingEntity entity : getNearbyLivingEntities(level, sourceBlock)) {

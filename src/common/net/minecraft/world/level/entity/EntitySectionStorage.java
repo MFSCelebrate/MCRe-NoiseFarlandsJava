@@ -49,13 +49,14 @@ public class EntitySectionStorage<T extends EntityAccess> {
         int yMax = SectionPos.posToSectionCoord(bb.maxY + 0.0);
         int zMax = SectionPos.posToSectionCoord(bb.maxZ + 2.0);
 
+        // 🔧 网格世界性能修复：sectionIds 按 (x, z, y) 序排序（compareSections），把 z/y 界定下沉到
+        //    subSet——原先 subSet 只界定 x（y/z 在迭代里过滤），迭代量 = x 列全部键；现在逐 (x,z) 精确
+        //    界定 y 段，迭代量 = 真正相交的 section 数 O(命中)，传送后大坐标高频查询不再线性放大
         for (int x = xMin; x <= xMax; x++) {
-            SectionPos lowestAbsoluteSectionKey = SectionPos.of(x, 0, 0);
-            SectionPos highestAbsoluteSectionKey = SectionPos.of(x, Integer.MAX_VALUE, Integer.MAX_VALUE);
-            for (SectionPos sectionKey : this.sectionIds.subSet(lowestAbsoluteSectionKey, true, highestAbsoluteSectionKey, true)) {
-                int y = sectionKey.y();
-                int z = sectionKey.z();
-                if (y >= yMin && y <= yMax && z >= zMin && z <= zMax) {
+            for (int z = zMin; z <= zMax; z++) {
+                SectionPos lowestAbsoluteSectionKey = SectionPos.of(x, z, yMin);
+                SectionPos highestAbsoluteSectionKey = SectionPos.of(x, z, yMax);
+                for (SectionPos sectionKey : this.sectionIds.subSet(lowestAbsoluteSectionKey, true, highestAbsoluteSectionKey, true)) {
                     EntitySection<T> entitySection = this.sections.get(sectionKey);
                     if (entitySection != null
                         && !entitySection.isEmpty()
@@ -78,8 +79,8 @@ public class EntitySectionStorage<T extends EntityAccess> {
     }
 
     private TreeSet<SectionPos> getChunkSections(final int x, final int z) {
-        // 原版 subSet(asLong(x,0,z), asLong(x,-1,z)+1)：覆盖 (x, z, 任意 y)
-        return (TreeSet<SectionPos>)this.sectionIds.subSet(SectionPos.of(x, 0, z), SectionPos.of(x, 0, z + 1));
+        // 原版语义：覆盖 (x, z, 任意 y)——(x,z,y) 序下用 y 全域界定（原先 y≥0 界定会漏负 y section）
+        return (TreeSet<SectionPos>)this.sectionIds.subSet(SectionPos.of(x, z, Integer.MIN_VALUE), SectionPos.of(x, z, Integer.MAX_VALUE));
     }
 
     public Stream<EntitySection<T>> getExistingSectionsInChunk(final ChunkPos chunkKey) {
