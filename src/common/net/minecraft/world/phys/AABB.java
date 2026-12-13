@@ -327,7 +327,8 @@ public class AABB {
         double dz = to.z - from.z;
 
         for (AABB aabb : aabBs) {
-            direction = getDirection(aabb.move(pos), from, scaleReference, direction, dx, dy, dz);
+            // 🔧 网格世界修复：move 走 double 版（原 Vec3i 版经 getX() 饱和截断 ⇒ 平移到镜像位置 ⇒ 射线求交失效）
+            direction = getDirection(aabb.move(pos.getXAsLong(), pos.getY(), pos.getZAsLong()), from, scaleReference, direction, dx, dy, dz);
         }
 
         if (direction == null) {

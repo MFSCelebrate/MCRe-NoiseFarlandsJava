@@ -360,7 +360,8 @@ public final class SectionPos implements Comparable<SectionPos> {
          @Override
          public boolean tryAdvance(final Consumer<? super SectionPos> action) {
             if (this.cursor.advance()) {
-               action.accept(new SectionPos(this.cursor.nextX(), this.cursor.nextY(), this.cursor.nextZ()));
+               // 🔧 网格世界修复：Cursor3D x/z 已 long 化——本流的输入域是 int（aroundChunk 强转），强转安全
+               action.accept(new SectionPos((int)this.cursor.nextX(), this.cursor.nextY(), (int)this.cursor.nextZ()));
                return true;
             } else {
                return false;

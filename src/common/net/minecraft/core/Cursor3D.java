@@ -5,19 +5,21 @@ public class Cursor3D {
     public static final int TYPE_FACE = 1;
     public static final int TYPE_EDGE = 2;
     public static final int TYPE_CORNER = 3;
-    private final int originX;
+    // 🔧 网格世界修复：x/z 坐标 long 化（y 保持 int——高度域有限）。原 int 版在 2^31 格外
+    //    Mth.floor 截断 ⇒ 碰撞/射线遍历范围镜像 ⇒ 实体穿墙 + 交互失效
+    private final long originX;
     private final int originY;
-    private final int originZ;
-    private final int width;
+    private final long originZ;
+    private final long width;
     private final int height;
-    private final int depth;
-    private final int end;
-    private int index;
-    private int x;
+    private final long depth;
+    private long end;
+    private long index;
+    private long x;
     private int y;
-    private int z;
+    private long z;
 
-    public Cursor3D(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
+    public Cursor3D(final long minX, final int minY, final long minZ, final long maxX, final int maxY, final long maxZ) {
         this.originX = minX;
         this.originY = minY;
         this.originZ = minZ;
@@ -33,14 +35,14 @@ public class Cursor3D {
         }
 
         this.x = this.index % this.width;
-        int slice = this.index / this.width;
-        this.y = slice % this.height;
+        long slice = this.index / this.width;
+        this.y = (int)(slice % this.height);
         this.z = slice / this.height;
         this.index++;
         return true;
     }
 
-    public int nextX() {
+    public long nextX() {
         return this.originX + this.x;
     }
 
@@ -48,7 +50,7 @@ public class Cursor3D {
         return this.originY + this.y;
     }
 
-    public int nextZ() {
+    public long nextZ() {
         return this.originZ + this.z;
     }
 

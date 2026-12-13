@@ -126,10 +126,12 @@ public interface BlockGetter extends LevelHeightAccessor {
         double fromX = Mth.lerp(-1.0E-7, from.x, to.x);
         double fromY = Mth.lerp(-1.0E-7, from.y, to.y);
         double fromZ = Mth.lerp(-1.0E-7, from.z, to.z);
-        int currentBlockX = Mth.floor(fromX);
+        // 🔧 网格世界修复：射线步进坐标 long 化（原 Mth.floor 在 2^31 格外饱和 ⇒ 射线在镜像空间步进 ⇒ 交互失效）
+        long currentBlockX = Mth.lfloor(fromX);
         int currentBlockY = Mth.floor(fromY);
-        int currentBlockZ = Mth.floor(fromZ);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(currentBlockX, currentBlockY, currentBlockZ);
+        long currentBlockZ = Mth.lfloor(fromZ);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        pos.set(currentBlockX, currentBlockY, currentBlockZ);
         T first = consumer.apply(context, pos);
         if (first != null) {
             return first;

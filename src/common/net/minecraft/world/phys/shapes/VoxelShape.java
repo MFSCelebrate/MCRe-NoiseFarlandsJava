@@ -171,11 +171,12 @@ public abstract class VoxelShape {
         }
 
         Vec3 testPoint = from.add(diff.scale(0.001));
+        // 🔧 网格世界修复：宽 BlockPos 的 getX() 饱和 int ⇒ testPoint − getX() 巨大 ⇒ findIndex 越界 ⇒ clip 失效
         return this.shape
                 .isFullWide(
-                    this.findIndex(Direction.Axis.X, testPoint.x - pos.getX()),
+                    this.findIndex(Direction.Axis.X, testPoint.x - pos.getXAsLong()),
                     this.findIndex(Direction.Axis.Y, testPoint.y - pos.getY()),
-                    this.findIndex(Direction.Axis.Z, testPoint.z - pos.getZ())
+                    this.findIndex(Direction.Axis.Z, testPoint.z - pos.getZAsLong())
                 )
             ? new BlockHitResult(testPoint, Direction.getApproximateNearest(diff.x, diff.y, diff.z).getOpposite(), pos, true)
             : AABB.clip(this.toAabbs(), from, to, pos);

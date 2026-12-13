@@ -53,24 +53,24 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
         this.box = box;
         this.onlySuffocatingBlocks = onlySuffocatingBlocks;
         this.resultProvider = resultProvider;
-        int x0 = Mth.floor(box.minX - 1.0E-7) - 1;
-        int x1 = Mth.floor(box.maxX + 1.0E-7) + 1;
+        // 🔧 网格世界修复：x/z 用 lfloor（long）——原 Mth.floor 在 2^31 格外饱和 ⇒ 遍历范围镜像 ⇒ 穿墙
+        long x0 = Mth.lfloor(box.minX - 1.0E-7) - 1;
+        long x1 = Mth.lfloor(box.maxX + 1.0E-7) + 1;
         int y0 = Mth.floor(box.minY - 1.0E-7) - 1;
         int y1 = Mth.floor(box.maxY + 1.0E-7) + 1;
-        int z0 = Mth.floor(box.minZ - 1.0E-7) - 1;
-        int z1 = Mth.floor(box.maxZ + 1.0E-7) + 1;
+        long z0 = Mth.lfloor(box.minZ - 1.0E-7) - 1;
+        long z1 = Mth.lfloor(box.maxZ + 1.0E-7) + 1;
         this.cursor = new Cursor3D(x0, y0, z0, x1, y1, z1);
     }
 
-    private @Nullable BlockGetter getChunk(final int x, final int z) {
-        int chunkX = SectionPos.blockToSectionCoord(x);
-        int chunkZ = SectionPos.blockToSectionCoord(z);
-        ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+    private @Nullable BlockGetter getChunk(final long x, final long z) {
+        // 🔧 网格世界修复：走 ChunkPos 宽保护版（fitsInInt 内正常碰撞；超 int 区块不加载——vanilla「碰撞不加载」语义）
+        ChunkPos chunkPos = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
         if (this.cachedBlockGetter != null && chunkPos.equals(this.cachedBlockGetterPos)) {
             return this.cachedBlockGetter;
         }
 
-        BlockGetter result = this.collisionGetter.getChunkForCollisions(chunkX, chunkZ);
+        BlockGetter result = this.collisionGetter.getChunkForCollisions(chunkPos);
         this.cachedBlockGetter = result;
         this.cachedBlockGetterPos = chunkPos;
         return result;
@@ -79,13 +79,14 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
     @Override
     protected T computeNext() {
         while (this.cursor.advance()) {
-            int x = this.cursor.nextX();
+            long x = this.cursor.nextX();
             int y = this.cursor.nextY();
-            int z = this.cursor.nextZ();
+            long z = this.cursor.nextZ();
             int cursorFaceType = this.cursor.getNextType();
             if (cursorFaceType != 3) {
                 BlockGetter chunk = this.getChunk(x, z);
                 if (chunk != null) {
+                    // 🔧 网格世界修复：MutableBlockPos 走 long 版（宽坐标不截断）
                     this.pos.set(x, y, z);
                     BlockState blockState = chunk.getBlockState(this.pos);
                     if ((!this.onlySuffocatingBlocks || blockState.isSuffocating(chunk, this.pos))
@@ -94,10 +95,11 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
                         VoxelShape blockShape = this.context.getCollisionShape(blockState, this.collisionGetter, this.pos);
                         if (blockShape == Shapes.block()) {
                             if (this.box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0)) {
-                                return this.resultProvider.apply(this.pos, blockShape.move(this.pos));
+                                return this.resultProvider.apply(this.pos, blockShape.move(x, y, z));
                             }
                         } else {
-                            VoxelShape shape = blockShape.move(this.pos);
+                            // 🔧 网格世界修复：move 走 double 版（原 Vec3i 版经 getX() 饱和截断）
+                            VoxelShape shape = blockShape.move(x, y, z);
                             if (!shape.isEmpty() && Shapes.joinIsNotEmpty(shape, this.entityShape, BooleanOp.AND)) {
                                 return this.resultProvider.apply(this.pos, shape);
                             }
