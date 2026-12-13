@@ -80,9 +80,9 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
             return 0;
         }
         return layer.get(
-            SectionPos.sectionRelative(blockNode.getX()),
+            SectionPos.sectionRelative(blockNode.getXAsLong()),
             SectionPos.sectionRelative(blockNode.getY()),
-            SectionPos.sectionRelative(blockNode.getZ())
+            SectionPos.sectionRelative(blockNode.getZAsLong())
         );
     }
 
@@ -101,9 +101,9 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
         }
 
         layer.set(
-            SectionPos.sectionRelative(blockNode.getX()),
+            SectionPos.sectionRelative(blockNode.getXAsLong()),
             SectionPos.sectionRelative(blockNode.getY()),
-            SectionPos.sectionRelative(blockNode.getZ()),
+            SectionPos.sectionRelative(blockNode.getZAsLong()),
             level
         );
         SectionPos.aroundAndAtBlockPos(blockNode, this.sectionsAffectedByLightUpdates::add);

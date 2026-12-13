@@ -139,9 +139,9 @@ public class SectionCompiler {
                     if (blockState.getRenderShape() == RenderShape.MODEL) {
                         blockRenderer.tesselateBlock(
                             ModelBlockRenderer.forceOpaque(this.cutoutLeaves, blockState) ? opaqueQuadOutput : quadOutput,
-                            SectionPos.sectionRelative(pos.getX()),
+                            SectionPos.sectionRelative(pos.getXAsLong()),
                             SectionPos.sectionRelative(pos.getY()),
-                            SectionPos.sectionRelative(pos.getZ()),
+                            SectionPos.sectionRelative(pos.getZAsLong()),
                             region,
                             pos,
                             blockState,

@@ -114,6 +114,11 @@ public final class SectionPos implements Comparable<SectionPos> {
       return blockCoord.shiftRight(4);
    }
 
+   public static int sectionRelative(final long blockCoord) {
+      // 🔧 网格世界修复：宽坐标（2^31 格外）的局部相对坐标——原 int 版经 getX() 饱和后 & 15 错位
+      return (int)(blockCoord & 15);
+   }
+
    public static int sectionRelative(final int blockCoord) {
       return blockCoord & 15;
    }

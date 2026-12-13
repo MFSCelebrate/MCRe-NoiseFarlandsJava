@@ -46,16 +46,16 @@ public class SkyLightSectionStorage extends LayerLightSectionStorage<SkyLightSec
                 }
 
                 return layer.get(
-                    SectionPos.sectionRelative(flatNode.getX()),
+                    SectionPos.sectionRelative(flatNode.getXAsLong()),
                     SectionPos.sectionRelative(flatNode.getY()),
-                    SectionPos.sectionRelative(flatNode.getZ())
+                    SectionPos.sectionRelative(flatNode.getZAsLong())
                 );
             }
 
             return layer.get(
-                SectionPos.sectionRelative(blockNode.getX()),
+                SectionPos.sectionRelative(blockNode.getXAsLong()),
                 SectionPos.sectionRelative(blockNode.getY()),
-                SectionPos.sectionRelative(blockNode.getZ())
+                SectionPos.sectionRelative(blockNode.getZAsLong())
             );
         } else {
             return updating && !this.lightOnInSection(sectionNode) ? 0 : 15;

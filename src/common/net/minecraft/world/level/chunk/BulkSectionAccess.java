@@ -49,9 +49,9 @@ public class BulkSectionAccess implements AutoCloseable {
             return Blocks.AIR.defaultBlockState();
         }
 
-        int sectionRelativeX = SectionPos.sectionRelative(pos.getX());
+        int sectionRelativeX = SectionPos.sectionRelative(pos.getXAsLong());
         int sectionRelativeY = SectionPos.sectionRelative(pos.getY());
-        int sectionRelativeZ = SectionPos.sectionRelative(pos.getZ());
+        int sectionRelativeZ = SectionPos.sectionRelative(pos.getZAsLong());
         return section.getBlockState(sectionRelativeX, sectionRelativeY, sectionRelativeZ);
     }
 

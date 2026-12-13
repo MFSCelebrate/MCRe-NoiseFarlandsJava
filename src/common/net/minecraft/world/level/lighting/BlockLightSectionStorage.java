@@ -22,9 +22,9 @@ public class BlockLightSectionStorage extends LayerLightSectionStorage<BlockLigh
         return layer == null
             ? 0
             : layer.get(
-                SectionPos.sectionRelative(blockNode.getX()),
+                SectionPos.sectionRelative(blockNode.getXAsLong()),
                 SectionPos.sectionRelative(blockNode.getY()),
-                SectionPos.sectionRelative(blockNode.getZ())
+                SectionPos.sectionRelative(blockNode.getZAsLong())
             );
     }
 

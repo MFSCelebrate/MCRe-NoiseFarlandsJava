@@ -46,7 +46,10 @@ public class WorldBorder extends SavedData {
     }
 
     public boolean isWithinBounds(final BlockPos pos) {
-        return this.isWithinBounds(pos.getX(), pos.getZ());
+        // 🔧 网格世界修复：原 getX() 在 2^31 格外饱和 ⇒ mayInteract（放置/破坏）、随机 tick、
+        //    实体交互全被世界边界拒绝 ⇒ 幽灵方块/破坏瞬间回归。int 域外不受原版边界钳制
+        //    （MCRe 突破原版限制），int 域内保持原版边界语义
+        return !pos.fitsInInt() || this.isWithinBounds(pos.getX(), pos.getZ());
     }
 
     public boolean isWithinBounds(final Vec3 pos) {

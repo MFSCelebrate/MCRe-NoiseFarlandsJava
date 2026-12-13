@@ -181,7 +181,7 @@ public class ClientboundLevelChunkPacketData {
         private static ClientboundLevelChunkPacketData.BlockEntityInfo create(final BlockEntity blockEntity) {
             CompoundTag tag = blockEntity.getUpdateTag(blockEntity.getLevel().registryAccess());
             BlockPos pos = blockEntity.getBlockPos();
-            int xz = SectionPos.sectionRelative(pos.getX()) << 4 | SectionPos.sectionRelative(pos.getZ());
+            int xz = SectionPos.sectionRelative(pos.getXAsLong()) << 4 | SectionPos.sectionRelative(pos.getZAsLong());
             return new ClientboundLevelChunkPacketData.BlockEntityInfo(xz, pos.getY(), blockEntity.getType(), tag.isEmpty() ? null : tag);
         }
     }

@@ -275,7 +275,7 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
             .forEach(
                 blockPos -> {
                     BlockState state = blockSection.getBlockState(
-                        SectionPos.sectionRelative(blockPos.getX()), SectionPos.sectionRelative(blockPos.getY()), SectionPos.sectionRelative(blockPos.getZ())
+                        SectionPos.sectionRelative(blockPos.getXAsLong()), SectionPos.sectionRelative(blockPos.getY()), SectionPos.sectionRelative(blockPos.getZAsLong())
                     );
                     PoiTypes.forState(state).ifPresent(type -> output.accept(blockPos, (Holder<PoiType>)type));
                 }
