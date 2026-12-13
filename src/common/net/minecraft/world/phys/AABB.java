@@ -29,7 +29,9 @@ public class AABB {
     }
 
     public AABB(final BlockPos pos) {
-        this(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        // 🔧 网格世界修复：宽 BlockPos 的 getX() 饱和 ⇒ AABB 平移到镜像位置 ⇒
+        //    isWithinBlockInteractionRange 等距离判定在 2^31 外恒 false（"too far"）⇒ 服务端拒绝交互
+        this(pos.getXAsLong(), pos.getY(), pos.getZAsLong(), pos.getXAsLong() + 1, pos.getY() + 1, pos.getZAsLong() + 1);
     }
 
     public AABB(final Vec3 begin, final Vec3 end) {
