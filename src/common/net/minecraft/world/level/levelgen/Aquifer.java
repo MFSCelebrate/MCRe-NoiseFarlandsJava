@@ -8,6 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
+import com.mojang.logging.LogUtils;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.world.level.block.state.BlockState;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jspecify.annotations.Nullable;
@@ -88,6 +90,9 @@ public interface Aquifer {
       private final PositionalRandomFactory positionalRandomFactory;
       private final Aquifer.@Nullable FluidStatus[] aquiferCache;
       private final BlockPos[] aquiferLocationCache;
+      private static final java.util.concurrent.atomic.AtomicBoolean NULL_LOCATION_WARNED = new java.util.concurrent.atomic.AtomicBoolean(false);
+      private static final org.slf4j.Logger DIAG_LOGGER = com.mojang.logging.LogUtils.getLogger();
+      private static final org.slf4j.Logger LOGGER = DIAG_LOGGER;
       private final Aquifer.FluidPicker globalFluidPicker;
       private final DensityFunction erosion;
       private final DensityFunction depth;
@@ -402,6 +407,17 @@ public interface Aquifer {
             }
 
             BlockPos location = this.aquiferLocationCache[index];
+            if (location == null) {
+               // 🔧 256bit 坐标链（相位采样防御）：槽位未填充（填充域与查询域错位）→ 不崩，返回 AIR。
+               //    首次触发时打印诊断（index/cache 长度/minGridX），用于定位域错位的方向。
+               if (NULL_LOCATION_WARNED.compareAndSet(false, true)) {
+                  LOGGER.warn(
+                     "[MCRe] Aquifer locationCache[{}] is null (cacheLen={}, minGridX={}, minGridZ={}, gridSizeX={}, gridSizeZ={}) — 返回 AIR 防御，后续同槽位静默",
+                     index, this.aquiferLocationCache.length, this.minGridX, this.minGridZ, this.gridSizeX, this.gridSizeZ
+                  );
+               }
+               return new Aquifer.FluidStatus(Integer.MIN_VALUE, Blocks.AIR.defaultBlockState());
+            }
             Aquifer.FluidStatus status = this.computeFluid(location.getXAsLong(), location.getY(), location.getZAsLong());
             this.aquiferCache[index] = status;
             return status;
