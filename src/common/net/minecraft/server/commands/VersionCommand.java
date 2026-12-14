@@ -1,6 +1,7 @@
 package net.minecraft.server.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.Date;
 import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.WorldVersion;
@@ -32,7 +33,8 @@ public class VersionCommand {
         output.accept(Component.translatable("commands.version.data", version.dataVersion().version()));
         output.accept(Component.translatable("commands.version.series", version.dataVersion().series()));
         output.accept(Component.translatable("commands.version.protocol", version.protocolVersion(), "0x" + Integer.toHexString(version.protocolVersion())));
-        output.accept(Component.translatable("commands.version.build_time", Component.translationArg(version.buildTime())));
+        Date buildTime = version.buildTime();
+        output.accept(Component.translatable("commands.version.build_time", buildTime == null ? Component.literal("Unknown") : Component.translationArg(buildTime)));
         output.accept(Component.translatable("commands.version.pack.resource", version.packVersion(PackType.CLIENT_RESOURCES).toString()));
         output.accept(Component.translatable("commands.version.pack.data", version.packVersion(PackType.SERVER_DATA).toString()));
         output.accept(version.stable() ? STABLE : UNSTABLE);

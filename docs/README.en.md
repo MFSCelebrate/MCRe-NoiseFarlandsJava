@@ -65,7 +65,7 @@ cd MCRe-NoiseFarlandsJava
 ./gradlew build
 ```
 
-Build artifacts are available in `build/lib`. In a GitHub repository, artifacts and build information are automatically uploaded to GitHub Actions Workflows.
+The release JAR is written to `build/libs/modified.jar`. Each `build` records the UTC packaging time in the JAR without rewriting source files. GitHub Actions uploads this artifact.
 
 ### Running the Client Locally
 

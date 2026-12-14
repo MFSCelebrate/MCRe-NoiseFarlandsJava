@@ -1,3 +1,9 @@
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.time.Instant
+
 // ===== 合体版：Loom + Shadow + Toolchain =====
 plugins {
     id 'java'
@@ -277,48 +283,6 @@ tasks.register('functest', Test) {
     shouldRunAfter tasks.named('test')
 }
 
-// build 顺带**编译**功能测试（但不执行）→ functest 的编译错误能在 CI 被发现，
-// 而 functest 的**运行**仍需显式 `./gradlew functest`（避免功能测试失败拖垮产物构建）
-tasks.named('build') {
-    dependsOn 'functestClasses'
-}
-
-// ===== 修改：在编译前自动更新 ModMetadata 的 BUILD_TIME =====
-tasks.register('updateBuildTime') {
-    description = '将 ModMetadata.java 中的 BUILD_TIME 更新为当前 UTC 时间'
-    doLast {
-        def targetFile = file('src/common/net/ModMetadata/ModMetadata.java')
-        if (!targetFile.exists()) {
-            logger.warn('⚠️ ModMetadata.java 不存在，跳过构建时间更新')
-            return
-        }
-
-        // 读取当前文件内容
-        def content = targetFile.text
-
-        // 匹配 ZonedDateTime.parse("任意内容") 
-        // 注意：原格式是 "2026-06-16T12:01:27+00:00"，我们用正则替换引号内的部分
-
-        def currentTime = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).toString()
-        // 示例输出：2026-08-03T10:00:00Z（Z 表示 UTC，ZonedDateTime.parse 完全支持）
-
-        // 正则：查找 ZonedDateTime.parse("...") 并替换为新的时间
-        def pattern = ~/ZonedDateTime\.parse\("[^"]*"\)/
-        if (content.find(pattern)) {
-            content = content.replaceAll(pattern, "ZonedDateTime.parse(\"${currentTime}\")")
-            targetFile.text = content
-            logger.lifecycle("✅ 已更新 BUILD_TIME 为: ${currentTime}")
-        } else {
-            logger.warn("⚠️ 未找到 ZonedDateTime.parse(\"...\") 模式，请检查 ModMetadata.java 格式")
-        }
-    }
-}
-
-// 让编译任务依赖于更新任务
-tasks.named('compileJava').configure {
-    dependsOn 'updateBuildTime'
-}
-
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 
@@ -362,11 +326,6 @@ tasks.withType(JavaCompile).configureEach {
     // 只需保证后续打包/混淆步骤不剥离属性
 }
 
-// ===== 修改：让 build 依赖 Jar =====
-tasks.named('build') {
-     dependsOn tasks.jar //tasks.named('shadowJar')
-}
-
 // ===== 🔧 MCRe 构建改革（2026-12-06）：自包含主产物（原「覆盖原版 jar」模式的替代）=====
 // 背景：旧模式 = 启动器 classpath 里「原版 jar 在前 + modified.jar 在后覆盖」
 //   ⇒ 删除的原版类会被原版 jar 加回来（覆盖模式无法删除，只能替换）。
@@ -375,8 +334,11 @@ tasks.named('build') {
 //   libraries 目录提供 ⇒ classpath 只需「modified.jar + libraries」⇒ 删除的原版类真正消失。
 // ⭐ 大佬裁定：**多 src 根的所有内容都必须打包，不做任何排除**——它们被加进 src 根就证明
 //   有用（依赖副本可能含 MCRe 的修改，或与 libraries 版本存在差异）⇒ 排除会导致部分修改失效。
-tasks.named('jar') {
+def baseJar = tasks.named('jar', Jar) {
     archiveFileName.set('modified.jar')
+    destinationDirectory.set(layout.buildDirectory.dir('intermediates/base-jar'))
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
     // ⚠ 签名文件清理（实机事故：SecurityException "Invalid signature file digest"）：
     //   src/resources/META-INF 里带着**原版 jar 的 Mojang 签名**（MOJANGCS.SF/RSA），
     //   Gradle 打包时带进 jar ⇒ JVM 校验时 MANIFEST 是我们重新生成的（与原版签名不匹配）
@@ -394,4 +356,43 @@ tasks.named('jar') {
             'Multi-Release': 'true'
         )
     }
+}
+
+def baseArchive = baseJar.flatMap { it.archiveFile }
+def deliveryArchive = layout.buildDirectory.file('libs/modified.jar')
+def stampJar = tasks.register('stampJar') {
+    group = 'build'
+    description = '为交付 JAR 写入本次构建的 UTC 时间'
+    // 交付前编译 functestClasses，但只有显式执行 functest 才运行功能测试。
+    dependsOn tasks.named('assemble'), tasks.named('check'), tasks.named('functestClasses')
+    inputs.file(baseArchive)
+    outputs.file(deliveryArchive)
+    doNotTrackState('交付 JAR 必须记录本次打包时间')
+
+    doLast {
+        def destination = deliveryArchive.get().asFile.toPath()
+        Files.createDirectories(destination.parent)
+        // 在同一目录完成临时 JAR，避免打包失败时留下写到一半的交付 JAR。
+        def temporary = Files.createTempFile(destination.parent, 'modified-', '.jar')
+        try {
+            Files.copy(baseArchive.get().asFile.toPath(), temporary, StandardCopyOption.REPLACE_EXISTING)
+            def buildTime = Instant.now()
+            FileSystems.newFileSystem(temporary, [:]).withCloseable { archive ->
+                def metadata = archive.getPath('/META-INF/mcre/build-info.properties')
+                Files.createDirectories(metadata.parent)
+                Files.writeString(metadata, "buildTime=${buildTime}\n")
+            }
+            try {
+                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
+    }
+}
+
+tasks.named('build') {
+    dependsOn stampJar
 }

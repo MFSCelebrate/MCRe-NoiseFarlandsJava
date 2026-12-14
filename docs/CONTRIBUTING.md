@@ -83,7 +83,7 @@ cd MCRe-NoiseFarlandsJava
 ./gradlew build
 ```
 
-构建完成后，你可以在 `build/lib` 中看到产物。
+构建完成后，交付产物位于 `build/libs/modified.jar`。
 
 ### 本地启动客户端
 

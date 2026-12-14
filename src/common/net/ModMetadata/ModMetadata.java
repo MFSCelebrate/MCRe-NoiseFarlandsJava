@@ -1,20 +1,22 @@
 package net.ModMetadata;
 
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 import net.minecraft.WorldVersion;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.level.storage.DataVersion;
-import net.minecraft.DetectedVersion;
-
-import java.time.ZonedDateTime;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
- * 🔥 MCRe 硬编码版本元数据 —— 完全替代 version.json
- *
- * <p>所有数据均在类中以常量形式定义，无需读取任何外部文件。 直接使用 {@link #WORLD_VERSION} 即可获得完整的 WorldVersion 实例。
+ * 版本字段由代码定义。构建时间从交付 JAR 读取，不作为编译输入。
  *
  * @author MCRe Ultimate Scaler
  * @since 2026-08-03
@@ -31,7 +33,7 @@ public final class ModMetadata {
     private static final int RESOURCE_MINOR = 0;
     private static final int DATA_MAJOR = 107;
     private static final int DATA_MINOR = 1;
-    private static final Date BUILD_TIME = Date.from(ZonedDateTime.parse("2026-12-12T01:39:04.547553282Z").toInstant());
+    private static final @Nullable Date BUILD_TIME = loadBuildTime();
     private static final boolean STABLE = true;
 
     // ==================== MCRe Mod 扩展字段（硬编码） ====================
@@ -43,9 +45,24 @@ public final class ModMetadata {
     private static final Map<String, String> DEPENDENCIES = Map.of("minecraft", "26.2");
     private static final boolean IS_64BIT_READY = false;
 
-    // ==================== 获取构建时间（供外部调用） ====================
-    public static Date getBuildTime() {
-        return BUILD_TIME;
+    public static @Nullable Date getBuildTime() {
+        return BUILD_TIME == null ? null : new Date(BUILD_TIME.getTime());
+    }
+
+    private static @Nullable Date loadBuildTime() {
+        try (InputStream input = ModMetadata.class.getResourceAsStream("/META-INF/mcre/build-info.properties")) {
+            if (input == null) {
+                return null;
+            }
+
+            Properties metadata = new Properties();
+            metadata.load(input);
+            String buildTime = metadata.getProperty("buildTime");
+            return buildTime == null ? null : Date.from(Instant.parse(buildTime));
+        } catch (IOException | DateTimeParseException | IllegalArgumentException exception) {
+            LogUtils.getLogger().warn("无法读取 MCRe 的构建时间", exception);
+            return null;
+        }
     }
     
     // ==================== 对外暴露的 WorldVersion 单例 ====================
@@ -81,8 +98,8 @@ public final class ModMetadata {
         }
 
         @Override
-        public Date buildTime() {
-            return BUILD_TIME;
+        public @Nullable Date buildTime() {
+            return getBuildTime();
         }
 
         @Override

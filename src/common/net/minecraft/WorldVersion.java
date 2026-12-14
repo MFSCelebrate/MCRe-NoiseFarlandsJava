@@ -4,6 +4,7 @@ import java.util.Date;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.level.storage.DataVersion;
+import org.jspecify.annotations.Nullable;
 
 public interface WorldVersion {
     DataVersion dataVersion();
@@ -16,7 +17,8 @@ public interface WorldVersion {
 
     PackFormat packVersion(PackType packType);
 
-    Date buildTime();
+    /** 没有构建时间元数据时返回 {@code null}。 */
+    @Nullable Date buildTime();
 
     boolean stable();
 

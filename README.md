@@ -65,7 +65,7 @@ cd MCRe-NoiseFarlandsJava
 ./gradlew build
 ```
 
-此时你可以在 `build/lib` 里看见产物，如果是在 Github 仓库，产物和信息会自动上传到 Github Actions 的 WorkFlows。
+交付产物位于 `build/libs/modified.jar`。每次 `build` 都会在 JAR 内记录本次打包的 UTC 时间，不改写源码。GitHub Actions 会上传交付产物。
 
 ### 本地启动客户端
 

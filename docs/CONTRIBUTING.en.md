@@ -83,7 +83,7 @@ cd MCRe-NoiseFarlandsJava
 ./gradlew build
 ```
 
-After the build completes, you can find the artifacts in `build/lib`.
+The release JAR is written to `build/libs/modified.jar`.
 
 ### Launching the Client Locally
 
