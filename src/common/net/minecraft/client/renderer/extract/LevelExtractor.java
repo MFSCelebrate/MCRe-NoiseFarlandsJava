@@ -456,55 +456,12 @@ public class LevelExtractor implements ResourceManagerReloadListener {
     }
 
     public void blockChanged(final BlockPos pos, final @Block.UpdateFlags int updateFlags) {
-        this.setBlockDirty(pos, (updateFlags & 8) != 0);
-    }
-
-    private void setBlockDirty(final BlockPos pos, final boolean playerChanged) {
-        // 🔧 256bit 坐标链：方块坐标用 long（int 版在宽坐标下会饱和成错误范围）
-        final long blockX = pos.getXAsLong();
-        final long blockZ = pos.getZAsLong();
-        final int minX = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockX - 1L));
-        final int maxX = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockX + 1L));
-        final int minY = SectionPos.blockToSectionCoord(pos.getY() - 1);
-        final int maxY = SectionPos.blockToSectionCoord(pos.getY() + 1);
-        final int minZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockZ - 1L));
-        final int maxZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(blockZ + 1L));
-
-        for (int z = minZ; z <= maxZ; z++) {
-            for (int x = minX; x <= maxX; x++) {
-                for (int y = minY; y <= maxY; y++) {
-                    this.setSectionDirty(x, y, z, playerChanged);
-                }
-            }
-        }
-    }
-
-    public void setBlocksDirty(final int x0, final int y0, final int z0, final int x1, final int y1, final int z1) {
-        // 🔧 256bit 坐标链：循环界 z0-1/z1+1 在 ±2^31 处回绕（int 溢出）⇒ 跨度变成全 int 域
-        //    （2^32 次 setSectionDirty）⇒ Render thread 卡死（实测：2^31 处的方块更新包触发，
-        //    4 次采样 40 秒全部钉在循环行）。防御：跨度检查 + long 循环变量（不回绕）。
-        final long spanX = (long) x1 - x0 + 3;
-        final long spanZ = (long) z1 - z0 + 3;
-        if (spanX < 0 || spanZ < 0 || spanX > 65536 || spanZ > 65536) {
-            return;
-        }
-        for (long z = (long) z0 - 1; z <= (long) z1 + 1; z++) {
-            for (long x = (long) x0 - 1; x <= (long) x1 + 1; x++) {
-                for (int y = y0 - 1; y <= y1 + 1; y++) {
-                    this.setSectionDirty((int) (x >> 4), SectionPos.blockToSectionCoord(y), (int) (z >> 4));
-                }
-            }
-        }
+        this.sectionUpdateTracker.setDirty(pos, (updateFlags & 8) != 0);
     }
 
     public void setBlockDirty(final BlockPos pos, final BlockState oldState, final BlockState newState) {
-        // 🔧 256bit 坐标链：±2^31 端点/超 int 域的 pos 渲染脏标记无意义（渲染 section 坐标 int 域），
-        //    且会触发 setBlocksDirty 的循环界回绕——直接跳过。
-        if (!pos.fitsInInt()) {
-            return;
-        }
         if (this.minecraft.getModelManager().requiresRender(oldState, newState)) {
-            this.setBlocksDirty(pos.getX(), pos.getY(), pos.getZ(), pos.getX(), pos.getY(), pos.getZ());
+            this.sectionUpdateTracker.setDirty(pos, false);
         }
     }
 
@@ -525,11 +482,7 @@ public class LevelExtractor implements ResourceManagerReloadListener {
     }
 
     public void setSectionDirty(final int sectionX, final int sectionY, final int sectionZ) {
-        this.setSectionDirty(sectionX, sectionY, sectionZ, false);
-    }
-
-    private void setSectionDirty(final int sectionX, final int sectionY, final int sectionZ, final boolean playerChanged) {
-        this.sectionUpdateTracker.setDirty(sectionX, sectionY, sectionZ, playerChanged);
+        this.sectionUpdateTracker.setDirty(sectionX, sectionY, sectionZ, false);
     }
 
     public Gizmos.TemporaryCollection collectPerFrameMainThreadGizmos() {

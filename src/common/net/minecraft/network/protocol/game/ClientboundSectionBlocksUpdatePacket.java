@@ -69,12 +69,9 @@ public class ClientboundSectionBlocksUpdatePacket implements Packet<ClientGamePa
     }
 
     public void runUpdates(final BiConsumer<BlockPos, BlockState> updateFunction) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-
         for (int i = 0; i < this.positions.length; i++) {
-            short packedPos = this.positions[i];
-            cursor.set(this.sectionPos.relativeToBlockX(packedPos), this.sectionPos.relativeToBlockY(packedPos), this.sectionPos.relativeToBlockZ(packedPos));
-            updateFunction.accept(cursor, this.states[i]);
+            // section 坐标在 int 范围内时，换算成方块坐标仍可能超出 int。
+            updateFunction.accept(this.sectionPos.relativeToBlockPos(this.positions[i]), this.states[i]);
         }
     }
 }

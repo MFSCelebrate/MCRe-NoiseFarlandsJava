@@ -1,6 +1,7 @@
 package net.minecraft.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -43,6 +44,15 @@ public class SectionUpdateTracker {
     /** 🔧 MCRe：当前脏标记窗口顶部 sectionY（应与 {@code ViewArea.maxSectionY()} 一致） */
     public int maxSectionY() {
         return this.storage.maxY();
+    }
+
+    public void setDirty(final BlockPos pos, final boolean playerChanged) {
+        // 先定位受影响的 section，再检查渲染坐标范围。方块坐标超出 int 时仍可能处于渲染范围内。
+        SectionPos.aroundAndAtBlockPos(pos, section -> {
+            if (section.fitsInInt()) {
+                this.setDirty(section.x(), section.y(), section.z(), playerChanged);
+            }
+        });
     }
 
     public void setDirty(final int sectionX, final int sectionY, final int sectionZ, final boolean playerChanged) {
