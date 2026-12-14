@@ -62,8 +62,9 @@ public final class Biome {
    private static final PerlinSimplexNoise FROZEN_TEMPERATURE_NOISE = new PerlinSimplexNoise(
       new WorldgenRandom(new LegacyRandomSource(3456L)), ImmutableList.of(-2, -1, 0)
    );
+   private static final PerlinSimplexNoise INFO_NOISE = new PerlinSimplexNoise(new WorldgenRandom(new LegacyRandomSource(2345L)), ImmutableList.of(0));
    @Deprecated(forRemoval = true)
-   public static final PerlinSimplexNoise BIOME_INFO_NOISE = new PerlinSimplexNoise(new WorldgenRandom(new LegacyRandomSource(2345L)), ImmutableList.of(0));
+   public static final PerlinSimplexNoise BIOME_INFO_NOISE = INFO_NOISE;
    private static final int TEMPERATURE_CACHE_SIZE = 1024;
    private final Biome.ClimateSettings climateSettings;
    private final BiomeGenerationSettings generationSettings;
@@ -92,6 +93,10 @@ public final class Biome {
 
    public boolean hasPrecipitation() {
       return this.climateSettings.hasPrecipitation();
+   }
+
+   public static double sampleBiomeInfoNoise(final double x, final double z) {
+      return INFO_NOISE.getValue(x, z, false);
    }
 
    public Biome.Precipitation getPrecipitationAt(final BlockPos pos, final int seaLevel) {
@@ -392,10 +397,10 @@ public final class Biome {
             double x = pos.getXAsDouble();
             double z = pos.getZAsDouble();
             double groundValueLargeVariation = Biome.FROZEN_TEMPERATURE_NOISE.getValue(x * 0.05, z * 0.05, false) * 7.0;
-            double groundValueEdgeVariation = Biome.BIOME_INFO_NOISE.getValue(x * 0.2, z * 0.2, false);
+            double groundValueEdgeVariation = Biome.sampleBiomeInfoNoise(x * 0.2, z * 0.2);
             double icePatches = groundValueLargeVariation + groundValueEdgeVariation;
             if (icePatches < 0.3) {
-               double groundValueSmallVariation = Biome.BIOME_INFO_NOISE.getValue(x * 0.09, z * 0.09, false);
+               double groundValueSmallVariation = Biome.sampleBiomeInfoNoise(x * 0.09, z * 0.09);
                if (groundValueSmallVariation < 0.8) {
                   return 0.2F;
                }

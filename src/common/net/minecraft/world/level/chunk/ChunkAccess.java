@@ -175,6 +175,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
 
    @Deprecated(forRemoval = true)
    public int getHighestSectionPosition() {
+      return this.getHighestFilledSectionBottomY();
+   }
+
+   /** 空区块返回世界的 {@link #getMinY()}，而不是当前 section 窗口的底部。 */
+   public int getHighestFilledSectionBottomY() {
       int sectionIndex = this.getHighestFilledSectionIndex();
       return sectionIndex == -1 ? this.getMinY() : SectionPos.sectionToBlockCoord(this.getSectionYFromSectionIndex(sectionIndex));
    }

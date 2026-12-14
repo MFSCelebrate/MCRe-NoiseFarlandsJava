@@ -907,6 +907,10 @@ public abstract class RecipeProvider {
                         final Set<ResourceKey<Recipe<?>>> allRecipes = Sets.newHashSet();
                         final List<CompletableFuture<?>> tasks = new ArrayList<>();
                         RecipeOutput recipeOutput = new RecipeOutput() {
+                            private final AdvancementHolder root = Advancement.Builder.recipeAdvancement()
+                                .addCriterion("impossible", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+                                .build(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
+
                             @Override
                             public void accept(final ResourceKey<Recipe<?>> id, final Recipe<?> recipe, final @Nullable AdvancementHolder advancementHolder) {
                                 if (!allRecipes.add(id)) {
@@ -921,15 +925,12 @@ public abstract class RecipeProvider {
 
                             @Override
                             public Advancement.Builder advancement() {
-                                return Advancement.Builder.recipeAdvancement().parent(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
+                                return Advancement.Builder.recipeAdvancement().parent(this.root);
                             }
 
                             @Override
                             public void includeRootAdvancement() {
-                                AdvancementHolder root = Advancement.Builder.recipeAdvancement()
-                                    .addCriterion("impossible", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
-                                    .build(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
-                                this.saveAdvancement(root);
+                                this.saveAdvancement(this.root);
                             }
 
                             private void saveRecipe(final ResourceKey<Recipe<?>> id, final Recipe<?> recipe) {

@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.ref.Cleaner;
+import java.lang.ref.Reference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -20,7 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
@@ -320,32 +321,45 @@ public class FallbackResourceManager implements ResourceManager {
     }
 
     private static class LeakedResourceWarningInputStream extends FilterInputStream {
-        private final Supplier<String> message;
-        private boolean closed;
+        private static final Cleaner CLEANER = Cleaner.create();
+        private final LeakWarning warning;
+        private final Cleaner.Cleanable cleanable;
 
         public LeakedResourceWarningInputStream(final InputStream wrapped, final Identifier location, final String name) {
             super(wrapped);
-            Exception exception = new Exception("Stacktrace");
-            this.message = () -> {
-                StringWriter data = new StringWriter();
-                exception.printStackTrace(new PrintWriter(data));
-                return "Leaked resource: '" + location + "' loaded from pack: '" + name + "'\n" + data;
-            };
+            this.warning = new LeakWarning(location, name, new Exception("Stacktrace"));
+            this.cleanable = CLEANER.register(this, this.warning);
         }
 
         @Override
         public void close() throws IOException {
             super.close();
-            this.closed = true;
+            this.warning.closed = true;
+            this.cleanable.clean();
+            Reference.reachabilityFence(this);
+        }
+    }
+
+    // Cleaner 的操作不能持有被监视的 InputStream，否则它始终可达。
+    private static final class LeakWarning implements Runnable {
+        private final Identifier location;
+        private final String packName;
+        private final Exception openedAt;
+        private volatile boolean closed;
+
+        private LeakWarning(final Identifier location, final String packName, final Exception openedAt) {
+            this.location = location;
+            this.packName = packName;
+            this.openedAt = openedAt;
         }
 
         @Override
-        protected void finalize() throws Throwable {
+        public void run() {
             if (!this.closed) {
-                FallbackResourceManager.LOGGER.warn("{}", this.message.get());
+                StringWriter data = new StringWriter();
+                this.openedAt.printStackTrace(new PrintWriter(data));
+                FallbackResourceManager.LOGGER.warn("Leaked resource: '{}' loaded from pack: '{}'\n{}", this.location, this.packName, data);
             }
-
-            super.finalize();
         }
     }
 

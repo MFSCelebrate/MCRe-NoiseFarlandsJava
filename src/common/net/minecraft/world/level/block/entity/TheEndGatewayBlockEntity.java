@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.EndFeatures;
 import net.minecraft.nbt.CompoundTag;
@@ -227,7 +228,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
     private static @Nullable BlockPos findValidSpawnInChunk(final LevelChunk chunk) {
         ChunkPos chunkPos = chunk.getPos();
         BlockPos start = new BlockPos((int)chunkPos.getMinBlockX(), 30, (int)chunkPos.getMinBlockZ());
-        int maxY = chunk.getHighestSectionPosition() + 16 - 1;
+        int maxY = chunk.getHighestFilledSectionBottomY() + SectionPos.SECTION_SIZE - 1;
         BlockPos end = new BlockPos((int)chunkPos.getMaxBlockX(), maxY, (int)chunkPos.getMaxBlockZ());
         BlockPos closest = null;
         double closestDist = 0.0;

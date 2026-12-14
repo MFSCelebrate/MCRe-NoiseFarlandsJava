@@ -3,6 +3,7 @@ package test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,6 +28,7 @@ class VectorMathUnitTests {
 
                 System.out.println("backend(before install) = " + VectorMath.backendName());
                 final boolean installed = VectorMath.installVectorBackend();
+                assertEquals(ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(), installed);
                 System.out.println("install jdk-vector = " + installed + "  backend = " + VectorMath.backendName());
 
                 final int n = 4096;

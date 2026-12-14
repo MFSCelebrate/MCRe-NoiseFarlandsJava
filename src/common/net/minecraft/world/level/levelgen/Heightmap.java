@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.BitStorage;
@@ -46,7 +47,7 @@ public class Heightmap {
             int size = types.size();
             ObjectList<Heightmap> heightmaps = new ObjectArrayList<>(size);
             ObjectListIterator<Heightmap> iterator = heightmaps.iterator();
-            int highestSectionPosition = chunk.getHighestSectionPosition() + 16;
+            int highestSectionPosition = chunk.getHighestFilledSectionBottomY() + SectionPos.SECTION_SIZE;
             // 🔧 MCRe：钳制下扫深度——超高世界/高分带窗口下，vanilla 会从窗口顶一路扫到世界底（可达 21 亿次）
             final int scanBottom = Math.max(chunk.getMinY(), highestSectionPosition - FarLandsYScan.MAX_BLOCK_SCAN);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

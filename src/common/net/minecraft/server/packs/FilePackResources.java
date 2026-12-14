@@ -167,6 +167,7 @@ public class FilePackResources extends AbstractPackResources {
 
     private static class SharedZipFileAccess implements AutoCloseable {
         private final File file;
+        // 显式 close 立即释放文件句柄。泄漏时由 ZipFile 自身兜底。
         private @Nullable ZipFile zipFile;
         private boolean failedToLoad;
 
@@ -198,12 +199,6 @@ public class FilePackResources extends AbstractPackResources {
                 IOUtils.closeQuietly(this.zipFile);
                 this.zipFile = null;
             }
-        }
-
-        @Override
-        protected void finalize() throws Throwable {
-            this.close();
-            super.finalize();
         }
     }
 }
