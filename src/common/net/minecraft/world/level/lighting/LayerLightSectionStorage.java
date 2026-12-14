@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
@@ -25,7 +26,7 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
     protected final M updatingSectionData;
     protected final Set<SectionPos> changedSections = new HashSet<>();
     protected final Set<SectionPos> sectionsAffectedByLightUpdates = new HashSet<>();
-    protected final Map<SectionPos, DataLayer> queuedSections = Collections.synchronizedMap(new HashMap<>());
+    private final Map<SectionPos, Map<Integer, DataLayer>> queuedColumns = Collections.synchronizedMap(new HashMap<>());
     private final Set<SectionPos> columnsToRetainQueuedDataFor = new HashSet<>();
     private final Set<SectionPos> toRemove = new HashSet<>();
     protected volatile boolean hasInconsistencies;
@@ -66,8 +67,19 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
     }
 
     public @Nullable DataLayer getDataLayerData(final SectionPos sectionNode) {
-        DataLayer layer = this.queuedSections.get(sectionNode);
+        DataLayer layer = this.queuedLayer(sectionNode);
         return layer != null ? layer : this.getDataLayer(sectionNode, false);
+    }
+
+    Map<Integer, DataLayer> columnData(final SectionPos column, final boolean includeQueued) {
+        if (!includeQueued) {
+            return this.visibleSectionData.columnData(column);
+        }
+        synchronized (this.queuedColumns) {
+            Map<Integer, DataLayer> layers = this.visibleSectionData.columnData(column);
+            layers.putAll(this.queuedColumns.getOrDefault(column, Map.of()));
+            return layers;
+        }
     }
 
     protected abstract int getLightValue(final BlockPos blockNode);
@@ -120,62 +132,79 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
     }
 
     protected DataLayer createDataLayer(final SectionPos sectionNode) {
-        DataLayer queuedLayer = this.queuedSections.get(sectionNode);
+        DataLayer queuedLayer = this.queuedLayer(sectionNode);
         return queuedLayer != null ? queuedLayer : new DataLayer();
+    }
+
+    protected @Nullable DataLayer queuedLayer(final SectionPos sectionNode) {
+        synchronized (this.queuedColumns) {
+            return this.queuedColumns.getOrDefault(sectionNode.withY(0), Map.of()).get(sectionNode.y());
+        }
+    }
+
+    private @Nullable DataLayer removeQueuedLayer(final SectionPos sectionNode) {
+        SectionPos column = sectionNode.withY(0);
+        synchronized (this.queuedColumns) {
+            Map<Integer, DataLayer> layers = this.queuedColumns.get(column);
+            if (layers == null) {
+                return null;
+            }
+            DataLayer layer = layers.remove(sectionNode.y());
+            if (layers.isEmpty()) {
+                this.queuedColumns.remove(column);
+            }
+            return layer;
+        }
     }
 
     protected boolean hasInconsistencies() {
         return this.hasInconsistencies;
     }
 
-    protected void markNewInconsistencies(final LightEngine<M, ?> engine) {
+    private void markNewInconsistencies() {
         if (this.hasInconsistencies) {
             this.hasInconsistencies = false;
 
             for (SectionPos node : this.toRemove) {
-                DataLayer queued = this.queuedSections.remove(node);
+                DataLayer queued = this.removeQueuedLayer(node);
                 DataLayer stored = this.updatingSectionData.removeLayer(node);
-                if (this.columnsToRetainQueuedDataFor.contains(SectionPos.of(node.x(), 0, node.z()))) {
-                    if (queued != null) {
-                        this.queuedSections.put(node, queued);
-                    } else if (stored != null) {
-                        this.queuedSections.put(node, stored);
-                    }
+                if (this.columnsToRetainQueuedDataFor.contains(node.withY(0))) {
+                    this.queueSectionData(node, queued != null ? queued : stored);
                 }
             }
 
             this.updatingSectionData.clearCache();
 
             for (SectionPos node : this.toRemove) {
-                this.onNodeRemoved(node);
                 this.changedSections.add(node);
+                this.markSectionAndNeighborsAsAffected(node);
             }
 
             this.toRemove.clear();
-            var iterator = this.queuedSections.entrySet().iterator();
-
-            while (iterator.hasNext()) {
-                Map.Entry<SectionPos, DataLayer> entry = iterator.next();
-                SectionPos sectionNode = entry.getKey();
-                if (this.storingLightForSection(sectionNode)) {
-                    DataLayer data = entry.getValue();
-                    if (this.updatingSectionData.getLayer(sectionNode) != data) {
-                        this.updatingSectionData.setLayer(sectionNode, data);
-                        this.changedSections.add(sectionNode);
+            var columns = this.queuedColumns.entrySet().iterator();
+            while (columns.hasNext()) {
+                var column = columns.next();
+                var layers = column.getValue().entrySet().iterator();
+                while (layers.hasNext()) {
+                    var layer = layers.next();
+                    SectionPos sectionNode = column.getKey().withY(layer.getKey());
+                    if (this.storingLightForSection(sectionNode)) {
+                        DataLayer data = layer.getValue();
+                        if (this.updatingSectionData.getLayer(sectionNode) != data) {
+                            this.updatingSectionData.setLayer(sectionNode, data);
+                            this.changedSections.add(sectionNode);
+                            this.markSectionAndNeighborsAsAffected(sectionNode);
+                        }
+                        layers.remove();
                     }
-
-                    iterator.remove();
+                }
+                if (column.getValue().isEmpty()) {
+                    columns.remove();
                 }
             }
 
             this.updatingSectionData.clearCache();
         }
-    }
-
-    protected void onNodeAdded(final SectionPos sectionNode) {
-    }
-
-    protected void onNodeRemoved(final SectionPos sectionNode) {
     }
 
     protected void setLightEnabled(final SectionPos zeroNode, final boolean enable) {
@@ -187,8 +216,7 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
     }
 
     protected boolean lightOnInSection(final SectionPos sectionNode) {
-        SectionPos zeroNode = SectionPos.of(sectionNode.x(), 0, sectionNode.z());
-        return this.columnsWithSources.contains(zeroNode);
+        return this.columnsWithSources.contains(sectionNode.withY(0));
     }
 
     protected boolean lightOnInColumn(final SectionPos sectionZeroNode) {
@@ -205,19 +233,30 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
 
     protected void queueSectionData(final SectionPos sectionNode, final @Nullable DataLayer data) {
         if (data != null) {
-            this.queuedSections.put(sectionNode, data);
+            synchronized (this.queuedColumns) {
+                this.queuedColumns.computeIfAbsent(sectionNode.withY(0), key -> new HashMap<>()).put(sectionNode.y(), data);
+            }
             this.hasInconsistencies = true;
         } else {
-            this.queuedSections.remove(sectionNode);
+            this.removeQueuedLayer(sectionNode);
         }
     }
 
-    /** 🔧 MCRe（窗口化段释放）：从存储双缓冲 + 队列 + 状态表同时移除该段光照数据。客户端窗口移动释放路径用。 */
     public void clearSectionData(final SectionPos sectionNode) {
-        this.queuedSections.remove(sectionNode);
-        this.updatingSectionData.map.remove(sectionNode);
-        this.visibleSectionData.map.remove(sectionNode);
-        this.sectionStates.remove(sectionNode);
+        // 相邻非空 section 仍可能需要这一层。走状态更新，由邻居计数决定是否回收。
+        this.updateSectionStatus(sectionNode, true);
+        if (!this.sectionStates.containsKey(sectionNode)) {
+            this.removeQueuedLayer(sectionNode);
+        }
+    }
+
+    void clearColumnData(final SectionPos column) {
+        this.queuedColumns.remove(column);
+        this.retainData(column, false);
+        this.setLightEnabled(column, false);
+        for (int sectionY : this.updatingSectionData.sectionYs(column)) {
+            this.updateSectionStatus(column.withY(sectionY), true);
+        }
     }
 
     protected void updateSectionStatus(final SectionPos sectionNode, final boolean sectionEmpty) {
@@ -260,7 +299,6 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
         if (!this.toRemove.remove(sectionNode)) {
             this.updatingSectionData.setLayer(sectionNode, this.createDataLayer(sectionNode));
             this.changedSections.add(sectionNode);
-            this.onNodeAdded(sectionNode);
             this.markSectionAndNeighborsAsAffected(sectionNode);
             this.hasInconsistencies = true;
         }
@@ -271,21 +309,31 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
         this.hasInconsistencies = true;
     }
 
-    protected void swapSectionMap() {
-        if (!this.changedSections.isEmpty()) {
-            M copy = this.updatingSectionData.copy();
-            copy.disableCache();
-            this.visibleSectionData = copy;
-            this.changedSections.clear();
+    void publishUpdates(final @Nullable BiConsumer<LightLayer, SectionPos> onPublished) {
+        // 存档同时读取队列和已发布层，不能看到数据刚出队但尚未发布的中间状态。
+        synchronized (this.queuedColumns) {
+            this.markNewInconsistencies();
+            this.swapSectionMap(onPublished);
         }
-
         if (!this.sectionsAffectedByLightUpdates.isEmpty()) {
             for (SectionPos sectionNode : this.sectionsAffectedByLightUpdates) {
                 this.chunkSource.onLightUpdate(this.layer, sectionNode);
             }
-
             this.sectionsAffectedByLightUpdates.clear();
         }
+    }
+
+    private void swapSectionMap(final @Nullable BiConsumer<LightLayer, SectionPos> onPublished) {
+        if (!this.changedSections.isEmpty()) {
+            M copy = this.updatingSectionData.copy();
+            copy.disableCache();
+            this.visibleSectionData = copy;
+            if (onPublished != null) {
+                this.changedSections.forEach(pos -> onPublished.accept(this.layer, pos));
+            }
+            this.changedSections.clear();
+        }
+
     }
 
     public LayerLightSectionStorage.SectionType getDebugSectionType(final SectionPos sectionNode) {

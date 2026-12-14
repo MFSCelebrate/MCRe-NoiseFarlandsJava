@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -39,22 +40,11 @@ public class ClientboundLightUpdatePacketData {
     private final List<byte[]> skyUpdates;
     private final List<byte[]> blockUpdates;
 
-    /**
-     * 构造光照增量包数据。
-     *
-     * @param skyChangedSections  sky 变化的绝对 sectionY 集合；null = 全量发送
-     *                            （windowMinSection..windowMaxSection 全窗口遍历）
-     * @param blockChangedSections block 同理
-     * @param windowMinSection     全量模式窗口锚定（chunk 窗口 - padding）
-     * @param windowMaxSection     全量模式窗口锚定（chunk 窗口 + padding）
-     */
     public ClientboundLightUpdatePacketData(
         final ChunkPos chunkPos,
         final LevelLightEngine lightEngine,
         final @Nullable LongOpenHashSet skyChangedSections,
-        final @Nullable LongOpenHashSet blockChangedSections,
-        final int windowMinSection,
-        final int windowMaxSection
+        final @Nullable LongOpenHashSet blockChangedSections
     ) {
         this.skySectionYs = new ArrayList<>();
         this.blockSectionYs = new ArrayList<>();
@@ -63,23 +53,24 @@ public class ClientboundLightUpdatePacketData {
         this.skyUpdates = new ArrayList<>();
         this.blockUpdates = new ArrayList<>();
 
-        if (skyChangedSections == null) {
-            for (int sectionY = windowMinSection; sectionY <= windowMaxSection; sectionY++) {
-                this.prepareSectionData(chunkPos, lightEngine, LightLayer.SKY, sectionY, this.skySectionYs, this.emptySkySectionYs, this.skyUpdates);
-            }
-        } else {
-            for (long v : skyChangedSections) {
-                this.prepareSectionData(chunkPos, lightEngine, LightLayer.SKY, (int)v, this.skySectionYs, this.emptySkySectionYs, this.skyUpdates);
-            }
-        }
+        collectLayer(chunkPos, lightEngine, LightLayer.SKY, skyChangedSections, this.skySectionYs, this.emptySkySectionYs, this.skyUpdates);
+        collectLayer(chunkPos, lightEngine, LightLayer.BLOCK, blockChangedSections, this.blockSectionYs, this.emptyBlockSectionYs, this.blockUpdates);
+    }
 
-        if (blockChangedSections == null) {
-            for (int sectionY = windowMinSection; sectionY <= windowMaxSection; sectionY++) {
-                this.prepareSectionData(chunkPos, lightEngine, LightLayer.BLOCK, sectionY, this.blockSectionYs, this.emptyBlockSectionYs, this.blockUpdates);
-            }
+    private static void collectLayer(
+        final ChunkPos chunkPos, final LevelLightEngine lightEngine, final LightLayer layer, final @Nullable LongOpenHashSet changedSections,
+        final List<Integer> dataSections, final List<Integer> emptySections, final List<byte[]> updates
+    ) {
+        if (changedSections == null) {
+            // 全量包发送这一列已发布的所有层，包括没有地形但参与相邻 section 光照的层。
+            Map<Integer, DataLayer> layers = lightEngine.getColumnData(layer, chunkPos, false);
+            layers.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> prepareSectionData(entry.getKey(), entry.getValue(), dataSections, emptySections, updates));
         } else {
-            for (long v : blockChangedSections) {
-                this.prepareSectionData(chunkPos, lightEngine, LightLayer.BLOCK, (int)v, this.blockSectionYs, this.emptyBlockSectionYs, this.blockUpdates);
+            var listener = lightEngine.getLayerListener(layer);
+            for (long y : changedSections) {
+                int sectionY = (int)y;
+                prepareSectionData(sectionY, listener.getDataLayerData(SectionPos.of(chunkPos, sectionY)), dataSections, emptySections, updates);
             }
         }
     }
@@ -135,16 +126,13 @@ public class ClientboundLightUpdatePacketData {
         }
     }
 
-    private void prepareSectionData(
-        final ChunkPos pos,
-        final LevelLightEngine lightEngine,
-        final LightLayer layer,
+    private static void prepareSectionData(
         final int sectionY,
+        final @Nullable DataLayer data,
         final List<Integer> dataSections,
         final List<Integer> emptySections,
         final List<byte[]> updates
     ) {
-        DataLayer data = lightEngine.getLayerListener(layer).getDataLayerData(SectionPos.of(pos, sectionY));
         if (data != null) {
             if (data.isEmpty()) {
                 emptySections.add(sectionY);

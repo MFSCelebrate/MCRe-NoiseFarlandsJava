@@ -26,18 +26,14 @@ public class SectionCopy {
     private final boolean debug;
     private final LevelHeightAccessor levelHeightAccessor;
 
-    public SectionCopy(final LevelChunk levelChunk, final int sectionIndex) {
+    public SectionCopy(final LevelChunk levelChunk, final int sectionY) {
         this.levelHeightAccessor = levelChunk;
         this.debug = levelChunk.getLevel().isDebug();
         this.blockEntities = ImmutableMap.copyOf(levelChunk.getBlockEntities());
         if (levelChunk instanceof EmptyLevelChunk) {
             this.section = null;
         } else {
-            // 🔧 MCRe 分带生成（阶段 5b）：sectionIndex 是「窗口相对」索引（可能远超窗口数组长度），
-            // 必须按绝对 sectionY 从无限仓库 allSections 取——否则窗口外（如分带生成的高 Y 带）
-            // 恒判空 → 渲染成空 section → 即使收到网络数据也看不到地形。
-            LevelChunkSection levelChunkSection = levelChunk.getSectionAt(
-                    levelChunk.getSectionYFromSectionIndex(sectionIndex));
+            LevelChunkSection levelChunkSection = levelChunk.getSectionAt(sectionY);
             this.section = levelChunkSection == null || levelChunkSection.hasOnlyAir()
                     ? null
                     : levelChunkSection.getStates().copy();

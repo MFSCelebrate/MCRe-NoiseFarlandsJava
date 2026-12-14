@@ -2,6 +2,11 @@ package net.minecraft.world.level.lighting;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.NavigableSet;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.DataLayer;
 import org.jspecify.annotations.Nullable;
@@ -15,11 +20,21 @@ public abstract class DataLayerStorageMap<M extends DataLayerStorageMap<M>> {
     private final SectionPos[] lastSectionKeys = new SectionPos[2];
     private final @Nullable DataLayer[] lastSections = new DataLayer[2];
     private boolean cacheEnabled;
-    protected final HashMap<SectionPos, DataLayer> map;
+    private final HashMap<SectionPos, DataLayer> map;
+    private final HashMap<SectionPos, NavigableSet<Integer>> columnSections;
+    private final Set<SectionPos> ownedColumns = new HashSet<>();
 
-    protected DataLayerStorageMap(final HashMap<SectionPos, DataLayer> map) {
-        this.map = map;
+    protected DataLayerStorageMap() {
+        this.map = new HashMap<>();
+        this.columnSections = new HashMap<>();
         this.clearCache();
+        this.cacheEnabled = true;
+    }
+
+    protected DataLayerStorageMap(final DataLayerStorageMap<?> source) {
+        this.map = new HashMap<>(source.map);
+        this.columnSections = new HashMap<>(source.columnSections);
+        source.ownedColumns.clear();
         this.cacheEnabled = true;
     }
 
@@ -68,11 +83,45 @@ public abstract class DataLayerStorageMap<M extends DataLayerStorageMap<M>> {
     }
 
     public @Nullable DataLayer removeLayer(final SectionPos sectionNode) {
-        return this.map.remove(sectionNode);
+        DataLayer removed = this.map.remove(sectionNode);
+        if (removed != null) {
+            SectionPos column = sectionNode.withY(0);
+            NavigableSet<Integer> sectionYs = this.writableSectionYs(column);
+            sectionYs.remove(sectionNode.y());
+            if (sectionYs.isEmpty()) {
+                this.columnSections.remove(column);
+                this.ownedColumns.remove(column);
+            }
+        }
+        return removed;
     }
 
     public void setLayer(final SectionPos sectionNode, final DataLayer layer) {
-        this.map.put(sectionNode, layer);
+        if (this.map.put(sectionNode, layer) == null) {
+            this.writableSectionYs(sectionNode.withY(0)).add(sectionNode.y());
+        }
+    }
+
+    NavigableSet<Integer> sectionYs(final SectionPos column) {
+        NavigableSet<Integer> sectionYs = this.columnSections.get(column);
+        return sectionYs != null ? sectionYs : java.util.Collections.emptyNavigableSet();
+    }
+
+    Map<Integer, DataLayer> columnData(final SectionPos column) {
+        Map<Integer, DataLayer> layers = new HashMap<>();
+        for (int sectionY : this.sectionYs(column)) {
+            layers.put(sectionY, this.map.get(column.withY(sectionY)));
+        }
+        return layers;
+    }
+
+    private NavigableSet<Integer> writableSectionYs(final SectionPos column) {
+        // 发布后的光照快照共享未变动的列索引，更新时只复制发生变化的列。
+        if (this.ownedColumns.add(column)) {
+            NavigableSet<Integer> previous = this.columnSections.get(column);
+            this.columnSections.put(column, previous == null ? new TreeSet<>() : new TreeSet<>(previous));
+        }
+        return this.columnSections.get(column);
     }
 
     public void clearCache() {
@@ -86,8 +135,4 @@ public abstract class DataLayerStorageMap<M extends DataLayerStorageMap<M>> {
         this.cacheEnabled = false;
     }
 
-    /** 对象键拷贝（替代 Long2ObjectOpenHashMap.clone） */
-    public HashMap<SectionPos, DataLayer> copyMap() {
-        return new HashMap<>(this.map);
-    }
 }

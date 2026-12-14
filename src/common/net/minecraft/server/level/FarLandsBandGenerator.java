@@ -2,6 +2,7 @@ package net.minecraft.server.level;
 
 import com.mojang.logging.LogUtils;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -142,8 +145,7 @@ public final class FarLandsBandGenerator {
             for (int dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS && budget > 0; dx++) {
                 for (int dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS && budget > 0; dz++) {
                     final ChunkPos pos = new ChunkPos(center.x() + dx, center.z() + dz);
-                    final LevelChunk chunk = this.level.getChunkSource()
-                            .getChunkNow((int) pos.x(), (int) pos.z());
+                    final LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos);
                     if (chunk == null || chunk.isBandGenerated(bandMin, bandMax)) {
                         continue;
                     }
@@ -184,7 +186,7 @@ public final class FarLandsBandGenerator {
      */
     private java.util.List<int[]> computePendingRanges(final LevelChunk chunk, final int bandMin, final int bandMax) {
         final java.util.List<int[]> ranges = new java.util.ArrayList<>();
-        int start = -1;
+        Integer start = null;
         for (int sy = bandMin; sy <= bandMax; sy++) {
             boolean generated = chunk.isBandGenerated(sy, sy);
             if (!generated) {
@@ -197,16 +199,16 @@ public final class FarLandsBandGenerator {
             }
 
             if (!generated) {
-                if (start < 0) {
+                if (start == null) {
                     start = sy;
                 }
-            } else if (start >= 0) {
+            } else if (start != null) {
                 ranges.add(new int[] {start, sy - 1});
-                start = -1;
+                start = null;
             }
         }
 
-        if (start >= 0) {
+        if (start != null) {
             ranges.add(new int[] {start, bandMax});
         }
 
@@ -217,6 +219,12 @@ public final class FarLandsBandGenerator {
     private void submit(final LevelChunk chunk, final ChunkPos pos, final int bandMin, final int bandMax) {
         // 保加载：任务在途区块不卸载
         this.level.getChunkSource().addTicketWithRadius(TicketType.FARLANDS_BAND_GEN, pos, 0);
+        chunk.setLightCorrect(false);
+        CompletableFuture<Void> readyToSend = new CompletableFuture<>();
+        ChunkHolder holder = this.level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos);
+        if (holder != null) {
+            holder.addSendDependency(readyToSend);
+        }
 
         CompletableFuture.runAsync(() -> {
             chunk.setGenerationBand(bandMin, bandMax);
@@ -240,27 +248,31 @@ public final class FarLandsBandGenerator {
                 // 必须在 clearGenerationBand 之前（之后 NoiseChunk 缓存被清空）
                 this.applySurface(chunk);
                 this.applyCarvers(chunk, bandMin, bandMax);
-                chunk.markBandGenerated(bandMin, bandMax);
             } finally {
                 chunk.clearGenerationBand();
                 chunk.endGenerationWrite();
             }
-        }, Util.backgroundExecutor()).whenComplete((ignored, throwable) -> {
-            // 票据增删 + 光照通知 + 区块重发必须回主线程
-            this.level.getServer().execute(() -> {
+        }, Util.backgroundExecutor()).thenComposeAsync(ignored -> {
+            this.notifySectionEmptiness(chunk, bandMin, bandMax);
+            chunk.initializeLightSources();
+            return this.level.getChunkSource().getLightEngine().lightGeneratedSections(chunk, bandMin, bandMax);
+        }, this.level.getServer()).whenCompleteAsync((lightChanges, throwable) -> {
+            try {
+                chunk.markUnsaved();
+                if (throwable == null) {
+                    chunk.markBandGenerated(bandMin, bandMax);
+                    chunk.setLightCorrect(true);
+                    this.resendChunkWithLight(chunk, lightChanges);
+                } else {
+                    LOGGER.error("MCRe: 分带生成或光照更新失败 chunk={} band=[{}, {}]", pos, bandMin, bandMax, throwable);
+                }
+            } finally {
+                // 生成式写入不触发逐方块发包。首包和重发都要等光照线程发布后再放行。
+                readyToSend.complete(null);
                 this.level.getChunkSource().removeTicketWithRadius(TicketType.FARLANDS_BAND_GEN, pos, 0);
                 this.inFlight.remove(pos);
-                if (throwable == null) {
-                    this.notifyLight(bandMin, bandMax, chunk);
-                    // 🔧 MCRe 分带生成（阶段 5a）：重发区块包——初次发送时带还没填，
-                    // 不重发客户端就收不到新 section（看不到天空边境之地）
-                    this.resendChunk(chunk, bandMin, bandMax);
-                }
-            });
-            if (throwable != null) {
-                LOGGER.error("MCRe: 分带填充失败 chunk={} band=[{}, {}]", pos, bandMin, bandMax, throwable);
             }
-        });
+        }, this.level.getServer());
     }
 
     /**
@@ -367,37 +379,45 @@ public final class FarLandsBandGenerator {
         }
     }
 
-    /**
-     * 🔧 MCRe 分带生成（阶段 5a）：把分带填充后的区块重新发送给跟踪它的玩家。
-     * <p>不能走 {@code PlayerChunkSender}（它的全量模式光照范围只有 chunk 窗口 → band 光照不发送，
-     * 客户端拿到地形也是黑的）；这里直接用光照包的**「changed sections」模式**：
-     * 每个 long 就是 sectionY，精确发送 band 的光照，不需要遍历上百万段。
-     */
-    private void resendChunk(final LevelChunk chunk, final int bandMin, final int bandMax) {
+    private void resendChunkWithLight(final LevelChunk chunk, final Map<ChunkPos, ThreadedLevelLightEngine.BandLightChanges> lightChanges) {
         final ChunkPos pos = chunk.getPos();
-        final it.unimi.dsi.fastutil.longs.LongOpenHashSet bandSections = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        for (int sy = bandMin; sy <= bandMax; sy++) {
-            bandSections.add(sy);
+        ChunkMap chunkMap = this.level.getChunkSource().chunkMap;
+        LevelLightEngine lightEngine = this.level.getLightEngine();
+        List<ServerPlayer> players = chunkMap.getPlayers(pos, false);
+        if (!players.isEmpty()) {
+            var packet = new ClientboundLevelChunkWithLightPacket(chunk, lightEngine);
+            for (ServerPlayer player : players) {
+                player.connection.send(packet);
+            }
         }
-        for (final ServerPlayer player : this.level.getChunkSource().chunkMap.getPlayers(pos, false)) {
-            player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(
-                    chunk, this.level.getLightEngine(), bandSections, bandSections));
+
+        // 客户端不会收到分带的逐方块更新。光可以水平传播到相邻 chunk，也要发送它们的结果。
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                ChunkPos neighbor = pos.offset(dx, dz);
+                ThreadedLevelLightEngine.BandLightChanges changes = lightChanges.get(neighbor);
+                if (changes == null) {
+                    continue;
+                }
+                List<ServerPlayer> watchingNeighbor = chunkMap.getPlayers(neighbor, false);
+                if (!watchingNeighbor.isEmpty()) {
+                    var packet = new ClientboundLightUpdatePacket(neighbor, lightEngine, changes.skySections(), changes.blockSections());
+                    for (ServerPlayer player : watchingNeighbor) {
+                        player.connection.send(packet);
+                    }
+                }
+            }
         }
     }
 
-    /**
-     * 通知光照引擎：带内 section 已有内容（否则新填的地形不参与光照计算 = 全黑）。
-     * 与 {@code LevelChunk.setBlockState} 里 section 空/非空切换时的调用一致。
-     */
-    private void notifyLight(final int bandMin, final int bandMax, final LevelChunk chunk) {
-        final int chunkX = (int) chunk.getPos().x();
-        final int chunkZ = (int) chunk.getPos().z();
-        final LevelLightEngine lightEngine = this.level.getChunkSource().getLightEngine();
+    private void notifySectionEmptiness(final LevelChunk chunk, final int bandMin, final int bandMax) {
         for (int sy = bandMin; sy <= bandMax; sy++) {
             final LevelChunkSection section = chunk.getSectionAt(sy);
             final boolean empty = section == null || section.hasOnlyAir();
-            lightEngine.updateSectionStatus(SectionPos.of(chunkX, sy, chunkZ), empty);
-            this.level.getChunkSource().onSectionEmptinessChanged(chunkX, sy, chunkZ, empty);
+            this.level.getChunkSource().onSectionEmptinessChanged(chunk.getPos(), sy, empty);
         }
     }
 

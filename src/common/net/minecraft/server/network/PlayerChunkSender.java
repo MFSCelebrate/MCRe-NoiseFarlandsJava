@@ -132,7 +132,7 @@ public class PlayerChunkSender {
             return;
         }
 
-        connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null));
+        connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine()));
         if (SharedConstants.DEBUG_VERBOSE_SERVER_EVENTS) {
             LOGGER.debug("SEN {}", pos);
         }

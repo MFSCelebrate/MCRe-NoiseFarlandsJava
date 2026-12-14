@@ -136,10 +136,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
          protoChunk.unpackBlockTicks(),
          protoChunk.unpackFluidTicks(),
          protoChunk.getInhabitedTime(),
-         protoChunk.getSections(),
+         null,
          postLoad,
          protoChunk.getBlendingData()
       );
+      // ProtoChunk 的数组只代表它的当前窗口。按绝对 Y 转移地形，才能与已计算的光照对齐。
+      this.allSections.putAll(protoChunk.windowedAllSections());
+      this.buildWindow(protoChunk.getWindowMinY(), protoChunk.getWindowMaxY());
       if (!Collections.disjoint(protoChunk.pendingBlockEntities.keySet(), protoChunk.blockEntities.keySet())) {
          LOGGER.error("Chunk at {} contains duplicated block entities", protoChunk.getPos());
       }

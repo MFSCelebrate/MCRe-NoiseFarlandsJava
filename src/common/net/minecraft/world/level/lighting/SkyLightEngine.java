@@ -46,15 +46,17 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
 
    @Override
    protected void checkNode(final BlockPos blockNode) {
-      int y = blockNode.getY();
       SectionPos sectionNode = SectionPos.of(blockNode);
       int lowestSourceY = this.storage.lightOnInSection(sectionNode) ? this.getLowestSourceY(blockNode, Integer.MAX_VALUE) : Integer.MAX_VALUE;
       if (lowestSourceY != Integer.MAX_VALUE) {
          this.updateSourcesInColumn(blockNode, sectionNode, lowestSourceY);
       }
+      this.checkLightAtBlock(blockNode, sectionNode, lowestSourceY);
+   }
 
+   void checkLightAtBlock(final BlockPos blockNode, final SectionPos sectionNode, final int lowestSourceY) {
       if (this.storage.storingLightForSection(sectionNode)) {
-         boolean isSource = y >= lowestSourceY;
+         boolean isSource = blockNode.getY() >= lowestSourceY;
          if (isSource) {
             this.enqueueDecrease(blockNode, REMOVE_SKY_SOURCE_ENTRY);
             this.enqueueIncrease(blockNode, ADD_SKY_SOURCE_ENTRY);
@@ -71,60 +73,95 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
    }
 
    private void updateSourcesInColumn(final BlockPos column, final SectionPos section, final int lowestSourceY) {
-      int worldBottomY = SectionPos.sectionToBlockCoord(this.storage.getBottomSectionY());
-      this.removeSourcesBelow(column, section, lowestSourceY, worldBottomY);
-      this.addSourcesAbove(column, section, lowestSourceY, worldBottomY);
+      this.removeSourcesBelow(column, section.withY(0), lowestSourceY);
+      this.addSourcesAbove(column, section.withY(0), lowestSourceY);
    }
 
-   private void removeSourcesBelow(final BlockPos column, final SectionPos section, final int lowestSourceY, final int worldBottomY) {
-      if (lowestSourceY > worldBottomY) {
-         int startY = lowestSourceY - 1;
-         int startSectionY = SectionPos.blockToSectionCoord(startY);
-         int minSectionY = startSectionY - 128;
+   private void removeSourcesBelow(final BlockPos column, final SectionPos section, final int lowestSourceY) {
+      if (lowestSourceY == ChunkSkyLightSources.NEGATIVE_INFINITY) {
+         return;
+      }
+      int startY = lowestSourceY - 1;
+      int startSectionY = SectionPos.blockToSectionCoord(startY);
 
-         for (int sectionY = startSectionY; this.storage.hasLightDataAtOrBelow(sectionY) && sectionY >= minSectionY; sectionY--) {
-            if (this.storage.storingLightForSection(section.withY(sectionY))) {
-               int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
-               int sectionTopY = sectionBottomY + 15;
+      for (int sectionY : this.storage.sectionYs(section).headSet(startSectionY, true).descendingSet()) {
+         int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
+         for (int y = Math.min(sectionBottomY + 15, startY); y >= sectionBottomY; y--) {
+            BlockPos blockNode = column.atY(y);
+            if (!isSourceLevel(this.storage.getStoredLevel(blockNode))) {
+               return;
+            }
 
-               for (int y = Math.min(sectionTopY, startY); y >= sectionBottomY; y--) {
-                  BlockPos blockNode = column.atY(y);
-                  if (!isSourceLevel(this.storage.getStoredLevel(blockNode))) {
-                     return;
-                  }
+            this.storage.setStoredLevel(blockNode, 0);
+            this.enqueueDecrease(blockNode, y == startY ? REMOVE_TOP_SKY_SOURCE_ENTRY : REMOVE_SKY_SOURCE_ENTRY);
+         }
+      }
+   }
 
-                  this.storage.setStoredLevel(blockNode, 0);
-                  this.enqueueDecrease(blockNode, y == lowestSourceY - 1 ? REMOVE_TOP_SKY_SOURCE_ENTRY : REMOVE_SKY_SOURCE_ENTRY);
-               }
+   private int highestNeighborSourceY(final BlockPos column) {
+      return Math.max(
+         Math.max(this.getLowestSourceY(column.west(), Integer.MIN_VALUE), this.getLowestSourceY(column.east(), Integer.MIN_VALUE)),
+         Math.max(this.getLowestSourceY(column.north(), Integer.MIN_VALUE), this.getLowestSourceY(column.south(), Integer.MIN_VALUE))
+      );
+   }
+
+   private void addSourcesAbove(final BlockPos column, final SectionPos section, final int lowestSourceY) {
+      int neighborLowestSourceY = this.highestNeighborSourceY(column);
+      int sourceSectionY = SectionPos.blockToSectionCoord(lowestSourceY);
+      for (int sectionY : this.storage.sectionYs(section).tailSet(sourceSectionY, true)) {
+         int sectionBottomY = SectionPos.sectionToBlockCoord(sectionY);
+         for (int y = Math.max(sectionBottomY, lowestSourceY); y <= sectionBottomY + 15; y++) {
+            BlockPos blockNode = column.atY(y);
+            if (isSourceLevel(this.storage.getStoredLevel(blockNode))) {
+               return;
+            }
+
+            this.storage.setStoredLevel(blockNode, 15);
+            if (y < neighborLowestSourceY || y == lowestSourceY) {
+               this.enqueueIncrease(blockNode, ADD_SKY_SOURCE_ENTRY);
             }
          }
       }
    }
 
-   private void addSourcesAbove(final BlockPos column, final SectionPos section, final int lowestSourceY, final int worldBottomY) {
-      int neighborLowestSourceY = Math.max(
-         Math.max(this.getLowestSourceY(column.west(), Integer.MIN_VALUE), this.getLowestSourceY(column.east(), Integer.MIN_VALUE)),
-         Math.max(this.getLowestSourceY(column.north(), Integer.MIN_VALUE), this.getLowestSourceY(column.south(), Integer.MIN_VALUE))
-      );
-      int startY = Math.max(lowestSourceY, worldBottomY);
+   void refreshSources(final ChunkPos pos, final ChunkSkyLightSources sources) {
+      SectionPos column = SectionPos.of(pos, 0);
+      BlockPos origin = column.origin();
+      int[] neighborSourceYs = new int[16 * 16];
+      for (int z = 0; z < 16; z++) {
+         for (int x = 0; x < 16; x++) {
+            neighborSourceYs[x + z * 16] = this.highestNeighborSourceY(origin.offsetExact(x, 0, z));
+         }
+      }
 
-      for (SectionPos sectionNode = section.withY(SectionPos.blockToSectionCoord(startY));
-         !this.storage.isAboveData(sectionNode);
-         sectionNode = sectionNode.offset(0, 1, 0)
-      ) {
-         if (this.storage.storingLightForSection(sectionNode)) {
-            int sectionBottomY = SectionPos.sectionToBlockCoord(sectionNode.y());
-            int sectionTopY = sectionBottomY + 15;
-
-            for (int y = Math.max(sectionBottomY, startY); y <= sectionTopY; y++) {
-               BlockPos blockNode = column.atY(y);
-               if (isSourceLevel(this.storage.getStoredLevel(blockNode))) {
-                  return;
-               }
-
-               this.storage.setStoredLevel(blockNode, 15);
-               if (y < neighborLowestSourceY || y == lowestSourceY) {
-                  this.enqueueIncrease(blockNode, ADD_SKY_SOURCE_ENTRY);
+      // 新建的层可能原本是 0 或 15，不能遇到与目标相等的一格就停止。
+      for (int sectionY : this.storage.sectionYs(column)) {
+         DataLayer layer = this.storage.getDataLayer(column.withY(sectionY), true);
+         int firstY = SectionPos.sectionToBlockCoord(sectionY);
+         for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+               int lowestSourceY = sources.getLowestSourceY(x, z);
+               int neighborLowestSourceY = neighborSourceYs[x + z * 16];
+               for (int localY = 0; localY < 16; localY++) {
+                  int y = firstY + localY;
+                  int oldLevel = layer.get(x, localY, z);
+                  if (y < lowestSourceY && isSourceLevel(oldLevel)) {
+                     BlockPos block = origin.offsetExact(x, y, z);
+                     this.storage.setStoredLevel(block, 0);
+                     this.enqueueDecrease(block, REMOVE_TOP_SKY_SOURCE_ENTRY);
+                  } else if (y >= lowestSourceY) {
+                     boolean propagates = y < neighborLowestSourceY || y == lowestSourceY;
+                     if (isSourceLevel(oldLevel) && !propagates) {
+                        continue;
+                     }
+                     BlockPos block = origin.offsetExact(x, y, z);
+                     if (!isSourceLevel(oldLevel)) {
+                        this.storage.setStoredLevel(block, 15);
+                     }
+                     if (propagates) {
+                        this.enqueueIncrease(block, ADD_SKY_SOURCE_ENTRY);
+                     }
+                  }
                }
             }
          }
@@ -134,7 +171,6 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
    @Override
    protected void propagateIncrease(final BlockPos fromNode, final long increaseData, final int fromLevel) {
       BlockState fromState = null;
-      int emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
 
       for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
          if (LightEngine.QueueEntry.shouldPropagateInDirection(increaseData, propagationDirection)) {
@@ -158,7 +194,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
                            );
                         }
 
-                        this.propagateFromEmptySections(toNode, propagationDirection, newToLevel, true, emptySectionsBelow);
+                        this.propagateFromEmptySections(fromNode, toNode, propagationDirection, newToLevel, true);
                      }
                   }
                }
@@ -169,7 +205,6 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
 
    @Override
    protected void propagateDecrease(final BlockPos fromNode, final long decreaseData) {
-      int emptySectionsBelow = this.countEmptySectionsBelowIfAtBorder(fromNode);
       int oldFromLevel = LightEngine.QueueEntry.getFromLevel(decreaseData);
 
       for (Direction propagationDirection : PROPAGATION_DIRECTIONS) {
@@ -181,7 +216,7 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
                   if (toLevel <= oldFromLevel - 1) {
                      this.storage.setStoredLevel(toNode, 0);
                      this.enqueueDecrease(toNode, LightEngine.QueueEntry.decreaseSkipOneDirection(toLevel, propagationDirection.getOpposite()));
-                     this.propagateFromEmptySections(toNode, propagationDirection, toLevel, false, emptySectionsBelow);
+                     this.propagateFromEmptySections(fromNode, toNode, propagationDirection, toLevel, false);
                   } else {
                      this.enqueueIncrease(toNode, LightEngine.QueueEntry.increaseOnlyOneDirection(toLevel, false, propagationDirection.getOpposite()));
                   }
@@ -191,66 +226,36 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
       }
    }
 
-   private int countEmptySectionsBelowIfAtBorder(final BlockPos blockNode) {
-      int y = blockNode.getY();
-      int localY = SectionPos.sectionRelative(y);
-      if (localY != 0) {
-         return 0;
-      }
-
-      short local = SectionPos.sectionRelativePos(blockNode);
-      int localX = SectionPos.sectionRelativeX(local);
-      int localZ = SectionPos.sectionRelativeZ(local);
-      if (localX != 0 && localX != 15 && localZ != 0 && localZ != 15) {
-         return 0;
-      }
-
-      SectionPos section = SectionPos.of(blockNode);
-      int sectionY = section.y();
-      int emptySectionsBelow = 0;
-
-      while (
-         emptySectionsBelow < 128
-            && !this.storage.storingLightForSection(section.withY(sectionY - emptySectionsBelow - 1))
-            && this.storage.hasLightDataAtOrBelow(sectionY - emptySectionsBelow - 1)
-      ) {
-         emptySectionsBelow++;
-      }
-
-      return emptySectionsBelow;
-   }
-
    private void propagateFromEmptySections(
-      final BlockPos toNode, final Direction propagationDirection, final int toLevel, final boolean increase, final int emptySectionsBelow
+      final BlockPos fromNode, final BlockPos toNode, final Direction propagationDirection, final int toLevel, final boolean increase
    ) {
-      if (emptySectionsBelow != 0) {
-         short local = SectionPos.sectionRelativePos(toNode);
-         if (crossedSectionEdge(propagationDirection, SectionPos.sectionRelativeX(local), SectionPos.sectionRelativeZ(local))) {
-            SectionPos section = SectionPos.of(toNode);
-            int sectionY = section.y() - 1;
-            int bottomSectionY = sectionY - emptySectionsBelow + 1;
+      short local = SectionPos.sectionRelativePos(toNode);
+      if (SectionPos.sectionRelative(fromNode.getY()) != 0
+         || !crossedSectionEdge(propagationDirection, SectionPos.sectionRelativeX(local), SectionPos.sectionRelativeZ(local))) {
+         return;
+      }
 
-            while (sectionY >= bottomSectionY) {
-               if (!this.storage.storingLightForSection(section.withY(sectionY))) {
-                  sectionY--;
-               } else {
-                  int sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
+      SectionPos fromSection = SectionPos.of(fromNode);
+      SectionPos toSection = SectionPos.of(toNode);
+      Integer belowGap = this.storage.sectionYs(fromSection.withY(0)).lower(fromSection.y());
+      var destinationYs = this.storage.sectionYs(toSection.withY(0)).headSet(toSection.y(), false);
+      if (belowGap != null) {
+         destinationYs = destinationYs.tailSet(belowGap, false);
+      }
 
-                  for (int localY = 15; localY >= 0; localY--) {
-                     BlockPos blockNode = toNode.atY(sectionMinY + localY);
-                     if (increase) {
-                        this.storage.setStoredLevel(blockNode, toLevel);
-                        if (toLevel > 1) {
-                           this.enqueueIncrease(blockNode, LightEngine.QueueEntry.increaseSkipOneDirection(toLevel, true, propagationDirection.getOpposite()));
-                        }
-                     } else {
-                        this.storage.setStoredLevel(blockNode, 0);
-                        this.enqueueDecrease(blockNode, LightEngine.QueueEntry.decreaseSkipOneDirection(toLevel, propagationDirection.getOpposite()));
-                     }
-                  }
-
-                  sectionY--;
+      for (int sectionY : destinationYs.descendingSet()) {
+         int sectionMinY = SectionPos.sectionToBlockCoord(sectionY);
+         for (int localY = 15; localY >= 0; localY--) {
+            BlockPos blockNode = toNode.atY(sectionMinY + localY);
+            int oldLevel = this.storage.getStoredLevel(blockNode);
+            if (increase && oldLevel < toLevel) {
+               this.storage.setStoredLevel(blockNode, toLevel);
+               if (toLevel > 1) {
+                  this.enqueueIncrease(blockNode, LightEngine.QueueEntry.increaseSkipOneDirection(toLevel, true, propagationDirection.getOpposite()));
                }
+            } else if (!increase && oldLevel != 0 && oldLevel <= toLevel) {
+               this.storage.setStoredLevel(blockNode, 0);
+               this.enqueueDecrease(blockNode, LightEngine.QueueEntry.decreaseSkipOneDirection(oldLevel, propagationDirection.getOpposite()));
             }
          }
       }
@@ -271,13 +276,13 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
       super.setLightEnabled(pos, enable);
       if (enable) {
          ChunkSkyLightSources sources = Objects.requireNonNullElse(this.getChunkSources(pos), this.emptyChunkSources);
-         int highestNonSourceY = sources.getHighestLowestSourceY() - 1;
-         int lowestFullySourceSectionY = SectionPos.blockToSectionCoord(highestNonSourceY) + 1;
+         int highestSourceY = sources.getHighestLowestSourceY();
+         int lowestFullySourceSectionY = highestSourceY == ChunkSkyLightSources.NEGATIVE_INFINITY
+            ? Integer.MIN_VALUE
+            : SectionPos.blockToSectionCoord(highestSourceY - 1) + 1;
          SectionPos zeroNode = SectionPos.of(pos, 0);
-         int topSectionY = this.storage.getTopSectionY(zeroNode);
-         int bottomSectionY = Math.max(this.storage.getBottomSectionY(), lowestFullySourceSectionY);
 
-         for (int sectionY = topSectionY - 1; sectionY >= bottomSectionY; sectionY--) {
+         for (int sectionY : this.storage.sectionYs(zeroNode).tailSet(lowestFullySourceSectionY, true)) {
             DataLayer dataLayer = this.storage.getDataLayerToWrite(zeroNode.withY(sectionY));
             if (dataLayer != null && dataLayer.isEmpty()) {
                dataLayer.fill(15);
@@ -295,11 +300,9 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
       ChunkSkyLightSources southSources = Objects.requireNonNullElse(this.getChunkSources(pos.offset(0L, 1L)), this.emptyChunkSources);
       ChunkSkyLightSources westSources = Objects.requireNonNullElse(this.getChunkSources(pos.offset(-1L, 0L)), this.emptyChunkSources);
       ChunkSkyLightSources eastSources = Objects.requireNonNullElse(this.getChunkSources(pos.offset(1L, 0L)), this.emptyChunkSources);
-      int topSectionY = this.storage.getTopSectionY(zeroNode);
-      int bottomSectionY = this.storage.getBottomSectionY();
       BlockPos origin = zeroNode.origin();
 
-      for (int sectionY = topSectionY - 1; sectionY >= bottomSectionY; sectionY--) {
+      for (int sectionY : this.storage.sectionYs(zeroNode).descendingSet()) {
          SectionPos sectionNode = zeroNode.withY(sectionY);
          DataLayer dataLayer = this.storage.getDataLayerToWrite(sectionNode);
          if (dataLayer != null) {

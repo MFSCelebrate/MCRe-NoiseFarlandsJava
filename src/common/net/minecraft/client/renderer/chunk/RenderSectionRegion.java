@@ -1,9 +1,10 @@
 package net.minecraft.client.renderer.chunk;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,20 +17,21 @@ import org.jspecify.annotations.Nullable;
 @OnlyIn(Dist.CLIENT)
 public class RenderSectionRegion implements BlockAndTintGetter {
    public static final int RADIUS = 1;
-   public static final int SIZE = 3;
-   private final int minSectionX;
+   public static final int SIZE = RADIUS * 2 + 1;
+   private final long minSectionX;
    private final int minSectionY;
-   private final int minSectionZ;
+   private final long minSectionZ;
    private final SectionCopy[] sections;
-   private final ClientLevel level;
+   private final BlockAndTintGetter level;
    private final CardinalLighting cardinalLighting;
    private final LevelLightEngine lightEngine;
 
-   public RenderSectionRegion(final ClientLevel level, final int minSectionX, final int minSectionY, final int minSectionZ, final SectionCopy[] sections) {
+   public RenderSectionRegion(final BlockAndTintGetter level, final SectionPos minSection, final SectionCopy[] sections) {
       this.level = level;
-      this.minSectionX = minSectionX;
-      this.minSectionY = minSectionY;
-      this.minSectionZ = minSectionZ;
+      ChunkPos minChunk = minSection.chunk();
+      this.minSectionX = minChunk.x();
+      this.minSectionY = minSection.y();
+      this.minSectionZ = minChunk.z();
       this.sections = sections;
       this.cardinalLighting = level.cardinalLighting();
       this.lightEngine = level.getLightEngine();
@@ -37,23 +39,12 @@ public class RenderSectionRegion implements BlockAndTintGetter {
 
    @Override
    public BlockState getBlockState(final BlockPos pos) {
-      return this.getSectionRelative(
-            this.relativeSection((int)pos.getXAsLong(), this.minSectionX),
-            this.relativeSection(pos.getY(), this.minSectionY),
-            this.relativeSection((int)pos.getZAsLong(), this.minSectionZ)
-         )
-         .getBlockState(pos);
+      return this.getSection(pos).getBlockState(pos);
    }
 
    @Override
    public FluidState getFluidState(final BlockPos pos) {
-      return this.getSectionRelative(
-            this.relativeSection((int)pos.getXAsLong(), this.minSectionX),
-            this.relativeSection(pos.getY(), this.minSectionY),
-            this.relativeSection((int)pos.getZAsLong(), this.minSectionZ)
-         )
-         .getBlockState(pos)
-         .getFluidState();
+      return this.getBlockState(pos).getFluidState();
    }
 
    @Override
@@ -68,22 +59,14 @@ public class RenderSectionRegion implements BlockAndTintGetter {
 
    @Override
    public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
-      return this.getSectionRelative(
-            this.relativeSection((int)pos.getXAsLong(), this.minSectionX),
-            this.relativeSection(pos.getY(), this.minSectionY),
-            this.relativeSection((int)pos.getZAsLong(), this.minSectionZ)
-         )
-         .getBlockEntity(pos);
+      return this.getSection(pos).getBlockEntity(pos);
    }
 
-   private SectionCopy getSectionRelative(final int relSectionX, final int relSectionY, final int relSectionZ) {
-      return this.sections[relSectionX + relSectionY * 3 + relSectionZ * 9];
-   }
-
-   private int relativeSection(final int posCoord, final int minSectionCoord) {
-      long diff = Integer.toUnsignedLong(posCoord) - ((long)minSectionCoord << 4 & 4294967295L) & 4294967295L;
-      long signedDiff = diff >= 2147483648L ? diff - 4294967296L : diff;
-      return (int)(signedDiff >> 4);
+   private SectionCopy getSection(final BlockPos pos) {
+      int relSectionX = Math.toIntExact(SectionPos.blockToSectionCoord(pos.getXAsLong()) - this.minSectionX);
+      int relSectionY = SectionPos.blockToSectionCoord(pos.getY()) - this.minSectionY;
+      int relSectionZ = Math.toIntExact(SectionPos.blockToSectionCoord(pos.getZAsLong()) - this.minSectionZ);
+      return this.sections[index(relSectionX, relSectionY, relSectionZ)];
    }
 
    @Override
@@ -101,7 +84,7 @@ public class RenderSectionRegion implements BlockAndTintGetter {
       return this.level.getHeight();
    }
 
-   public static int index(final int minSectionX, final int minSectionY, final int minSectionZ, final int sectionX, final int sectionY, final int sectionZ) {
-      return sectionX - minSectionX + (sectionY - minSectionY) * 3 + (sectionZ - minSectionZ) * 3 * 3;
+   static int index(final int relSectionX, final int relSectionY, final int relSectionZ) {
+      return relSectionX + (relSectionY + relSectionZ * SIZE) * SIZE;
    }
 }

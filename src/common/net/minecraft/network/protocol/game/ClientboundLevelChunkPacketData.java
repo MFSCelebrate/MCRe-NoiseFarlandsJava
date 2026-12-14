@@ -38,8 +38,9 @@ public class ClientboundLevelChunkPacketData {
             .stream()
             .filter(entryx -> ((Heightmap.Types)entryx.getKey()).sendToClient())
             .collect(Collectors.toMap(Entry::getKey, entryx -> (long[])((Heightmap)entryx.getValue()).getRawData().clone()));
-        this.buffer = new byte[calculateChunkSize(levelChunk)];
-        extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk);
+        List<Entry<Integer, LevelChunkSection>> sections = sendableSections(levelChunk);
+        this.buffer = new byte[calculateChunkSize(sections)];
+        extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), sections);
         this.blockEntitiesData = Lists.newArrayList();
 
         for (Entry<BlockPos, BlockEntity> entry : levelChunk.getBlockEntities().entrySet()) {
@@ -93,10 +94,10 @@ public class ClientboundLevelChunkPacketData {
         return out;
     }
 
-    private static int calculateChunkSize(final LevelChunk chunk) {
+    private static int calculateChunkSize(final List<Entry<Integer, LevelChunkSection>> sections) {
         int total = 0;
         // 🔧 MCRe：窗口过滤 + 每 section 带绝对 sectionY（5 = varInt 上限）
-        for (java.util.Map.Entry<Integer, net.minecraft.world.level.chunk.LevelChunkSection> e : sendableSections(chunk)) {
+        for (Entry<Integer, LevelChunkSection> e : sections) {
             total += 5 + e.getValue().getSerializedSize();
         }
         return total + 5;
@@ -108,10 +109,9 @@ public class ClientboundLevelChunkPacketData {
         return buffer;
     }
 
-    public static void extractChunkData(final FriendlyByteBuf buffer, final LevelChunk chunk) {
+    private static void extractChunkData(final FriendlyByteBuf buffer, final List<Entry<Integer, LevelChunkSection>> toSend) {
         // 🔧 MCRe：写入 section 数量 + 每节 (绝对 sectionY, data)——支持任意高度世界，
         // 不再依赖服务端/客户端 layout 一致的顺序数组
-        java.util.List<java.util.Map.Entry<Integer, net.minecraft.world.level.chunk.LevelChunkSection>> toSend = sendableSections(chunk);
         buffer.writeVarInt(toSend.size());
         for (java.util.Map.Entry<Integer, net.minecraft.world.level.chunk.LevelChunkSection> e : toSend) {
             buffer.writeVarInt(e.getKey());

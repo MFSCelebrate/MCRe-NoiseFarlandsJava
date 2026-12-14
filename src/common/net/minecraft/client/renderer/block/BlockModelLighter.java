@@ -650,8 +650,7 @@ public class BlockModelLighter {
             return map;
         });
         private final LightCoordsUtil.BrightnessGetter cachedBrightnessGetter = (level, pos) -> {
-            BlockPos key = pos;
-            int cached = this.colorCache.getOrDefault(key, Integer.MAX_VALUE);
+            int cached = this.colorCache.getOrDefault(pos, Integer.MAX_VALUE);
             if (cached != Integer.MAX_VALUE) {
                 return cached;
             }
@@ -661,7 +660,8 @@ public class BlockModelLighter {
                 this.colorCache.remove(this.colorCache.keySet().iterator().next());
             }
 
-            this.colorCache.put(key, value);
+            // 邻居采样会复用 MutableBlockPos，缓存键不能随采样位置变化。
+            this.colorCache.put(pos.immutable(), value);
             return value;
         };
 
@@ -680,9 +680,8 @@ public class BlockModelLighter {
         }
 
         public float getShadeBrightness(final BlockState state, final BlockAndTintGetter level, final BlockPos pos) {
-            BlockPos key = pos;
             if (this.enabled) {
-                float cached = this.brightnessCache.getOrDefault(key, Float.NaN);
+                float cached = this.brightnessCache.getOrDefault(pos, Float.NaN);
                 if (!Float.isNaN(cached)) {
                     return cached;
                 }
@@ -694,7 +693,7 @@ public class BlockModelLighter {
                     this.brightnessCache.remove(this.brightnessCache.keySet().iterator().next());
                 }
 
-                this.brightnessCache.put(key, brightness);
+                this.brightnessCache.put(pos.immutable(), brightness);
             }
 
             return brightness;

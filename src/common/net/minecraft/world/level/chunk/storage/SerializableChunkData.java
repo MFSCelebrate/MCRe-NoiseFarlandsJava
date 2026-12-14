@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.Map.Entry;
 import net.minecraft.Optionull;
 import net.minecraft.core.BlockPos;
@@ -107,6 +108,8 @@ public record SerializableChunkData(
     public static final String Z_POS_TAG = "zPos";
     public static final String HEIGHTMAPS_TAG = "Heightmaps";
     public static final String IS_LIGHT_ON_TAG = "isLightOn";
+    private static final String LIGHT_DATA_VERSION_TAG = "MCReLightDataVersion";
+    private static final int LIGHT_DATA_VERSION = 1;
     public static final String SECTIONS_TAG = "sections";
     public static final String BLOCK_LIGHT_TAG = "BlockLight";
     public static final String SKY_LIGHT_TAG = "SkyLight";
@@ -124,7 +127,9 @@ public record SerializableChunkData(
         long inhabitedTime = chunkData.getLongOr("InhabitedTime", 0L);
         ChunkStatus status = chunkData.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
         UpgradeData upgradeData = chunkData.getCompound("UpgradeData").map(tag -> new UpgradeData(tag, levelHeight)).orElse(UpgradeData.EMPTY);
-        boolean lightCorrect = chunkData.getBooleanOr("isLightOn", false);
+        // 没有版本标记的存档可能缺少窗口外和全零光照层，即使 isLightOn 为 true 也必须重算。
+        boolean lightCorrect = chunkData.getBooleanOr(IS_LIGHT_ON_TAG, false)
+            && chunkData.getIntOr(LIGHT_DATA_VERSION_TAG, 0) == LIGHT_DATA_VERSION;
         BlendingData.Packed blendingData = chunkData.read("blending_data", BlendingData.Packed.CODEC).orElse(null);
         BelowZeroRetrogen belowZeroRetrogen = chunkData.read("below_zero_retrogen", BelowZeroRetrogen.CODEC).orElse(null);
         long[] carvingMask = chunkData.getLongArray("carving_mask").orElse(null);
@@ -165,17 +170,21 @@ public record SerializableChunkData(
             Optional<CompoundTag> maybeSectionTag = sectionTags.getCompound(i);
             if (!maybeSectionTag.isEmpty()) {
                 CompoundTag sectionTag = maybeSectionTag.get();
-                int y = sectionTag.getByteOr("Y", (byte)0);
-                LevelChunkSection section;
-                if (y >= levelHeight.getMinSectionY() && y <= levelHeight.getMaxSectionY()) {
-                    PalettedContainer<BlockState> blocks = sectionTag.getCompound("block_states")
+                int y = sectionTag.getIntOr("Y", 0);
+                long bottomY = 16L * y;
+                long maxBuildY = (long)levelHeight.getMinY() + levelHeight.getHeight() - 1;
+                LevelChunkSection section = null;
+                var blockStatesTag = sectionTag.getCompound("block_states");
+                var biomesTag = sectionTag.getCompound("biomes");
+                if (bottomY <= maxBuildY && bottomY + 15 >= levelHeight.getMinY() && (blockStatesTag.isPresent() || biomesTag.isPresent())) {
+                    PalettedContainer<BlockState> blocks = blockStatesTag
                         .map(
                             container -> blockStatesCodec.parse(NbtOps.INSTANCE, container)
                                 .promotePartial(msg -> logErrors(chunkPos, y, msg))
                                 .getOrThrow(SerializableChunkData.ChunkReadException::new)
                         )
                         .orElseGet(containerFactory::createForBlockStates);
-                    PalettedContainerRO<Holder<Biome>> biomes = sectionTag.getCompound("biomes")
+                    PalettedContainerRO<Holder<Biome>> biomes = biomesTag
                         .map(
                             container -> biomesCodec.parse(NbtOps.INSTANCE, container)
                                 .promotePartial(msg -> logErrors(chunkPos, y, msg))
@@ -183,8 +192,6 @@ public record SerializableChunkData(
                         )
                         .orElseGet(containerFactory::createForBiomes);
                     section = new LevelChunkSection(blocks, biomes);
-                } else {
-                    section = null;
                 }
 
                 DataLayer blockLight = sectionTag.getByteArray("BlockLight").map(DataLayer::new).orElse(null);
@@ -232,13 +239,16 @@ public record SerializableChunkData(
         for (SerializableChunkData.SectionData section : this.sectionData) {
             SectionPos sectionPos = SectionPos.of(pos, section.y);
             if (section.chunkSection != null) {
-                sections[level.getSectionIndexFromSectionY(section.y)] = section.chunkSection;
+                long sectionIndex = (long)section.y - level.getMinSectionY();
+                if (sectionIndex >= 0 && sectionIndex < sections.length) {
+                    sections[(int)sectionIndex] = section.chunkSection;
+                }
                 poiManager.checkConsistencyWithBlocks(sectionPos, section.chunkSection);
             }
 
             boolean hasBlockLight = section.blockLight != null;
             boolean hasSkyLight = skyLight && section.skyLight != null;
-            if (hasBlockLight || hasSkyLight) {
+            if (this.lightCorrect && (hasBlockLight || hasSkyLight)) {
                 if (!loadedAnyLight) {
                     lightEngine.retainData(pos, true);
                     loadedAnyLight = true;
@@ -292,14 +302,11 @@ public record SerializableChunkData(
 
         // 🔧 MCRe：窗口化——sectionData 自带绝对 sectionY，读回后回注 allSections，
         // 保证超高世界（超出窗口的 section）也能从存档还原，不受窗口数组钳制
-        if (chunk instanceof net.minecraft.world.level.chunk.WindowedChunk windowed) {
-            for (SerializableChunkData.SectionData sectionData : this.sectionData) {
-                if (sectionData.chunkSection != null) {
-                    chunk.setSectionAt(sectionData.y, sectionData.chunkSection);
-                    // 🔧 MCRe 分带生成（阶段 1）：存档里存在的 section 视为已生成——
-                    // 避免分带触发重复生成（否则会覆盖玩家在高 Y 带的建筑）
-                    chunk.markSectionGenerated(sectionData.y);
-                }
+        for (SerializableChunkData.SectionData sectionData : this.sectionData) {
+            if (sectionData.chunkSection != null) {
+                chunk.setSectionAt(sectionData.y, sectionData.chunkSection);
+                // 只有存档里的地形能证明这一层已经生成，光照层也可能来自相邻 section。
+                chunk.markSectionGenerated(sectionData.y);
             }
         }
 
@@ -350,48 +357,40 @@ public record SerializableChunkData(
         LOGGER.error("Recoverable errors when loading section [{}, {}, {}]: {}", pos.x(), sectionY, pos.z(), message);
     }
 
+    static List<SerializableChunkData.SectionData> copySections(final ChunkAccess chunk, final LevelLightEngine lightEngine) {
+        ChunkPos pos = chunk.getPos();
+        Map<Integer, DataLayer> blockLayers = lightEngine.getColumnData(LightLayer.BLOCK, pos, true);
+        Map<Integer, DataLayer> skyLayers = lightEngine.getColumnData(LightLayer.SKY, pos, true);
+        Map<Integer, LevelChunkSection> terrain = chunk.windowedAllSections();
+        Set<Integer> sectionYs = new TreeSet<>(blockLayers.keySet());
+        sectionYs.addAll(skyLayers.keySet());
+        terrain.forEach((sectionY, section) -> {
+            if (!section.hasOnlyAir()) {
+                sectionYs.add(sectionY);
+            }
+        });
+
+        List<SerializableChunkData.SectionData> result = new ArrayList<>(sectionYs.size());
+        for (int sectionY : sectionYs) {
+            LevelChunkSection section = terrain.get(sectionY);
+            DataLayer blockLight = blockLayers.get(sectionY);
+            DataLayer skyLight = skyLayers.get(sectionY);
+            // 缺层允许天空光从上方取值，显式全零层则必须保留。
+            result.add(new SerializableChunkData.SectionData(
+                sectionY, section == null || section.hasOnlyAir() ? null : section.copy(),
+                blockLight == null ? null : blockLight.copy(), skyLight == null ? null : skyLight.copy()
+            ));
+        }
+        return result;
+    }
+
     public static SerializableChunkData copyOf(final ServerLevel level, final ChunkAccess chunk) {
         if (!chunk.canBeSerialized()) {
             throw new IllegalArgumentException("Chunk can't be serialized: " + chunk);
         }
 
         ChunkPos pos = chunk.getPos();
-        List<SerializableChunkData.SectionData> sectionData = new ArrayList<>();
-        LevelChunkSection[] chunkSections = chunk.getSections();
-        LevelLightEngine lightEngine = level.getChunkSource().getLightEngine();
-
-        // 🔧 MCRe：窗口化——遍历 allSections 无限仓库（绝对 sectionY），
-        // 保证超高世界（超出窗口）的 section 也能写入存档，不再受窗口数组钳制
-        if (chunk instanceof net.minecraft.world.level.chunk.WindowedChunk windowedChunk) {
-            java.util.List<java.util.Map.Entry<Integer, LevelChunkSection>> all =
-                new java.util.ArrayList<>(windowedChunk.windowedAllSections().entrySet());
-            all.sort(java.util.Comparator.comparingInt(java.util.Map.Entry::getKey));
-            for (java.util.Map.Entry<Integer, LevelChunkSection> e : all) {
-                int sectionY = e.getKey();
-                LevelChunkSection section = e.getValue();
-                DataLayer sourceBlockLight = lightEngine.getLayerListener(LightLayer.BLOCK).getDataLayerData(SectionPos.of(pos, sectionY));
-                DataLayer sourceSkyLight = lightEngine.getLayerListener(LightLayer.SKY).getDataLayerData(SectionPos.of(pos, sectionY));
-                DataLayer blockLight = sourceBlockLight != null && !sourceBlockLight.isEmpty() ? sourceBlockLight.copy() : null;
-                DataLayer skyLight = sourceSkyLight != null && !sourceSkyLight.isEmpty() ? sourceSkyLight.copy() : null;
-                if (section != null && !section.hasOnlyAir() || blockLight != null || skyLight != null) {
-                    LevelChunkSection sectionCopy = section != null ? section.copy() : null;
-                    sectionData.add(new SerializableChunkData.SectionData(sectionY, sectionCopy, blockLight, skyLight));
-                }
-            }
-        } else {
-            for (int sectionY = lightEngine.getMinLightSection(); sectionY < lightEngine.getMaxLightSection(); sectionY++) {
-                int sectionIndex = chunk.getSectionIndexFromSectionY(sectionY);
-                boolean hasSection = sectionIndex >= 0 && sectionIndex < chunkSections.length;
-                DataLayer sourceBlockLight = lightEngine.getLayerListener(LightLayer.BLOCK).getDataLayerData(SectionPos.of(pos, sectionY));
-                DataLayer sourceSkyLight = lightEngine.getLayerListener(LightLayer.SKY).getDataLayerData(SectionPos.of(pos, sectionY));
-                DataLayer blockLight = sourceBlockLight != null && !sourceBlockLight.isEmpty() ? sourceBlockLight.copy() : null;
-                DataLayer skyLight = sourceSkyLight != null && !sourceSkyLight.isEmpty() ? sourceSkyLight.copy() : null;
-                if (hasSection || blockLight != null || skyLight != null) {
-                    LevelChunkSection section = hasSection ? chunkSections[sectionIndex].copy() : null;
-                    sectionData.add(new SerializableChunkData.SectionData(sectionY, section, blockLight, skyLight));
-                }
-            }
-        }
+        List<SerializableChunkData.SectionData> sectionData = copySections(chunk, level.getChunkSource().getLightEngine());
 
         List<CompoundTag> blockEntities = new ArrayList<>(chunk.getBlockEntitiesPos().size());
 
@@ -507,14 +506,15 @@ public record SerializableChunkData(
             }
 
             if (!sectionTag.isEmpty()) {
-                sectionTag.putByte("Y", (byte)section.y);
+                sectionTag.putInt("Y", section.y);
                 sectionTags.add(sectionTag);
             }
         }
 
         tag.put("sections", sectionTags);
         if (this.lightCorrect) {
-            tag.putBoolean("isLightOn", true);
+            tag.putBoolean(IS_LIGHT_ON_TAG, true);
+            tag.putInt(LIGHT_DATA_VERSION_TAG, LIGHT_DATA_VERSION);
         }
 
         ListTag blockEntityTags = new ListTag();

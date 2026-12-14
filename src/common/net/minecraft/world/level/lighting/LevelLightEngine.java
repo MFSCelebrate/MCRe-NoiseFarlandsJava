@@ -1,11 +1,17 @@
 package net.minecraft.world.level.lighting;
 
+import java.util.Map;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +20,7 @@ public class LevelLightEngine implements LightEventListener {
     public static final LevelLightEngine EMPTY = new LevelLightEngine();
     protected final LevelHeightAccessor levelHeightAccessor;
     private final @Nullable LightEngine<?, ?> blockEngine;
-    private final @Nullable LightEngine<?, ?> skyEngine;
+    private final @Nullable SkyLightEngine skyEngine;
 
     public LevelLightEngine(final LightChunkGetter chunkSource, final boolean hasBlockLight, final boolean hasSkyLight) {
         this.levelHeightAccessor = chunkSource.getLevel();
@@ -46,13 +52,17 @@ public class LevelLightEngine implements LightEventListener {
 
     @Override
     public int runLightUpdates() {
+        return this.runLightUpdates(null);
+    }
+
+    protected final int runLightUpdates(final @Nullable BiConsumer<LightLayer, SectionPos> onPublished) {
         int count = 0;
         if (this.blockEngine != null) {
-            count += this.blockEngine.runLightUpdates();
+            count += this.blockEngine.runLightUpdates(onPublished);
         }
 
         if (this.skyEngine != null) {
-            count += this.skyEngine.runLightUpdates();
+            count += this.skyEngine.runLightUpdates(onPublished);
         }
 
         return count;
@@ -91,11 +101,75 @@ public class LevelLightEngine implements LightEventListener {
         }
     }
 
+    protected final void updateGeneratedSectionLight(final ChunkAccess chunk, final int minSectionY, final int maxSectionY) {
+        ChunkPos pos = chunk.getPos();
+        for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
+            LevelChunkSection section = chunk.getSectionAt(sectionY);
+            SectionPos sectionPos = SectionPos.of(pos, sectionY);
+            boolean empty = section == null || section.hasOnlyAir();
+            if (this.blockEngine != null) {
+                this.blockEngine.updateSectionStatus(sectionPos, empty);
+            }
+            if (this.skyEngine != null) {
+                this.skyEngine.updateSectionStatus(sectionPos, empty);
+            }
+        }
+
+        ChunkSkyLightSources sources = chunk.getSkyLightSources();
+        if (this.skyEngine != null) {
+            this.skyEngine.refreshSources(pos, sources);
+        }
+
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
+            LevelChunkSection section = chunk.getSectionAt(sectionY);
+            if (section == null || section.hasOnlyAir()) {
+                continue;
+            }
+
+            SectionPos sectionPos = SectionPos.of(pos, sectionY);
+            BlockPos origin = sectionPos.origin();
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    int lowestSourceY = sources.getLowestSourceY(x, z);
+                    for (int y = 0; y < 16; y++) {
+                        BlockState state = section.getBlockState(x, y, z);
+                        // 分带只填原先无地形的 section，光学性质与空气相同的方块无需进队列。
+                        if (LightEngine.hasDifferentLightProperties(air, state)) {
+                            BlockPos block = origin.offsetExact(x, y, z);
+                            if (this.blockEngine != null) {
+                                this.blockEngine.checkBlock(block);
+                            }
+                            if (this.skyEngine != null) {
+                                this.skyEngine.checkLightAtBlock(block, sectionPos, lowestSourceY);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public LayerLightEventListener getLayerListener(final LightLayer layer) {
         if (layer == LightLayer.BLOCK) {
             return this.blockEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.blockEngine;
         } else {
             return this.skyEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.skyEngine;
+        }
+    }
+
+    public Map<Integer, DataLayer> getColumnData(final LightLayer layer, final ChunkPos pos, final boolean includeQueued) {
+        LightEngine<?, ?> engine = layer == LightLayer.BLOCK ? this.blockEngine : this.skyEngine;
+        return engine == null ? Map.of() : engine.storage.columnData(SectionPos.of(pos, 0), includeQueued);
+    }
+
+    public void clearColumnLightData(final ChunkPos pos) {
+        SectionPos column = SectionPos.of(pos, 0);
+        if (this.blockEngine != null) {
+            this.blockEngine.storage.clearColumnData(column);
+        }
+        if (this.skyEngine != null) {
+            this.skyEngine.storage.clearColumnData(column);
         }
     }
 

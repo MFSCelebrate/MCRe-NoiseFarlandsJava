@@ -182,8 +182,7 @@ public class ChunkHolder extends GenerationChunkHolder {
                 List<ServerPlayer> borderPlayers = this.playerProvider.getPlayers(this.pos, true);
                 if (!borderPlayers.isEmpty()) {
                     ClientboundLightUpdatePacket lightPacket = new ClientboundLightUpdatePacket(
-                        chunk.getPos(), this.lightEngine, this.skyChangedLightSections, this.blockChangedLightSections,
-                        chunk.getMinSectionY(), chunk.getMaxSectionY()
+                        chunk.getPos(), this.lightEngine, this.skyChangedLightSections, this.blockChangedLightSections
                     );
                     this.broadcast(borderPlayers, lightPacket);
                 }

@@ -1,11 +1,11 @@
 package net.minecraft.world.level.lighting;
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.FarLandsYScan;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +27,7 @@ public class ChunkSkyLightSources {
     public static final int NEGATIVE_INFINITY = Integer.MIN_VALUE;
     private final int minY;
     /** 🔧 MCRe：列号 → 绝对 sourceY（替代 BitStorage 相对值，支持任意高度） */
-    private final Int2IntOpenHashMap sourceMap = new Int2IntOpenHashMap();
+    private volatile Int2IntOpenHashMap sourceMap = new Int2IntOpenHashMap();
     private final BlockPos.MutableBlockPos mutablePos1 = new BlockPos.MutableBlockPos();
     private final BlockPos.MutableBlockPos mutablePos2 = new BlockPos.MutableBlockPos();
 
@@ -36,50 +36,54 @@ public class ChunkSkyLightSources {
     }
 
     public void fillFrom(final ChunkAccess chunk) {
-        int maxSectionIndex = chunk.getHighestFilledSectionIndex();
-        if (maxSectionIndex == -1) {
-            this.fill(this.minY);
-        } else {
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    int initialEdgeY = Math.max(this.findLowestSourceY(chunk, maxSectionIndex, x, z), this.minY);
-                    this.set(index(x, z), initialEdgeY);
+        List<Map.Entry<Integer, LevelChunkSection>> sections = nonEmptySections(chunk);
+        Int2IntOpenHashMap sources = new Int2IntOpenHashMap();
+        for (int z = 0; z < SIZE; z++) {
+            for (int x = 0; x < SIZE; x++) {
+                int y = this.findLowestSourceY(sections, x, z);
+                if (y != this.minY) {
+                    sources.put(index(x, z), y);
                 }
             }
         }
+        this.sourceMap = sources;
     }
 
-    private int findLowestSourceY(final ChunkAccess chunk, final int topSectionIndex, final int x, final int z) {
-        int topY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(topSectionIndex) + 1);
-        BlockPos.MutableBlockPos topPos = this.mutablePos1.set(x, topY, z);
-        BlockPos.MutableBlockPos bottomPos = this.mutablePos2.setWithOffset(topPos, Direction.DOWN);
-        BlockState topState = Blocks.AIR.defaultBlockState();
+    private static List<Map.Entry<Integer, LevelChunkSection>> nonEmptySections(final ChunkAccess chunk) {
+        return chunk.windowedAllSections().entrySet().stream()
+            .filter(entry -> !entry.getValue().hasOnlyAir())
+            .sorted(Map.Entry.<Integer, LevelChunkSection>comparingByKey().reversed())
+            .toList();
+    }
 
-        for (int sectionIndex = topSectionIndex; sectionIndex >= 0; sectionIndex--) {
-            LevelChunkSection section = chunk.getSection(sectionIndex);
-            if (section.hasOnlyAir()) {
-                topState = Blocks.AIR.defaultBlockState();
-                int sectionY = chunk.getSectionYFromSectionIndex(sectionIndex);
-                topPos.setY(SectionPos.sectionToBlockCoord(sectionY));
-                bottomPos.setY(topPos.getY() - 1);
-            } else {
-                for (int y = 15; y >= 0; y--) {
-                    BlockState bottomState = section.getBlockState(x, y, z);
-                    if (isEdgeOccluded(topState, bottomState)) {
-                        return topPos.getY();
-                    }
+    private int findLowestSourceY(final List<Map.Entry<Integer, LevelChunkSection>> sections, final int x, final int z) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState topState = air;
+        int previousBottomY = this.minY;
 
-                    topState = bottomState;
-                    topPos.set(bottomPos);
-                    bottomPos.move(Direction.DOWN);
+        for (Map.Entry<Integer, LevelChunkSection> entry : sections) {
+            int sectionBottomY = SectionPos.sectionToBlockCoord(entry.getKey());
+            if (previousBottomY != (long)sectionBottomY + SIZE) {
+                // 空档只需检查和上方 section 的交界，空档内部没有遮挡。
+                if (isEdgeOccluded(topState, air)) {
+                    return previousBottomY;
                 }
+                topState = air;
             }
+            for (int y = SIZE - 1; y >= 0; y--) {
+                BlockState bottomState = entry.getValue().getBlockState(x, y, z);
+                if (isEdgeOccluded(topState, bottomState)) {
+                    return sectionBottomY + y + 1;
+                }
+                topState = bottomState;
+            }
+            previousBottomY = sectionBottomY;
         }
 
-        return this.minY;
+        return previousBottomY > (long)this.minY + 1 && isEdgeOccluded(topState, air) ? previousBottomY : this.minY;
     }
 
-    public boolean update(final BlockGetter level, final int x, final int y, final int z) {
+    public boolean update(final ChunkAccess chunk, final int x, final int y, final int z) {
         int upperEdgeY = y + 1;
         int index = index(x, z);
         int currentLowestSourceY = this.get(index);
@@ -88,25 +92,24 @@ public class ChunkSkyLightSources {
         }
 
         BlockPos topPos = this.mutablePos1.set(x, y + 1, z);
-        BlockState topState = level.getBlockState(topPos);
+        BlockState topState = chunk.getBlockState(topPos);
         BlockPos middlePos = this.mutablePos2.set(x, y, z);
-        BlockState middleState = level.getBlockState(middlePos);
-        if (this.updateEdge(level, index, currentLowestSourceY, topPos, topState, middlePos, middleState)) {
+        BlockState middleState = chunk.getBlockState(middlePos);
+        if (this.updateEdge(chunk, index, currentLowestSourceY, topPos, topState, middleState)) {
             return true;
         }
 
         BlockPos bottomPos = this.mutablePos1.set(x, y - 1, z);
-        BlockState bottomState = level.getBlockState(bottomPos);
-        return this.updateEdge(level, index, currentLowestSourceY, middlePos, middleState, bottomPos, bottomState);
+        BlockState bottomState = chunk.getBlockState(bottomPos);
+        return this.updateEdge(chunk, index, currentLowestSourceY, middlePos, middleState, bottomState);
     }
 
     private boolean updateEdge(
-        final BlockGetter level,
+        final ChunkAccess chunk,
         final int index,
         final int oldTopEdgeY,
         final BlockPos topPos,
         final BlockState topState,
-        final BlockPos bottomPos,
         final BlockState bottomState
     ) {
         int checkedEdgeY = topPos.getY();
@@ -116,33 +119,13 @@ public class ChunkSkyLightSources {
                 return true;
             }
         } else if (checkedEdgeY == oldTopEdgeY) {
-            this.set(index, this.findLowestSourceBelow(level, bottomPos, bottomState));
+            int x = SectionPos.sectionRelative(topPos.getXAsLong());
+            int z = SectionPos.sectionRelative(topPos.getZAsLong());
+            this.set(index, this.findLowestSourceY(nonEmptySections(chunk), x, z));
             return true;
         }
 
         return false;
-    }
-
-    private int findLowestSourceBelow(final BlockGetter level, final BlockPos startPos, final BlockState startState) {
-        BlockPos.MutableBlockPos topPos = this.mutablePos1.set(startPos);
-        BlockPos.MutableBlockPos bottomPos = this.mutablePos2.setWithOffset(startPos, Direction.DOWN);
-        BlockState topState = startState;
-        // 🔧 MCRe：钳制下扫深度——超高世界下 vanilla 会从 startPos 扫到 minY（可达 21 亿次，每格读方块）
-        // 正常游玩时实际距离远小于上限；钳制后区间内无遮挡 → 保守返回 minY（该列近似无光源）
-        final int scanBottom = Math.max(this.minY, startPos.getY() - FarLandsYScan.MAX_BLOCK_SCAN);
-
-        while (bottomPos.getY() >= scanBottom) {
-            BlockState bottomState = level.getBlockState(bottomPos);
-            if (isEdgeOccluded(topState, bottomState)) {
-                return topPos.getY();
-            }
-
-            topState = bottomState;
-            topPos.set(bottomPos);
-            bottomPos.move(Direction.DOWN);
-        }
-
-        return this.minY;
     }
 
     private static boolean isEdgeOccluded(final BlockState topState, final BlockState bottomState) {
@@ -170,20 +153,16 @@ public class ChunkSkyLightSources {
         return this.extendSourcesBelowWorld(maxValue);
     }
 
-    private void fill(final int lowestSourceY) {
-        if (lowestSourceY == this.minY) {
-            this.sourceMap.clear();
+    private void set(final int index, final int value) {
+        if (value == this.minY) {
+            this.sourceMap.remove(index);
         } else {
-            this.sourceMap.replaceAll((k, v) -> lowestSourceY);
+            this.sourceMap.put(index, value);
         }
     }
 
-    private void set(final int index, final int value) {
-        this.sourceMap.put(index, value);
-    }
-
     private int get(final int index) {
-        return this.sourceMap.containsKey(index) ? this.sourceMap.get(index) : this.minY;
+        return this.sourceMap.getOrDefault(index, this.minY);
     }
 
     private int extendSourcesBelowWorld(final int value) {

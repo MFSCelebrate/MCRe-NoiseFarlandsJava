@@ -98,6 +98,11 @@ public class ClientChunkCache extends ChunkSource {
             : null;
     }
 
+    @Override
+    public @Nullable LevelChunk getChunkForLighting(final ChunkPos pos) {
+        return this.getChunk(pos.x(), pos.z(), false);
+    }
+
     public @Nullable LevelChunk getChunk(final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
         if (this.storage.inRange(x, z)) {
             LevelChunk chunk = this.storage.getChunk(this.storage.getIndex(x, z));

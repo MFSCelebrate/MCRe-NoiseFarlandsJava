@@ -2,10 +2,14 @@ package net.minecraft.server.level;
 
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
-import java.util.Map.Entry;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.IntSupplier;
@@ -18,9 +22,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.DataLayer;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.LightChunkGetter;
-import net.minecraft.world.level.chunk.WindowedChunk;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -31,6 +33,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
    private static final Logger LOGGER = LogUtils.getLogger();
    private final ConsecutiveExecutor consecutiveExecutor;
    private final ObjectList<Pair<ThreadedLevelLightEngine.TaskType, Runnable>> lightTasks = new ObjectArrayList();
+   private final List<CompletableFuture<Map<ChunkPos, BandLightChanges>>> bandRelights = new ArrayList<>();
    private final ChunkMap chunkMap;
    private final ChunkTaskDispatcher taskDispatcher;
    private final int taskPerBatch = 1000;
@@ -70,17 +73,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 
    protected void updateChunkStatus(final ChunkPos pos) {
       this.addTask(pos, () -> 0, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
-         super.retainData(pos, false);
-         super.setLightEnabled(pos, false);
-
-         for (int sectionY = this.getMinLightSection(); sectionY < this.getMaxLightSection(); sectionY++) {
-            super.queueSectionData(LightLayer.BLOCK, SectionPos.of(pos, sectionY), null);
-            super.queueSectionData(LightLayer.SKY, SectionPos.of(pos, sectionY), null);
-         }
-
-         for (int sectionY = this.levelHeightAccessor.getMinSectionY(); sectionY <= this.levelHeightAccessor.getMaxSectionY(); sectionY++) {
-            super.updateSectionStatus(SectionPos.of(pos, sectionY), true);
-         }
+         super.clearColumnLightData(pos);
       }, () -> "updateChunkStatus " + pos + " true"));
    }
 
@@ -137,21 +130,9 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
    public CompletableFuture<ChunkAccess> initializeLight(final ChunkAccess chunk, final boolean lighted) {
       ChunkPos pos = chunk.getPos();
       this.addTask(pos, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
-         if (chunk instanceof WindowedChunk windowed) {
-            for (Entry<Integer, LevelChunkSection> entry : windowed.windowedAllSections().entrySet()) {
-               if (!entry.getValue().hasOnlyAir()) {
-                  super.updateSectionStatus(SectionPos.of(pos, entry.getKey()), false);
-               }
-            }
-         } else {
-            LevelChunkSection[] sections = chunk.getSections();
-
-            for (int sectionIndex = 0; sectionIndex < chunk.getSectionsCount(); sectionIndex++) {
-               LevelChunkSection section = sections[sectionIndex];
-               if (!section.hasOnlyAir()) {
-                  int sectionY = this.levelHeightAccessor.getSectionYFromSectionIndex(sectionIndex);
-                  super.updateSectionStatus(SectionPos.of(pos, sectionY), false);
-               }
+         for (var entry : chunk.windowedAllSections().entrySet()) {
+            if (!entry.getValue().hasOnlyAir()) {
+               super.updateSectionStatus(SectionPos.of(pos, entry.getKey()), false);
             }
          }
       }, () -> "initializeLight: " + pos));
@@ -178,6 +159,22 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
          centerChunk.setLightCorrect(true);
          return centerChunk;
       }, r -> this.addTask(pos, ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
+   }
+
+   public CompletableFuture<Map<ChunkPos, BandLightChanges>> lightGeneratedSections(
+      final ChunkAccess chunk, final int minSectionY, final int maxSectionY
+   ) {
+      ChunkPos pos = chunk.getPos();
+      CompletableFuture<Map<ChunkPos, BandLightChanges>> updated = new CompletableFuture<>();
+      this.addTask(pos, ThreadedLevelLightEngine.TaskType.PRE_UPDATE, Util.name(() -> {
+         try {
+            this.updateGeneratedSectionLight(chunk, minSectionY, maxSectionY);
+            this.bandRelights.add(updated);
+         } catch (RuntimeException e) {
+            updated.completeExceptionally(e);
+         }
+      }, () -> "lightGeneratedSections " + pos));
+      return updated;
    }
 
    public void tryScheduleUpdate() {
@@ -212,7 +209,19 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
       }
 
       iterator.back(count);
-      super.runLightUpdates();
+      if (this.bandRelights.isEmpty()) {
+         super.runLightUpdates();
+      } else {
+         Map<ChunkPos, BandLightChanges> published = new HashMap<>();
+         super.runLightUpdates((layer, section) -> {
+            BandLightChanges changes = published.computeIfAbsent(section.chunk(), key -> new BandLightChanges());
+            (layer == LightLayer.SKY ? changes.skySections() : changes.blockSections()).add(section.y());
+         });
+         // 只在两种光照都已发布后完成任务，重发方可用同一次更新的绝对 sectionY。
+         Map<ChunkPos, BandLightChanges> changes = Map.copyOf(published);
+         this.bandRelights.forEach(future -> future.complete(changes));
+         this.bandRelights.clear();
+      }
 
       for (int var5 = 0; iterator.hasNext() && var5 < totalSize; var5++) {
          Pair<ThreadedLevelLightEngine.TaskType, Runnable> task = (Pair<ThreadedLevelLightEngine.TaskType, Runnable>)iterator.next();
@@ -226,6 +235,12 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 
    public CompletableFuture<?> waitForPendingTasks(final ChunkPos pos) {
       return CompletableFuture.runAsync(() -> {}, r -> this.addTask(pos, ThreadedLevelLightEngine.TaskType.POST_UPDATE, r));
+   }
+
+   public record BandLightChanges(LongOpenHashSet skySections, LongOpenHashSet blockSections) {
+      private BandLightChanges() {
+         this(new LongOpenHashSet(), new LongOpenHashSet());
+      }
    }
 
    private enum TaskType {

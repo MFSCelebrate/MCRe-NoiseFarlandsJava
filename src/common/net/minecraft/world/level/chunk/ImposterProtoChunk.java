@@ -92,6 +92,16 @@ public class ImposterProtoChunk extends ProtoChunk {
     }
 
     @Override
+    public Map<Integer, LevelChunkSection> windowedAllSections() {
+        return this.wrapped.windowedAllSections();
+    }
+
+    @Override
+    public @Nullable LevelChunkSection getSectionAt(final int sectionY) {
+        return this.wrapped.getSectionAt(sectionY);
+    }
+
+    @Override
     public void setHeightmap(final Heightmap.Types key, final long[] data) {
     }
 

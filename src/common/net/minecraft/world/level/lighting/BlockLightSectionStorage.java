@@ -1,6 +1,5 @@
 package net.minecraft.world.level.lighting;
 
-import java.util.HashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
@@ -12,7 +11,7 @@ import net.minecraft.world.level.chunk.LightChunkGetter;
  */
 public class BlockLightSectionStorage extends LayerLightSectionStorage<BlockLightSectionStorage.BlockDataLayerStorageMap> {
     protected BlockLightSectionStorage(final LightChunkGetter chunkSource) {
-        super(LightLayer.BLOCK, chunkSource, new BlockLightSectionStorage.BlockDataLayerStorageMap(new HashMap<>()));
+        super(LightLayer.BLOCK, chunkSource, new BlockLightSectionStorage.BlockDataLayerStorageMap());
     }
 
     @Override
@@ -29,12 +28,15 @@ public class BlockLightSectionStorage extends LayerLightSectionStorage<BlockLigh
     }
 
     protected static final class BlockDataLayerStorageMap extends DataLayerStorageMap<BlockLightSectionStorage.BlockDataLayerStorageMap> {
-        public BlockDataLayerStorageMap(final HashMap<SectionPos, DataLayer> map) {
-            super(map);
+        private BlockDataLayerStorageMap() {
+        }
+
+        private BlockDataLayerStorageMap(final BlockDataLayerStorageMap source) {
+            super(source);
         }
 
         public BlockLightSectionStorage.BlockDataLayerStorageMap copy() {
-            return new BlockLightSectionStorage.BlockDataLayerStorageMap(this.copyMap());
+            return new BlockLightSectionStorage.BlockDataLayerStorageMap(this);
         }
     }
 }

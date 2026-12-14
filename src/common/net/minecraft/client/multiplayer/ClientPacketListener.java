@@ -953,47 +953,9 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
     public void handleForgetLevelChunk(final ClientboundForgetLevelChunkPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
         ChunkPos chunkPos = packet.pos();
-        // 🔧 MCRe P4b：drop 前捕获 chunk 实际持有的 sectionY（绝对），
-        // 卸载后清理光照用——超高世界 level 窗口锚定 -1.34亿，循环无意义
-        java.util.Set<Integer> sectionYs = null;
-        net.minecraft.world.level.chunk.ChunkAccess ca = this.level.getChunkSource()
-            .getChunk((int)chunkPos.x(), (int)chunkPos.z(), net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
-        if (ca instanceof net.minecraft.world.level.chunk.WindowedChunk wc) {
-            sectionYs = wc.windowedAllSections().keySet();
-        }
-        final java.util.Set<Integer> captured = sectionYs;
-        this.level.getChunkSource().drop(packet.pos());
-        this.debugSubscriber.dropChunk(packet.pos());
-        this.queueLightRemoval(packet, captured);
-    }
-
-    private void queueLightRemoval(final ClientboundForgetLevelChunkPacket packet, final java.util.Set<Integer> sectionYs) {
-        ChunkPos chunkPos = packet.pos();
-        this.level.queueLightUpdate(() -> {
-            LevelLightEngine lightEngine = this.level.getLightEngine();
-            lightEngine.setLightEnabled(chunkPos, false);
-
-            if (sectionYs != null) {
-                for (int sectionY : sectionYs) {
-                    SectionPos sectionPos = SectionPos.of(chunkPos, sectionY);
-                    lightEngine.queueSectionData(LightLayer.BLOCK, sectionPos, null);
-                    lightEngine.queueSectionData(LightLayer.SKY, sectionPos, null);
-                }
-                for (int sectionY : sectionYs) {
-                    lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), true);
-                }
-            } else {
-                for (int sectionY = lightEngine.getMinLightSection(); sectionY < lightEngine.getMaxLightSection(); sectionY++) {
-                    SectionPos sectionPos = SectionPos.of(chunkPos, sectionY);
-                    lightEngine.queueSectionData(LightLayer.BLOCK, sectionPos, null);
-                    lightEngine.queueSectionData(LightLayer.SKY, sectionPos, null);
-                }
-
-                for (int sectionY = this.level.getMinSectionY(); sectionY <= this.level.getMaxSectionY(); sectionY++) {
-                    lightEngine.updateSectionStatus(SectionPos.of(chunkPos, sectionY), true);
-                }
-            }
-        });
+        this.level.getChunkSource().drop(chunkPos);
+        this.debugSubscriber.dropChunk(chunkPos);
+        this.level.queueLightUpdate(() -> this.level.getLightEngine().clearColumnLightData(chunkPos));
     }
 
     @Override
@@ -2450,8 +2412,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
     @Override
     public void handleLightUpdatePacket(final ClientboundLightUpdatePacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
-        int x = packet.getX();
-        int z = packet.getZ();
+        long x = packet.getX();
+        long z = packet.getZ();
         ClientboundLightUpdatePacketData lightData = packet.getLightData();
         this.level.queueLightUpdate(() -> this.applyLightData(x, z, lightData, true));
     }
@@ -2604,17 +2566,17 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         final Iterator<byte[]> updates,
         final boolean scheduleRebuild
     ) {
-        // 🔧 256bit 坐标链：section 坐标是 int 域 ⇒ 显式截断（超界时客户端渲染降级但不崩）
+        ChunkPos pos = new ChunkPos(chunkX, chunkZ);
         final int sectionX = (int) chunkX;
         final int sectionZ = (int) chunkZ;
         for (int sectionY : dataSections) {
-            lightEngine.queueSectionData(layer, SectionPos.of(sectionX, sectionY, sectionZ), new DataLayer((byte[])updates.next().clone()));
+            lightEngine.queueSectionData(layer, SectionPos.of(pos, sectionY), new DataLayer((byte[])updates.next().clone()));
             if (scheduleRebuild) {
                 this.level.setSectionDirtyWithNeighbors(sectionX, sectionY, sectionZ);
             }
         }
         for (int sectionY : emptySections) {
-            lightEngine.queueSectionData(layer, SectionPos.of(sectionX, sectionY, sectionZ), new DataLayer());
+            lightEngine.queueSectionData(layer, SectionPos.of(pos, sectionY), new DataLayer());
             if (scheduleRebuild) {
                 this.level.setSectionDirtyWithNeighbors(sectionX, sectionY, sectionZ);
             }

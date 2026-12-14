@@ -13,35 +13,32 @@ public class ClientboundLightUpdatePacket implements Packet<ClientGamePacketList
     public static final StreamCodec<FriendlyByteBuf, ClientboundLightUpdatePacket> STREAM_CODEC = Packet.codec(
         ClientboundLightUpdatePacket::write, ClientboundLightUpdatePacket::new
     );
-    private final int x;
-    private final int z;
+    private final long x;
+    private final long z;
     private final ClientboundLightUpdatePacketData lightData;
 
-    // 🔧 MCRe P4b：光照增量改绝对 sectionY 集合（LongOpenHashSet），全量模式传 null + 窗口锚定
     public ClientboundLightUpdatePacket(
         final ChunkPos pos,
         final LevelLightEngine lightEngine,
         final @Nullable LongOpenHashSet skyChangedLightSections,
-        final @Nullable LongOpenHashSet blockChangedLightSections,
-        final int windowMinSection,
-        final int windowMaxSection
+        final @Nullable LongOpenHashSet blockChangedLightSections
     ) {
-        this.x = (int)pos.x();
-        this.z = (int)pos.z();
+        this.x = pos.x();
+        this.z = pos.z();
         this.lightData = new ClientboundLightUpdatePacketData(
-            pos, lightEngine, skyChangedLightSections, blockChangedLightSections, windowMinSection, windowMaxSection
+            pos, lightEngine, skyChangedLightSections, blockChangedLightSections
         );
     }
 
     private ClientboundLightUpdatePacket(final FriendlyByteBuf input) {
-        this.x = input.readVarInt();
-        this.z = input.readVarInt();
+        this.x = input.readVarLong();
+        this.z = input.readVarLong();
         this.lightData = new ClientboundLightUpdatePacketData(input);
     }
 
     private void write(final FriendlyByteBuf output) {
-        output.writeVarInt(this.x);
-        output.writeVarInt(this.z);
+        output.writeVarLong(this.x);
+        output.writeVarLong(this.z);
         this.lightData.write(output);
     }
 
@@ -54,11 +51,11 @@ public class ClientboundLightUpdatePacket implements Packet<ClientGamePacketList
         listener.handleLightUpdatePacket(this);
     }
 
-    public int getX() {
+    public long getX() {
         return this.x;
     }
 
-    public int getZ() {
+    public long getZ() {
         return this.z;
     }
 

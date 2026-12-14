@@ -4,10 +4,12 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
@@ -133,6 +135,10 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
 
    @Override
    public int runLightUpdates() {
+      return this.runLightUpdates(null);
+   }
+
+   int runLightUpdates(final @Nullable BiConsumer<LightLayer, SectionPos> onPublished) {
       for (BlockPos pos : this.blockNodesToCheck) {
          this.checkNode(pos);
       }
@@ -142,8 +148,7 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
       count += this.propagateDecreases();
       count += this.propagateIncreases();
       this.clearChunkCache();
-      this.storage.markNewInconsistencies(this);
-      this.storage.swapSectionMap();
+      this.storage.publishUpdates(onPublished);
       return count;
    }
 

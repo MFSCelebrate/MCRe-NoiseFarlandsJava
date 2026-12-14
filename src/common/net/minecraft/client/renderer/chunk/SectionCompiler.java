@@ -58,10 +58,9 @@ public class SectionCompiler {
         final SectionPos sectionPos, final RenderSectionRegion region, final VertexSorting vertexSorting, final SectionBufferBuilderPack builders
     ) {
         SectionCompiler.Results results = new SectionCompiler.Results();
-        // far lands：origin 用 long 计算，BlockPos 取「真实坐标 mod 2^32」的 int 表示
-        // （int 溢出不影响 &15 局部坐标；region 内部用 long 恢复 section 索引）
-        BlockPos minPos = new BlockPos((int)sectionPos.minBlockXLong(), (int)sectionPos.minBlockYLong(), (int)sectionPos.minBlockZLong());
-        BlockPos maxPos = minPos.offset(15, 15, 15);
+        // 光照按世界坐标寻址，只有写入网格的顶点使用 section 内的局部坐标。
+        BlockPos minPos = sectionPos.origin();
+        BlockPos maxPos = minPos.offsetExact(15, 15, 15);
         VisGraph visGraph = new VisGraph();
         BlockModelLighter.enableCaching();
         ModelBlockRenderer blockRenderer = new ModelBlockRenderer(this.ambientOcclusion, true, this.blockColors);

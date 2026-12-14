@@ -1,8 +1,7 @@
 package net.minecraft.world.level.lighting;
 
-import java.util.HashMap;
+import java.util.NavigableSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
@@ -10,14 +9,14 @@ import net.minecraft.world.level.chunk.LightChunkGetter;
 
 /**
  * SkyLightSectionStorage — 天空光照存储（MCRe NoiseFarlands 对象化版）
- * long sectionNode → SectionPos 对象；topSections 键 = 列零节点（SectionPos）。
+ * long sectionNode → SectionPos 对象。
  */
 public class SkyLightSectionStorage extends LayerLightSectionStorage<SkyLightSectionStorage.SkyDataLayerStorageMap> {
     protected SkyLightSectionStorage(final LightChunkGetter chunkSource) {
         super(
             LightLayer.SKY,
             chunkSource,
-            new SkyLightSectionStorage.SkyDataLayerStorageMap(new HashMap<>(), new HashMap<>(), Integer.MAX_VALUE)
+            new SkyLightSectionStorage.SkyDataLayerStorageMap()
         );
     }
 
@@ -28,106 +27,32 @@ public class SkyLightSectionStorage extends LayerLightSectionStorage<SkyLightSec
 
     protected int getLightValue(final BlockPos blockNode, final boolean updating) {
         SectionPos sectionNode = SectionPos.of(blockNode);
-        int sectionY = sectionNode.y();
         SkyLightSectionStorage.SkyDataLayerStorageMap sections = updating ? this.updatingSectionData : this.visibleSectionData;
-        int topSection = sections.topSections.getOrDefault(SectionPos.of(sectionNode.x(), 0, sectionNode.z()), sections.currentLowestY);
-        if (topSection != sections.currentLowestY && sectionY < topSection) {
-            DataLayer layer = this.getDataLayer(sections, sectionNode);
-            if (layer == null) {
-                BlockPos flatNode = blockNode.atY(blockNode.getY() & ~15);
-
-                while (layer == null) {
-                    if (++sectionY >= topSection) {
-                        return 15;
-                    }
-
-                    sectionNode = sectionNode.offset(0, 1, 0);
-                    layer = this.getDataLayer(sections, sectionNode);
-                }
-
-                return layer.get(
-                    SectionPos.sectionRelative(flatNode.getXAsLong()),
-                    SectionPos.sectionRelative(flatNode.getY()),
-                    SectionPos.sectionRelative(flatNode.getZAsLong())
-                );
-            }
-
-            return layer.get(
-                SectionPos.sectionRelative(blockNode.getXAsLong()),
-                SectionPos.sectionRelative(blockNode.getY()),
-                SectionPos.sectionRelative(blockNode.getZAsLong())
-            );
-        } else {
-            return updating && !this.lightOnInSection(sectionNode) ? 0 : 15;
+        int localX = SectionPos.sectionRelative(blockNode.getXAsLong());
+        int localZ = SectionPos.sectionRelative(blockNode.getZAsLong());
+        DataLayer layer = this.getDataLayer(sections, sectionNode);
+        if (layer != null) {
+            return layer.get(localX, SectionPos.sectionRelative(blockNode.getY()), localZ);
         }
-    }
-
-    @Override
-    protected void onNodeAdded(final SectionPos sectionNode) {
-        int y = sectionNode.y();
-        if (this.updatingSectionData.currentLowestY > y) {
-            this.updatingSectionData.currentLowestY = y;
+        Integer aboveY = sections.sectionYs(sectionNode.withY(0)).higher(sectionNode.y());
+        if (aboveY != null) {
+            return sections.getLayer(sectionNode.withY(aboveY)).get(localX, 0, localZ);
         }
-
-        SectionPos zeroNode = SectionPos.of(sectionNode.x(), 0, sectionNode.z());
-        int oldTop = this.updatingSectionData.topSections.getOrDefault(zeroNode, this.updatingSectionData.currentLowestY);
-        if (oldTop < y + 1) {
-            this.updatingSectionData.topSections.put(zeroNode, y + 1);
-        }
-    }
-
-    /** 🔧 MCRe（窗口化段释放）：sky 版额外维护 topSections 列顶表（onNodeRemoved） */
-    @Override
-    public void clearSectionData(final SectionPos sectionNode) {
-        super.clearSectionData(sectionNode);
-        this.onNodeRemoved(sectionNode);
-    }
-
-    protected void onNodeRemoved(final SectionPos sectionNode) {
-        SectionPos zeroNode = SectionPos.of(sectionNode.x(), 0, sectionNode.z());
-        int y = sectionNode.y();
-        if (this.updatingSectionData.topSections.getOrDefault(zeroNode, this.updatingSectionData.currentLowestY) == y + 1) {
-            SectionPos newTopSection;
-            for (newTopSection = sectionNode;
-                !this.storingLightForSection(newTopSection) && this.hasLightDataAtOrBelow(y);
-                newTopSection = newTopSection.offset(0, -1, 0)
-            ) {
-                y--;
-            }
-
-            if (this.storingLightForSection(newTopSection)) {
-                this.updatingSectionData.topSections.put(zeroNode, y + 1);
-            } else {
-                this.updatingSectionData.topSections.remove(zeroNode);
-            }
-        }
+        return updating && !this.lightOnInSection(sectionNode) ? 0 : 15;
     }
 
     @Override
     protected DataLayer createDataLayer(final SectionPos sectionNode) {
-        DataLayer queuedLayer = this.queuedSections.get(sectionNode);
+        DataLayer queuedLayer = this.queuedLayer(sectionNode);
         if (queuedLayer != null) {
             return queuedLayer;
         }
 
-        int topSection = this.updatingSectionData.topSections.getOrDefault(SectionPos.of(sectionNode.x(), 0, sectionNode.z()), this.updatingSectionData.currentLowestY);
-        if (topSection != this.updatingSectionData.currentLowestY && sectionNode.y() < topSection) {
-            SectionPos aboveSection = sectionNode.offset(0, 1, 0);
-
-            // far lands 防御：顶部数据节状态错乱时向上查找可能无界，限制查找深度（世界高度上限）
-            DataLayer aboveData = null;
-            for (int guard = 0; guard < 1024 && (aboveData = this.getDataLayer(aboveSection, true)) == null; guard++) {
-                aboveSection = aboveSection.offset(0, 1, 0);
-            }
-
-            if (aboveData == null) {
-                return new DataLayer(15);
-            }
-
-            return repeatFirstLayer(aboveData);
-        } else {
-            return this.lightOnInSection(sectionNode) ? new DataLayer(15) : new DataLayer();
+        Integer aboveY = this.sectionYs(sectionNode.withY(0)).higher(sectionNode.y());
+        if (aboveY != null) {
+            return repeatFirstLayer(this.updatingSectionData.getLayer(sectionNode.withY(aboveY)));
         }
+        return this.lightOnInSection(sectionNode) ? new DataLayer(15) : new DataLayer();
     }
 
     private static DataLayer repeatFirstLayer(final DataLayer data) {
@@ -145,38 +70,20 @@ public class SkyLightSectionStorage extends LayerLightSectionStorage<SkyLightSec
         return new DataLayer(output);
     }
 
-    protected boolean hasLightDataAtOrBelow(final int sectionY) {
-        return sectionY >= this.updatingSectionData.currentLowestY;
-    }
-
-    protected boolean isAboveData(final SectionPos sectionNode) {
-        SectionPos zeroNode = SectionPos.of(sectionNode.x(), 0, sectionNode.z());
-        int topSection = this.updatingSectionData.topSections.getOrDefault(zeroNode, this.updatingSectionData.currentLowestY);
-        return topSection == this.updatingSectionData.currentLowestY || sectionNode.y() >= topSection;
-    }
-
-    protected int getTopSectionY(final SectionPos zeroNode) {
-        return this.updatingSectionData.topSections.getOrDefault(zeroNode, this.updatingSectionData.currentLowestY);
-    }
-
-    protected int getBottomSectionY() {
-        return this.updatingSectionData.currentLowestY;
+    NavigableSet<Integer> sectionYs(final SectionPos column) {
+        return this.updatingSectionData.sectionYs(column);
     }
 
     protected static final class SkyDataLayerStorageMap extends DataLayerStorageMap<SkyLightSectionStorage.SkyDataLayerStorageMap> {
-        private int currentLowestY;
-        private final HashMap<SectionPos, Integer> topSections;
+        private SkyDataLayerStorageMap() {
+        }
 
-        public SkyDataLayerStorageMap(
-            final HashMap<SectionPos, DataLayer> map, final HashMap<SectionPos, Integer> topSections, final int currentLowestY
-        ) {
-            super(map);
-            this.topSections = topSections;
-            this.currentLowestY = currentLowestY;
+        private SkyDataLayerStorageMap(final SkyDataLayerStorageMap source) {
+            super(source);
         }
 
         public SkyLightSectionStorage.SkyDataLayerStorageMap copy() {
-            return new SkyLightSectionStorage.SkyDataLayerStorageMap(this.copyMap(), new HashMap<>(this.topSections), this.currentLowestY);
+            return new SkyLightSectionStorage.SkyDataLayerStorageMap(this);
         }
     }
 }
