@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import com.google.common.annotations.VisibleForTesting;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.SectionPos;
@@ -9,13 +10,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Octree — 区块节遮挡树（MCRe NoiseFarlands far lands long 化版）
- * 原版以 int 方块坐标构建 BoundingBox，section 坐标超过 2^27（世界方块坐标 2^31）
- * 时 section << 4 溢出，树边界与比较全错 → 地形渲染失效。
- * 本版：相机中心与全部方块坐标 long 化，边界改用 AABB（double），Frustum 剔除用
- * double 相减（相机相对，float 精度安全）。
- */
 @OnlyIn(Dist.CLIENT)
 public class Octree {
     private final Octree.Branch root;
@@ -23,23 +17,28 @@ public class Octree {
     private final long cameraCenterY;
     private final long cameraCenterZ;
 
-    public Octree(final SectionPos cameraSection, final int renderDistance, final int sectionsPerChunk, final int minBlockY) {
-        int visibleAreaDiameterInSections = renderDistance * 2 + 1;
-        int boundingBoxSizeInSections = Mth.smallestEncompassingPowerOfTwo(visibleAreaDiameterInSections);
-        int distanceToBBEdgeInBlocks = renderDistance * 16;
+    public Octree(final SectionPos cameraSection, final int renderDistance, final int sectionCountY, final int minSectionY) {
         this.cameraCenterX = cameraSection.centerXLong();
         this.cameraCenterY = cameraSection.centerYLong();
         this.cameraCenterZ = cameraSection.centerZLong();
-        long sizeInBlocks = boundingBoxSizeInSections * 16L;
-        long minX = this.cameraCenterX - distanceToBBEdgeInBlocks;
-        long minY = boundingBoxSizeInSections >= sectionsPerChunk ? minBlockY : this.cameraCenterY - distanceToBBEdgeInBlocks;
-        long minZ = this.cameraCenterZ - distanceToBBEdgeInBlocks;
-        // AABB max 为排他边界（= 原 BoundingBox 包含 max + 1）
+        int horizontalSectionCount = renderDistance * 2 + 1;
+        int rootSectionCount = Mth.smallestEncompassingPowerOfTwo(Math.max(2, Math.max(horizontalSectionCount, sectionCountY)));
+        long sizeInBlocks = (long)rootSectionCount * SectionPos.SECTION_SIZE;
+        long horizontalRadiusInBlocks = (long)renderDistance * SectionPos.SECTION_SIZE;
+        // 以 section 原点而非中心对齐分割面，保证每个父节点的 AABB 都包住整块子 section。
+        long minX = cameraSection.minBlockXLong() - horizontalRadiusInBlocks;
+        long minY = SectionPos.sectionToBlockCoordLong(minSectionY);
+        long minZ = cameraSection.minBlockZLong() - horizontalRadiusInBlocks;
         this.root = new Octree.Branch(new AABB(minX, minY, minZ, minX + sizeInBlocks, minY + sizeInBlocks, minZ + sizeInBlocks));
     }
 
     public boolean add(final SectionRenderDispatcher.RenderSection section) {
-        return this.root.add(section);
+        return this.addLeaf(new Octree.Leaf(section));
+    }
+
+    @VisibleForTesting
+    boolean addLeaf(final Octree.Node leaf) {
+        return this.root.add(leaf, leaf.getAABB());
     }
 
     public void visitNodes(final Octree.OctreeVisitor visitor, final Frustum frustum, final int closeDistance) {
@@ -113,27 +112,26 @@ public class Octree {
             this.cameraZDiffNegative = cameraZDiff < 0;
         }
 
-        public boolean add(final SectionRenderDispatcher.RenderSection section) {
-            SectionPos sectionNode = section.getSectionNode();
-            boolean sectionXDiffNegative = sectionNode.minBlockXLong() - this.bbCenterX < 0;
-            boolean sectionYDiffNegative = sectionNode.minBlockYLong() - this.bbCenterY < 0;
-            boolean sectionZDiffNegative = sectionNode.minBlockZLong() - this.bbCenterZ < 0;
+        public boolean add(final Octree.Node leaf, final AABB leafBounds) {
+            boolean sectionXDiffNegative = leafBounds.minX < this.bbCenterX;
+            boolean sectionYDiffNegative = leafBounds.minY < this.bbCenterY;
+            boolean sectionZDiffNegative = leafBounds.minZ < this.bbCenterZ;
             boolean xDiffsOppositeSides = sectionXDiffNegative != this.cameraXDiffNegative;
             boolean yDiffsOppositeSides = sectionYDiffNegative != this.cameraYDiffNegative;
             boolean zDiffsOppositeSides = sectionZDiffNegative != this.cameraZDiffNegative;
             int nodeIndex = getNodeIndex(this.sorting, xDiffsOppositeSides, yDiffsOppositeSides, zDiffsOppositeSides);
             if (this.areChildrenLeaves()) {
                 boolean alreadyExisted = this.nodes[nodeIndex] != null;
-                this.nodes[nodeIndex] = Octree.this.new Leaf(section);
+                this.nodes[nodeIndex] = leaf;
                 return !alreadyExisted;
             } else if (this.nodes[nodeIndex] != null) {
                 Octree.Branch branch = (Octree.Branch)this.nodes[nodeIndex];
-                return branch.add(section);
+                return branch.add(leaf, leafBounds);
             } else {
                 AABB childBoundingBox = this.createChildBoundingBox(sectionXDiffNegative, sectionYDiffNegative, sectionZDiffNegative);
                 Octree.Branch branch = Octree.this.new Branch(childBoundingBox);
                 this.nodes[nodeIndex] = branch;
-                return branch.add(section);
+                return branch.add(leaf, leafBounds);
             }
         }
 
@@ -157,7 +155,7 @@ public class Octree {
         }
 
         private boolean areChildrenLeaves() {
-            return this.boundingBox.getXsize() == 32.0;
+            return this.boundingBox.getXsize() == 2 * SectionPos.SECTION_SIZE;
         }
 
         private AABB createChildBoundingBox(final boolean sectionXDiffNegative, final boolean sectionYDiffNegative, final boolean sectionZDiffNegative) {

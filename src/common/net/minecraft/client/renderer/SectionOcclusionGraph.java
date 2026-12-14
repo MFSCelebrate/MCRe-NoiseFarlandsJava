@@ -457,7 +457,7 @@ public class SectionOcclusionGraph {
 
         public GraphStorage(final ViewArea viewArea) {
             this.sectionToNodeMap = new SectionOcclusionGraph.SectionToNodeMap(viewArea.size());
-            this.sectionTree = new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minY());
+            this.sectionTree = new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minSectionY());
             this.sectionsWaitingForChunkLoads = new HashMap<>();
         }
     }
