@@ -890,7 +890,8 @@ public class LevelRenderer implements AutoCloseable {
             Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
             BlockPos pos = state.pos();
             poseStack.pushPose();
-            poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
+            // getX() 和 getZ() 会把越界坐标钳到 int 边界，选框平移必须先用完整坐标减去相机坐标。
+            poseStack.translate(pos.getXAsDouble() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZAsDouble() - cameraPos.z);
             if (state.highContrast()) {
                 this.submitHitOutline(poseStack, submitNodeCollector, RenderTypes.secondaryBlockOutline(), state, -16777216, 7.0F, state.isTranslucent());
             }
