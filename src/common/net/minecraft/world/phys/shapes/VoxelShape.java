@@ -160,6 +160,12 @@ public abstract class VoxelShape {
         return Mth.binarySearch(0, this.shape.getSize(axis) + 1, index -> coord < this.get(axis, index)) - 1;
     }
 
+    private int findCollisionIndex(final Direction.Axis axis, final double edge, final double inset) {
+        // inset 在 AABB 下界为正，在上界为负。直接对大坐标加上 inset 会因 double 舍入而丢失容差，
+        // 使贴面移动漏挡或误挡。先计算体素面与 AABB 边界的差，再比较容差。
+        return Mth.binarySearch(0, this.shape.getSize(axis) + 1, index -> this.get(axis, index) - edge > inset) - 1;
+    }
+
     public @Nullable BlockHitResult clip(final Vec3 from, final Vec3 to, final BlockPos pos) {
         if (this.isEmpty()) {
             return null;
@@ -269,12 +275,12 @@ public abstract class VoxelShape {
         Direction.Axis cAxis = inverse.cycle(Direction.Axis.Z);
         double maxA = moving.max(aAxis);
         double minA = moving.min(aAxis);
-        int aMin = this.findIndex(aAxis, minA + 1.0E-7);
-        int aMax = this.findIndex(aAxis, maxA - 1.0E-7);
-        int bMin = Math.max(0, this.findIndex(bAxis, moving.min(bAxis) + 1.0E-7));
-        int bMax = Math.min(this.shape.getSize(bAxis), this.findIndex(bAxis, moving.max(bAxis) - 1.0E-7) + 1);
-        int cMin = Math.max(0, this.findIndex(cAxis, moving.min(cAxis) + 1.0E-7));
-        int cMax = Math.min(this.shape.getSize(cAxis), this.findIndex(cAxis, moving.max(cAxis) - 1.0E-7) + 1);
+        int aMin = this.findCollisionIndex(aAxis, minA, Shapes.EPSILON);
+        int aMax = this.findCollisionIndex(aAxis, maxA, -Shapes.EPSILON);
+        int bMin = Math.max(0, this.findCollisionIndex(bAxis, moving.min(bAxis), Shapes.EPSILON));
+        int bMax = Math.min(this.shape.getSize(bAxis), this.findCollisionIndex(bAxis, moving.max(bAxis), -Shapes.EPSILON) + 1);
+        int cMin = Math.max(0, this.findCollisionIndex(cAxis, moving.min(cAxis), Shapes.EPSILON));
+        int cMax = Math.min(this.shape.getSize(cAxis), this.findCollisionIndex(cAxis, moving.max(cAxis), -Shapes.EPSILON) + 1);
         int aSize = this.shape.getSize(aAxis);
         if (distance > 0.0) {
             for (int a = aMax + 1; a < aSize; a++) {
