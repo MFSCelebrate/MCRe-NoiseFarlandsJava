@@ -624,6 +624,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
    @Override
    public GenerationChunkHolder acquireGeneration(final ChunkPos chunkNode) {
       ChunkHolder chunkHolder = this.updatingChunkMap.get(chunkNode);
+      if (chunkHolder == null) {
+         // 🔧 2^35 突破：传播链 long 化后边界外区块应已有 holder——仍 null 说明上游调度有缺口，
+         //    抛带坐标异常替代裸 NPE（原崩溃点：ChunkGenerationTask.create 的范围缓存初始化）
+         throw new IllegalStateException("ChunkHolder missing for generation acquire @ " + chunkNode + " (updatingChunkMap size=" + this.updatingChunkMap.size() + ")");
+      }
       chunkHolder.increaseGenerationRefCount();
       return chunkHolder;
    }
@@ -1340,7 +1345,8 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          if (chunkAccess instanceof LevelChunk levelChunk) {
             chunk = levelChunk;
          } else {
-            chunk = this.level.getChunk((int)pos.x(), (int)pos.z());
+            // 🔧 2^35 突破：区块坐标 long 化（原 (int) 强转在 2^31 区块外镜像 ⇒ 下发错区块）
+            chunk = (LevelChunk)this.level.getChunk(pos.x(), pos.z());
          }
 
          for (ServerPlayer player : this.getPlayers(pos, false)) {
