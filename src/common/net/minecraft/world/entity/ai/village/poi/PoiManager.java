@@ -290,7 +290,7 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
             .filter(poiSection -> !poiSection.getSecond().map(PoiSection::isValid).orElse(false))
             .map(p -> p.getFirst().chunk())
             .filter(pos -> this.loadedChunks.add(pos))
-            .forEach(pos -> reader.getChunk((int)pos.x(), (int)pos.z(), ChunkStatus.EMPTY));
+            .forEach(pos -> reader.getChunk(pos.x(), pos.z(), ChunkStatus.EMPTY, false));
     }
 
     private final class DistanceTracker extends SectionTracker {

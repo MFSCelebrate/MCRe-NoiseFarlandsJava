@@ -33,12 +33,13 @@ public class EntityFluidInteraction {
         this.trackerByFluid.values().forEach(EntityFluidInteraction.Tracker::reset);
         AABB box = entity.getFluidInteractionBox();
         if (box != null) {
-            int x0 = Mth.floor(box.minX);
+            // 🔧 2^35 突破：AABB 边界 long 化（原 Mth.floor (int) 在 2^31 格外饱和 ⇒ 实体流体交互镜像失效）
+            long x0 = Mth.lfloor(box.minX);
             int y0 = Mth.floor(box.minY);
-            int z0 = Mth.floor(box.minZ);
-            int x1 = Mth.ceil(box.maxX) - 1;
+            long z0 = Mth.lfloor(box.minZ);
+            long x1 = (long)Math.ceil(box.maxX) - 1;
             int y1 = Mth.ceil(box.maxY) - 1;
-            int z1 = Mth.ceil(box.maxZ) - 1;
+            long z1 = (long)Math.ceil(box.maxZ) - 1;
             if (hasFluidAndLoaded(entity.level(), x0 - 1, y0, z0 - 1, x1 + 1, y1, z1 + 1)) {
                 double entityY = entity.getBoundingBox().minY;
                 long eyeBlockX = entity.blockPosition().getXAsLong();
@@ -49,9 +50,9 @@ public class EntityFluidInteraction {
                 BlockGetter level = entity.level();
                 BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
 
-                for (int x = x0; x <= x1; x++) {
+                for (long x = x0; x <= x1; x++) {
                     for (int y = y0; y <= y1; y++) {
-                        for (int z = z0; z <= z1; z++) {
+                        for (long z = z0; z <= z1; z++) {
                             mutablePos.set(x, y, z);
                             FluidState fluidState = level.getFluidState(mutablePos);
                             if (!fluidState.isEmpty()) {
@@ -88,17 +89,18 @@ public class EntityFluidInteraction {
         }
     }
 
-    private static boolean hasFluidAndLoaded(final Level level, final int x0, final int y0, final int z0, final int x1, final int y1, final int z1) {
-        int sectionX0 = SectionPos.blockToSectionCoord(x0);
+    private static boolean hasFluidAndLoaded(final Level level, final long x0, final int y0, final long z0, final long x1, final int y1, final long z1) {
+        // 🔧 2^35 突破：section 坐标 long 化
+        long sectionX0 = SectionPos.blockToSectionCoord(x0);
         int sectionY0 = SectionPos.blockToSectionCoord(y0);
-        int sectionZ0 = SectionPos.blockToSectionCoord(z0);
-        int sectionX1 = SectionPos.blockToSectionCoord(x1);
+        long sectionZ0 = SectionPos.blockToSectionCoord(z0);
+        long sectionX1 = SectionPos.blockToSectionCoord(x1);
         int sectionY1 = SectionPos.blockToSectionCoord(y1);
-        int sectionZ1 = SectionPos.blockToSectionCoord(z1);
+        long sectionZ1 = SectionPos.blockToSectionCoord(z1);
         boolean hasFluid = false;
 
-        for (int chunkZ = sectionZ0; chunkZ <= sectionZ1; chunkZ++) {
-            for (int chunkX = sectionX0; chunkX <= sectionX1; chunkX++) {
+        for (long chunkZ = sectionZ0; chunkZ <= sectionZ1; chunkZ++) {
+            for (long chunkX = sectionX0; chunkX <= sectionX1; chunkX++) {
                 ChunkAccess chunk = level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
                 if (chunk == null) {
                     return false;

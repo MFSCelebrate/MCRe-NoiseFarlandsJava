@@ -64,9 +64,9 @@ public class RandomSpreadStructurePlacement extends StructurePlacement {
         return this.spreadType;
     }
 
-    public ChunkPos getPotentialStructureChunk(final long seed, final int sourceX, final int sourceZ) {
-        int spacedGridX = Math.floorDiv(sourceX, this.spacing);
-        int spacedGridZ = Math.floorDiv(sourceZ, this.spacing);
+    public ChunkPos getPotentialStructureChunk(final long seed, final long sourceX, final long sourceZ) {
+        long spacedGridX = Math.floorDiv(sourceX, this.spacing);
+        long spacedGridZ = Math.floorDiv(sourceZ, this.spacing);
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
         random.setLargeFeatureWithSalt(seed, spacedGridX, spacedGridZ, this.salt());
         int limit = this.spacing - this.separation;
@@ -76,7 +76,7 @@ public class RandomSpreadStructurePlacement extends StructurePlacement {
     }
 
     @Override
-    protected boolean isPlacementChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ) {
+    protected boolean isPlacementChunk(final ChunkGeneratorStructureState state, final long sourceX, final long sourceZ) {
         ChunkPos chunkPos = this.getPotentialStructureChunk(state.getLevelSeed(), sourceX, sourceZ);
         // 🔧 256bit 坐标链：long 比较（(int) 强转会在超界处误判为命中）
         return chunkPos.x() == sourceX && chunkPos.z() == sourceZ;

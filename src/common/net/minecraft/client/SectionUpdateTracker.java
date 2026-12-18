@@ -56,6 +56,11 @@ public class SectionUpdateTracker {
     }
 
     public void setDirty(final int sectionX, final int sectionY, final int sectionZ, final boolean playerChanged) {
+        this.setDirty((long)sectionX, sectionY, (long)sectionZ, playerChanged);
+    }
+
+    /** 🔧 2^35 突破：宽 section 坐标版（RotatingSectionStorage.getValue long 版已就位）。 */
+    public void setDirty(final long sectionX, final int sectionY, final long sectionZ, final boolean playerChanged) {
         SectionUpdateTracker.SectionDirtyState section = this.storage.getValue(sectionX, sectionY, sectionZ);
         if (section != null) {
             section.setDirty(playerChanged);

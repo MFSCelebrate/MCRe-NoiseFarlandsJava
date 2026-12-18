@@ -133,7 +133,8 @@ public class ForceLoadCommand {
         ServerLevel level = source.getLevel();
         ResourceKey<Level> dimension = level.dimension();
         Set<ChunkPos> forcedChunks = level.getForceLoadedChunks();
-        forcedChunks.forEach(chunk -> level.setChunkForced((int)chunk.x(), (int)chunk.z(), false));
+        // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像 ⇒ /forceload remove 清错位置）
+        forcedChunks.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
         source.sendSuccess(() -> Component.translatable("commands.forceload.removed.all", Component.translationArg(dimension.identifier())), true);
         return 0;
     }

@@ -482,6 +482,11 @@ public class LevelExtractor implements ResourceManagerReloadListener {
     }
 
     public void setSectionDirty(final int sectionX, final int sectionY, final int sectionZ) {
+        this.setSectionDirty((long)sectionX, sectionY, (long)sectionZ);
+    }
+
+    /** 🔧 2^35 突破：宽 section 坐标版（原 int 在 2^31 区块外溢出 ⇒ 渲染脏标记错位）。 */
+    public void setSectionDirty(final long sectionX, final int sectionY, final long sectionZ) {
         this.sectionUpdateTracker.setDirty(sectionX, sectionY, sectionZ, false);
     }
 

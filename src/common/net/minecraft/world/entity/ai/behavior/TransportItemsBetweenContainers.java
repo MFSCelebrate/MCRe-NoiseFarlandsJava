@@ -279,7 +279,8 @@ public class TransportItemsBetweenContainers extends Behavior<PathfinderMob> {
         double closestDistance = Float.MAX_VALUE;
 
         for (ChunkPos chunkPos : list) {
-            LevelChunk levelChunk = level.getChunkSource().getChunkNow((int)chunkPos.x(), (int)chunkPos.z());
+            // 🔧 2^35 突破：ChunkPos 宽保护版（原 (int) 强转在 2^31 区块外镜像 ⇒ 蜜蜂找不到蜂箱）
+            LevelChunk levelChunk = level.getChunkSource().getChunkNow(chunkPos);
             if (levelChunk != null) {
                 for (BlockEntity potentialTarget : levelChunk.getBlockEntities().values()) {
                     if (potentialTarget instanceof ChestBlockEntity chestBlockEntity) {

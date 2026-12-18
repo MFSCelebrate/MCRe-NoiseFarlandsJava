@@ -284,7 +284,8 @@ public class Blender {
             }
 
             for (Direction direction : Direction.Plane.HORIZONTAL) {
-               if (region.getChunk((int)chunkPos.x() + direction.getStepX(), (int)chunkPos.z() + direction.getStepZ()).isOldNoiseGeneration()
+               // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像 ⇒ 旧世界混合判定错）
+               if (region.getChunk(chunkPos.x() + direction.getStepX(), chunkPos.z() + direction.getStepZ()).isOldNoiseGeneration()
                   != oldNoiseGeneration) {
                   int minX = direction == Direction.EAST ? 15 : 0;
                   int maxX = direction == Direction.WEST ? 0 : 15;

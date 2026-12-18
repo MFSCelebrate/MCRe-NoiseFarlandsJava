@@ -386,7 +386,7 @@ public class DebugScreenOverlay {
    private @Nullable LevelChunk getClientChunk() {
       if (this.minecraft.level != null && this.lastPos != null) {
          if (this.clientChunk == null) {
-            this.clientChunk = this.minecraft.level.getChunk((int) this.lastPos.x(), (int) this.lastPos.z());
+            this.clientChunk = (LevelChunk)this.minecraft.level.getChunk(this.lastPos.x(), this.lastPos.z());
          }
 
          return this.clientChunk;

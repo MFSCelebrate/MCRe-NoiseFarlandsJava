@@ -252,7 +252,8 @@ public class PlaceCommand {
         ServerLevel level = source.getLevel();
         ConfiguredFeature<?, ?> feature = featureHolder.value();
         ChunkPos chunkPos = ChunkPos.containing(pos);
-        checkLoaded(level, new ChunkPos((int)chunkPos.x() - 1, (int)chunkPos.z() - 1), new ChunkPos((int)chunkPos.x() + 1, (int)chunkPos.z() + 1));
+        // 🔧 2^35 突破：offset 宽构造（原 (int) 强转在 2^31 区块外镜像 ⇒ /place 检查范围错）
+        checkLoaded(level, chunkPos.offset(-1L, -1L), chunkPos.offset(1L, 1L));
         if (!feature.place(level, level.getChunkSource().getGenerator(), level.getRandom(), pos)) {
             throw ERROR_FEATURE_FAILED.create();
         }

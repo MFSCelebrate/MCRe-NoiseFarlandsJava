@@ -188,11 +188,12 @@ public class ChunkGeneratorStructureState {
         return this.randomState;
     }
 
-    public boolean hasStructureChunkInRange(final Holder<StructureSet> structureSet, final int sourceX, final int sourceZ, final int range) {
+    public boolean hasStructureChunkInRange(final Holder<StructureSet> structureSet, final long sourceX, final long sourceZ, final int range) {
         StructurePlacement placement = structureSet.value().placement();
 
-        for (int testX = sourceX - range; testX <= sourceX + range; testX++) {
-            for (int testZ = sourceZ - range; testZ <= sourceZ + range; testZ++) {
+        // 🔧 2^35 突破：long 域遍历（原 int 在 2^31 区块外溢出 ⇒ 结构范围检查镜像）
+        for (long testX = sourceX - range; testX <= sourceX + range; testX++) {
+            for (long testZ = sourceZ - range; testZ <= sourceZ + range; testZ++) {
                 if (placement.isStructureChunk(this, testX, testZ)) {
                     return true;
                 }

@@ -318,7 +318,7 @@ public abstract class ChunkGenerator {
                     return Pair.of(config.getLocatePos(chunkTarget), structure);
                 }
 
-                ChunkAccess chunk = level.getChunk((int) chunkTarget.x(), (int) chunkTarget.z(), ChunkStatus.STRUCTURE_STARTS);
+                ChunkAccess chunk = level.getChunk(chunkTarget.x(), chunkTarget.z(), ChunkStatus.STRUCTURE_STARTS, false);
                 StructureStart start = structureManager.getStartForStructure(SectionPos.bottomOf(chunk), structure.value(), chunk);
                 if (start != null && start.isValid() && (!createReference || tryAddReference(structureManager, start))) {
                     return Pair.of(config.getLocatePos(start.getChunkPos()), structure);

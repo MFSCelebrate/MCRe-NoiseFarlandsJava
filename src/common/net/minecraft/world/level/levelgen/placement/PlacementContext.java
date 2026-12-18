@@ -37,8 +37,9 @@ public class PlacementContext extends WorldGenerationContext {
    }
 
    public CarvingMask getCarvingMask(final ChunkPos pos) {
-      return ((ProtoChunk)this.level.getChunk((int)pos.x(), (int)pos.z())).getOrCreateCarvingMask();
-   }
+           // 🔧 2^35 突破：宽区块坐标查询（原 (int) 强转在 2^31 区块外镜像 ⇒ carving mask 错区块）
+           return ((ProtoChunk)this.level.getChunk(pos.x(), pos.z())).getOrCreateCarvingMask();
+       }
 
    public BlockState getBlockState(final BlockPos pos) {
       return this.level.getBlockState(pos);

@@ -90,7 +90,8 @@ public class Slime extends AbstractCubeMob implements Enemy {
             }
 
             ChunkPos chunkPos = ChunkPos.containing(pos);
-            boolean slimeChunk = WorldgenRandom.seedSlimeChunk((int)chunkPos.x(), (int)chunkPos.z(), worldGenLevel.getSeed(), 987234911L).nextInt(10) == 0;
+            // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像 ⇒ 史莱姆生成判定错）
+            boolean slimeChunk = WorldgenRandom.seedSlimeChunk(chunkPos.x(), chunkPos.z(), worldGenLevel.getSeed(), 987234911L).nextInt(10) == 0;
             if (random.nextInt(10) == 0 && slimeChunk && pos.getY() < 40) {
                 return checkMobSpawnRules(type, level, spawnReason, pos, random);
             }

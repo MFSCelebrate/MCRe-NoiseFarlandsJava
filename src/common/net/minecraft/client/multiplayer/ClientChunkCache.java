@@ -315,7 +315,7 @@ public class ClientChunkCache extends ChunkSource {
             // 🔧 MCRe：遍历「无限仓库」全部 section（绝对 sectionY）——原版用窗口数组，
             // 会漏掉窗口外的 section（分带生成的高 Y 带 / 玩家在高 Y 放置的方块）
             forEachSection(chunk, (sectionY, section) -> this.removedEmptySections[this.updatingSetsIndex]
-                    .add(SectionPos.of((int)chunkPos.x(), sectionY, (int)chunkPos.z())));
+                    .add(SectionPos.of(chunkPos.x(), sectionY, chunkPos.z())));
         }
 
         private void onChunkAdded(final LevelChunk chunk) {
@@ -324,7 +324,7 @@ public class ClientChunkCache extends ChunkSource {
             forEachSection(chunk, (sectionY, section) -> {
                 if (section.hasOnlyAir()) {
                     this.addedEmptySections[this.updatingSetsIndex]
-                        .add(SectionPos.of((int)chunkPos.x(), sectionY, (int)chunkPos.z()));
+                        .add(SectionPos.of(chunkPos.x(), sectionY, chunkPos.z()));
                 }
             });
         }

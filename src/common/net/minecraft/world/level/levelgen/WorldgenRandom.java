@@ -78,11 +78,27 @@ public class WorldgenRandom extends LegacyRandomSource {
     }
 
     public void setLargeFeatureWithSalt(final long seed, final int x, final int z, final int blend) {
+        this.setLargeFeatureWithSalt(seed, (long)x, (long)z, blend);
+    }
+
+    /** 🔧 2^35 突破：宽区块坐标版（乘法本就在 long 域——参数不截断即可）。 */
+    public void setLargeFeatureWithSalt(final long seed, final long x, final long z, final int blend) {
+        long result = x * 341873128712L + z * 132897987541L + seed + blend;
+        this.setSeed(result);
+    }
+
+    /** 🔧 2^35 突破：概率 reducer 混合签名（salt 为 int，源坐标为 long）。 */
+    public void setLargeFeatureWithSalt(final long seed, final int x, final long z, final long blend) {
         long result = x * 341873128712L + z * 132897987541L + seed + blend;
         this.setSeed(result);
     }
 
     public static RandomSource seedSlimeChunk(final int x, final int z, final long seed, final long salt) {
+        return seedSlimeChunk((long)x, (long)z, seed, salt);
+    }
+
+    /** 🔧 2^35 突破：宽区块坐标版（史莱姆区块判定在 2^31 区块外不镜像）。 */
+    public static RandomSource seedSlimeChunk(final long x, final long z, final long seed, final long salt) {
         return RandomSource.createThreadLocalInstance(seed + x * x * 4987142 + x * 5947611 + z * z * 4392871L + z * 389711 ^ salt);
     }
 

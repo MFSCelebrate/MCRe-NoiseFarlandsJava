@@ -884,14 +884,14 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
                     // 🔧 MCRe P4b：超高世界 level.getMinSectionY()=-1.34亿，循环锚定底部无意义；
                     // 改为遍历 chunk 实际持有的 section（windowedAllSections 键 = 绝对 sectionY）
                     net.minecraft.world.level.chunk.ChunkAccess ca = this.level.getChunkSource()
-                        .getChunk((int)data.pos().x() + xOffset, (int)data.pos().z() + zOffset, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+                        .getChunk(data.pos().x() + xOffset, data.pos().z() + zOffset, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
                     if (ca instanceof net.minecraft.world.level.chunk.WindowedChunk wc) {
                         for (Integer y : wc.windowedAllSections().keySet()) {
-                            this.minecraft.levelExtractor.setSectionDirty((int)data.pos().x() + xOffset, y, (int)data.pos().z() + zOffset);
+                            this.minecraft.levelExtractor.setSectionDirty(data.pos().x() + xOffset, y, data.pos().z() + zOffset);
                         }
                     } else if (ca != null) {
                         for (int y = this.level.getMinSectionY(); y <= this.level.getMaxSectionY(); y++) {
-                            this.minecraft.levelExtractor.setSectionDirty((int)data.pos().x() + xOffset, y, (int)data.pos().z() + zOffset);
+                            this.minecraft.levelExtractor.setSectionDirty(data.pos().x() + xOffset, y, data.pos().z() + zOffset);
                         }
                     }
                 }

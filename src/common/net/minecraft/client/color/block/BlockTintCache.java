@@ -49,7 +49,12 @@ public class BlockTintCache {
    }
 
    public void invalidateForChunk(final int chunkX, final int chunkZ) {
-      try {
+           this.invalidateForChunk((long)chunkX, (long)chunkZ);
+       }
+
+       /** 🔧 2^35 突破：宽区块坐标版（原 int 在 2^31 区块外溢出 ⇒ tint 缓存清错位置）。 */
+       public void invalidateForChunk(final long chunkX, final long chunkZ) {
+           try {
          this.lock.writeLock().lock();
 
          for (int offsetX = -1; offsetX <= 1; offsetX++) {

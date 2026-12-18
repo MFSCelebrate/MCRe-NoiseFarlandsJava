@@ -89,7 +89,8 @@ public class StructureCheck {
             return storageCheckResult;
         }
 
-        if (!placement.applyAdditionalChunkRestrictions((int)pos.x(), (int)pos.z(), this.seed)) {
+        // 🔧 2^35 突破：宽区块坐标（applyAdditionalChunkRestrictions 已 long 化）
+        if (!placement.applyAdditionalChunkRestrictions(pos.x(), pos.z(), this.seed)) {
             return StructureCheckResult.START_NOT_PRESENT;
         }
 

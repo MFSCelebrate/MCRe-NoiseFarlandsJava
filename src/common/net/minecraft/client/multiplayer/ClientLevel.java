@@ -508,7 +508,8 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
    }
 
    public void onChunkLoaded(final ChunkPos pos) {
-      this.tintCaches.forEach((resolver, cache) -> cache.invalidateForChunk((int)pos.x(), (int)pos.z()));
+      // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外溢出）
+        this.tintCaches.forEach((resolver, cache) -> cache.invalidateForChunk(pos.x(), pos.z()));
       this.entityStorage.startTicking(pos);
    }
 

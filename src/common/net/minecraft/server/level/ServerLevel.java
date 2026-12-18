@@ -1586,6 +1586,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     }
 
     public boolean setChunkForced(final int chunkX, final int chunkZ, final boolean forced) {
+        return this.setChunkForced((long)chunkX, (long)chunkZ, forced);
+    }
+
+    /** 🔧 2^35 突破：宽区块坐标版（/forceload 在 2^31 区块外不镜像）。 */
+    public boolean setChunkForced(final long chunkX, final long chunkZ, final boolean forced) {
         boolean updated = this.chunkSource.updateChunkForced(new ChunkPos(chunkX, chunkZ), forced);
         if (forced && updated) {
             this.getChunk(chunkX, chunkZ);
