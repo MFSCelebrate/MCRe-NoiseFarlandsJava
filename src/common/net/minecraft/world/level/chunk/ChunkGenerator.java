@@ -355,7 +355,13 @@ public abstract class ChunkGenerator {
             Set<Holder<Biome>> possibleBiomes = new ObjectArraySet<>();
             ChunkPos.rangeClosed(sectionPos.chunk(), 1).forEach(chunkPos -> {
                 // 🔧 256bit 坐标链（宽化生成）：相邻 chunk 查询走 long（宽区块不截断）
-                ChunkAccess chunkInRange = level.getChunk(chunkPos.x(), chunkPos.z());
+                // 🔧 2^35 突破：边界处邻居可能未生成（半径跨界/holder 时序）——跳过而非抛异常终止整个区块
+                ChunkAccess chunkInRange;
+                try {
+                    chunkInRange = level.getChunk(chunkPos.x(), chunkPos.z());
+                } catch (IllegalArgumentException missingNeighbor) {
+                    return;
+                }
 
                 // 🔧 MCRe：遍历全部 section（含窗口外），否则分带生成的 section 生物群系收集不到
                 if (chunkInRange instanceof net.minecraft.world.level.chunk.WindowedChunk windowed) {

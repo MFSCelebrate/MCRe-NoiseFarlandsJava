@@ -100,6 +100,16 @@ public class SystemReport {
         }
     }
 
+    /** 🔧 MCRe：Android 检测（反射 android.os.Build 存在性，无编译期依赖）。 */
+    private static boolean isAndroid() {
+        try {
+            Class.forName("android.os.Build");
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** 🔧 MCRe：Android CPU 信息回退（反射 android.os.Build，无编译期 Android 依赖，与 GLX 同款） */
     private static String androidCpuInfo() {
         int cores = Runtime.getRuntime().availableProcessors();
@@ -122,7 +132,14 @@ public class SystemReport {
         HardwareAbstractionLayer hardware = systemInfo.getHardware();
         // 🔧 MCRe：Android 上 oshi 读 /sys/devices/system/cpu/ 被 SELinux 拒绝（AccessDeniedException），
         // getProcessor 抛 UncheckedIOException → processor 组整体缺失。回退 android.os.Build（反射）。
+        // ⚠ 2^35 战役补丁：oshi 的 queryProcessorId 走 Runtime.exec fork 进程，在 Render thread
+        //    （F3/崩溃报告路径）同步 fork 于 Android 上阻塞卡死（forkAndExec 不返回也不抛异常，
+        //    try-catch 回退覆盖不到）——Android 直接回退，完全不碰 oshi processor。
         this.ignoreErrors("processor", () -> {
+            if (isAndroid()) {
+                this.setDetail("Processor", androidCpuInfo());
+                return;
+            }
             CentralProcessor processor;
             try {
                 processor = hardware.getProcessor();
