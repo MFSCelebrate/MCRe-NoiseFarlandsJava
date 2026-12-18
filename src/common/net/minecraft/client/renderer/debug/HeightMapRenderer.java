@@ -46,11 +46,12 @@ public class HeightMapRenderer implements DebugRenderer.SimpleDebugRenderer {
 
                     for (int relativeX = 0; relativeX < 16; relativeX++) {
                         for (int relativeZ = 0; relativeZ < 16; relativeZ++) {
-                            int xx = SectionPos.sectionToBlockCoord((int)chunkPos.x(), relativeX);
-                            int zz = SectionPos.sectionToBlockCoord((int)chunkPos.z(), relativeZ);
-                            float height = level.getHeight(type, xx, zz) + type.ordinal() * 0.09375F;
+                            // 🔧 2^35 突破：区块坐标 long 化（原 (int) 强转在 2^31 区块外溢出 ⇒ 高度图调试错位）
+                            long xx = SectionPos.sectionToBlockCoordLong(chunkPos.x()) + relativeX;
+                            long zz = SectionPos.sectionToBlockCoordLong(chunkPos.z()) + relativeZ;
+                            float height = level.getHeight(type, BlockPos.of(xx, 0, zz)) + type.ordinal() * 0.09375F;
                             Gizmos.cuboid(
-                                new AABB(xx + 0.25F, height, zz + 0.25F, xx + 0.75F, height + 0.09375F, zz + 0.75F),
+                                new AABB(xx + 0.25, height, zz + 0.25, xx + 0.75, height + 0.09375, zz + 0.75),
                                 GizmoStyle.fill(ARGB.colorFromFloat(1.0F, color.x(), color.y(), color.z()))
                             );
                         }

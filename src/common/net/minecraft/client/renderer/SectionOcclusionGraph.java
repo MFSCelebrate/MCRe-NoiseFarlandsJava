@@ -293,7 +293,8 @@ public class SectionOcclusionGraph {
             SectionOcclusionGraph.Node node = queue.poll();
             SectionRenderDispatcher.RenderSection currentSection = node.section;
             SectionPos sectionNode = currentSection.getSectionNode();
-            ChunkPos chunkNode = new ChunkPos(sectionNode.x(), sectionNode.z());
+            // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛异常——用 xExact().toLong()
+            ChunkPos chunkNode = new ChunkPos(sectionNode.xExact().toLong(), sectionNode.zExact().toLong());
             if (!loadedChunks.contains(chunkNode)) {
                 storage.sectionsWaitingForChunkLoads.computeIfAbsent(chunkNode, var0 -> new ArrayList<>()).add(sectionNode);
             } else {
@@ -305,9 +306,10 @@ public class SectionOcclusionGraph {
                     node.section.sectionMesh.compareAndSet(CompiledSectionMesh.UNCOMPILED, CompiledSectionMesh.EMPTY);
                 }
 
-                boolean distantFromCamera = Math.abs(sectionNode.x() - cameraSectionPos.x()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE
+                // 🔧 2^35 突破：long 域距离判定（原 int 在 2^31 区块外 toIntExact 抛 + 减法溢出）
+                boolean distantFromCamera = Math.abs(sectionNode.xExact().toLong() - cameraSectionPos.xExact().toLong()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE
                         || Math.abs(sectionNode.y() - cameraSectionPos.y()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE
-                        || Math.abs(sectionNode.z() - cameraSectionPos.z()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE;
+                        || Math.abs(sectionNode.zExact().toLong() - cameraSectionPos.zExact().toLong()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE;
 
                 for (Direction direction : DIRECTIONS) {
                     SectionRenderDispatcher.RenderSection renderSectionAt = this.getRelativeFrom(cameraSectionNode, currentSection, direction);

@@ -18,15 +18,18 @@ public final class TranslucencyPointOfView {
     }
 
     public TranslucencyPointOfView set(final Vec3 cameraPos, final SectionPos sectionPos) {
-        this.x = getCoordinate(cameraPos.x(), sectionPos.x());
+        // 🔧 2^35 突破：wide section 的 x() 走 toIntExact 抛 ArithmeticException（integer overflow）——
+        //    半透明排序视角在 2^31 区块外崩溃。改用 xExact().toLong()（宽域）
+        this.x = getCoordinate(cameraPos.x(), sectionPos.xExact().toLong());
         this.y = getCoordinate(cameraPos.y(), sectionPos.y());
-        this.z = getCoordinate(cameraPos.z(), sectionPos.z());
+        this.z = getCoordinate(cameraPos.z(), sectionPos.zExact().toLong());
         return this;
     }
 
-    private static int getCoordinate(final double cameraCoordinate, final int section) {
-        int relativeSection = (int)(Mth.lfloor(cameraCoordinate) >> 4) - section;
-        return Mth.clamp(relativeSection, -1, 1);
+    private static int getCoordinate(final double cameraCoordinate, final long section) {
+        // 🔧 2^35 突破：相机 section 与目标 section 均在 long 域计算（原 int 在 2^31 区块外溢出）
+        long relativeSection = (Mth.lfloor(cameraCoordinate) >> 4) - section;
+        return (int)Math.max(-1L, Math.min(1L, relativeSection));
     }
 
     public boolean isAxisAligned() {

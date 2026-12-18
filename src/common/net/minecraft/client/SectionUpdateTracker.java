@@ -92,8 +92,9 @@ public class SectionUpdateTracker {
     }
 
     private boolean doesChunkExistAt(final ClientLevel level, final SectionPos sectionNode) {
-        ChunkAccess chunk = level.getChunk(sectionNode.x(), sectionNode.z(), ChunkStatus.FULL, false);
-        return chunk != null && level.getLightEngine().lightOnInColumn(SectionPos.of(sectionNode.x(), 0, sectionNode.z()));
+        // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛异常——long 域查询
+        ChunkAccess chunk = level.getChunk(sectionNode.xExact().toLong(), sectionNode.zExact().toLong(), ChunkStatus.FULL, false);
+        return chunk != null && level.getLightEngine().lightOnInColumn(SectionPos.of(sectionNode.xExact().toLong(), 0, sectionNode.zExact().toLong()));
     }
 
     @OnlyIn(Dist.CLIENT)

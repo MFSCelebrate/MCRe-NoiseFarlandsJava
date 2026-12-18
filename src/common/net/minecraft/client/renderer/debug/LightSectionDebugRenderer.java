@@ -110,7 +110,8 @@ public class LightSectionDebugRenderer implements DebugRenderer.SimpleDebugRende
             for (int z = 0; z < size; z++) {
                 for (int y = 0; y < size; y++) {
                     for (int x = 0; x < size; x++) {
-                        SectionPos pos = SectionPos.of(centerPos.x() + x - radius, centerPos.y() + y - radius, centerPos.z() + z - radius);
+                        // 🔧 2^35 突破：wide section 的 x()/z() 抛 toIntExact——long 域
+                        SectionPos pos = SectionPos.of(centerPos.xExact().toLong() + x - radius, centerPos.y() + y - radius, centerPos.zExact().toLong() + z - radius);
                         LayerLightSectionStorage.SectionType type = engine.getDebugSectionType(lightLayer, pos);
                         if (type == LayerLightSectionStorage.SectionType.LIGHT_AND_DATA) {
                             this.lightAndBlocksShape.fill(x, y, z);
@@ -122,7 +123,7 @@ public class LightSectionDebugRenderer implements DebugRenderer.SimpleDebugRende
                 }
             }
 
-            this.minPos = SectionPos.of(centerPos.x() - radius, centerPos.y() - radius, centerPos.z() - radius);
+            this.minPos = SectionPos.of(centerPos.xExact().toLong() - radius, centerPos.y() - radius, centerPos.zExact().toLong() - radius);
         }
     }
 }

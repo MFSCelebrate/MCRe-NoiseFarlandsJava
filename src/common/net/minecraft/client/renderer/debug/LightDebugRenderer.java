@@ -45,9 +45,9 @@ public class LightDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
                 Gizmos.billboardText(
                     level.getChunkSource().getLightEngine().getDebugData(LightLayer.SKY, sectionNode),
                     new Vec3(
-                        SectionPos.sectionToBlockCoord(sectionNode.x(), 8),
+                        SectionPos.sectionToBlockCoordLong(sectionNode.xExact().toLong()) + 8,
                         SectionPos.sectionToBlockCoord(sectionNode.y(), 8),
-                        SectionPos.sectionToBlockCoord(sectionNode.z(), 8)
+                        SectionPos.sectionToBlockCoordLong(sectionNode.zExact().toLong()) + 8
                     ),
                     TextGizmo.Style.forColorAndCentered(-65536).withScale(4.8F)
                 );
