@@ -148,6 +148,28 @@ public class ServerChunkCache extends ChunkSource {
       this.lastChunk[0] = chunk;
    }
 
+   /** 🔧 2^35 突破：long 区块坐标四参（2^31 区块 = int 溢出墙，原 int 入口镜像）。 */
+   @Override
+   public @Nullable ChunkAccess getChunk(final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+      if (Thread.currentThread() != this.mainThread) {
+         return CompletableFuture.<ChunkAccess>supplyAsync(() -> this.getChunk(x, z, targetStatus, loadOrGenerate), this.mainThreadProcessor).join();
+      }
+
+      ProfilerFiller profiler = Profiler.get();
+      profiler.incrementCounter("getChunk");
+      ChunkPos pos = new ChunkPos(x, z);
+      CompletableFuture<ChunkResult<ChunkAccess>> serverFuture = this.getChunkFutureMainThread(x, z, targetStatus, loadOrGenerate);
+      this.mainThreadProcessor.managedBlock(serverFuture::isDone);
+      ChunkResult<ChunkAccess> chunkResult = serverFuture.join();
+      ChunkAccess chunk = chunkResult.orElse(null);
+      if (chunk == null && loadOrGenerate) {
+         throw (IllegalStateException)Util.pauseInIde(new IllegalStateException("Chunk not there when requested: " + chunkResult.getError()));
+      }
+
+      this.storeInCache(pos, chunk, targetStatus);
+      return chunk;
+   }
+
    @Override
    public @Nullable ChunkAccess getChunk(final int x, final int z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
       if (Thread.currentThread() != this.mainThread) {
@@ -235,6 +257,33 @@ public class ServerChunkCache extends ChunkSource {
       }
 
       return serverFuture;
+   }
+
+   /** 🔧 2^35 突破：long 版（内部全 ChunkPos 对象键——入口 long 即真宽）。 */
+   private CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(
+      final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate
+   ) {
+      ChunkPos pos = new ChunkPos(x, z);
+      ChunkPos key = pos;
+      int targetTicketLevel = ChunkLevel.byStatus(targetStatus);
+      ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(key);
+      if (loadOrGenerate) {
+         this.addTicket(new Ticket(TicketType.UNKNOWN, targetTicketLevel), pos);
+         if (this.chunkAbsent(chunkHolder, targetTicketLevel)) {
+            ProfilerFiller profiler = Profiler.get();
+            profiler.push("chunkLoad");
+            this.runDistanceManagerUpdates();
+            chunkHolder = this.getVisibleChunkIfPresent(key);
+            profiler.pop();
+            if (this.chunkAbsent(chunkHolder, targetTicketLevel)) {
+               throw (IllegalStateException)Util.pauseInIde(new IllegalStateException("No chunk holder after ticket has been added"));
+            }
+         }
+      }
+
+      return this.chunkAbsent(chunkHolder, targetTicketLevel)
+         ? GenerationChunkHolder.UNLOADED_CHUNK_FUTURE
+         : chunkHolder.scheduleChunkGenerationTask(targetStatus, this.chunkMap);
    }
 
    private CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(

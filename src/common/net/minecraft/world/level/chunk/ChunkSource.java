@@ -59,6 +59,11 @@ public abstract class ChunkSource implements AutoCloseable, LightChunkGetter {
 
     public abstract @Nullable ChunkAccess getChunk(int x, int z, ChunkStatus targetStatus, boolean loadOrGenerate);
 
+    /** 🔧 2^35 突破：long 区块坐标四参（超 int 域默认 null，ServerChunkCache 覆写真宽路径）。 */
+    public @Nullable ChunkAccess getChunk(final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+        return (int)x == x && (int)z == z ? this.getChunk((int)x, (int)z, targetStatus, loadOrGenerate) : null;
+    }
+
     public abstract void tick(BooleanSupplier haveTime, final boolean tickChunks);
 
     /**

@@ -221,6 +221,17 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
       }
    }
 
+   /** 🔧 2^35 突破：long 区块坐标四参覆写（LevelReader default 超 int 域返回 null ⇒ 真宽路径）。 */
+   @Override
+   public @Nullable ChunkAccess getChunk(final long chunkX, final long chunkZ, final ChunkStatus status, final boolean loadOrGenerate) {
+      ChunkAccess chunk = this.getChunkSource().getChunk(chunkX, chunkZ, status, loadOrGenerate);
+      if (chunk == null && loadOrGenerate) {
+         throw new IllegalStateException("Should always be able to create a chunk!");
+      } else {
+         return chunk;
+      }
+   }
+
    @Override
    public boolean setBlock(final BlockPos pos, final BlockState blockState, final @Block.UpdateFlags int updateFlags) {
       return this.setBlock(pos, blockState, updateFlags, 512);

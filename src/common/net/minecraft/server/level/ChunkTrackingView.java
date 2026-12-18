@@ -64,6 +64,11 @@ public interface ChunkTrackingView {
       return isWithinDistance(centerX, centerZ, viewDistance, chunkX, chunkZ, false);
    }
 
+   /** 🔧 2^35 突破：long 区块坐标版（int 版参数在 2^31 区块处调用方已镜像）。 */
+   static boolean isInViewDistance(final long centerX, final long centerZ, final int viewDistance, final long chunkX, final long chunkZ) {
+      return isWithinDistance(Math.abs(chunkX - centerX), Math.abs(chunkZ - centerZ), viewDistance, false);
+   }
+
    static boolean isWithinDistance(
       final int centerX, final int centerZ, final int viewDistance, final int chunkX, final int chunkZ, final boolean includeNeighbors
    ) {

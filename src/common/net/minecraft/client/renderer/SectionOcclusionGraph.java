@@ -231,11 +231,13 @@ public class SectionOcclusionGraph {
             int sectionY = isBelowTheWorld ? this.viewArea.minSectionY() : this.viewArea.maxSectionY();
             int viewDistance = this.viewArea.getViewDistance();
             List<SectionOcclusionGraph.Node> toAdd = Lists.newArrayList();
-            int cameraSectionX = cameraSectionNode.x();
-            int cameraSectionZ = cameraSectionNode.z();
+            // 🔧 2^35 突破：相机 section 坐标与遍历偏移 long 化（原 int 加法在 2^31 区块处溢出 ⇒
+            //    getRenderSection 镜像 ⇒ 可见 section 查空 + 遍历范围回绕 = 渲染极限 2^31−viewDistance + 卡死）
+            long cameraSectionX = cameraSectionNode.xExact().toLong();
+            long cameraSectionZ = cameraSectionNode.zExact().toLong();
 
-            for (int sectionX = -viewDistance; sectionX <= viewDistance; sectionX++) {
-                for (int sectionZ = -viewDistance; sectionZ <= viewDistance; sectionZ++) {
+            for (long sectionX = -viewDistance; sectionX <= viewDistance; sectionX++) {
+                for (long sectionZ = -viewDistance; sectionZ <= viewDistance; sectionZ++) {
                     SectionRenderDispatcher.RenderSection renderSectionAt = this.viewArea
                             .getRenderSection(SectionPos.of(sectionX + cameraSectionX, sectionY, sectionZ + cameraSectionZ));
                     if (renderSectionAt != null && this.isInViewDistance(cameraSectionNode, renderSectionAt.getSectionNode())) {
@@ -389,12 +391,13 @@ public class SectionOcclusionGraph {
     }
 
     private boolean isInViewDistance(final SectionPos cameraSectionNode, final SectionPos sectionNode) {
+        // 🔧 2^35 突破：long 区块坐标判定（int 版在 2^31 区块处镜像）
         return ChunkTrackingView.isInViewDistance(
-                cameraSectionNode.x(),
-                cameraSectionNode.z(),
+                cameraSectionNode.xExact().toLong(),
+                cameraSectionNode.zExact().toLong(),
                 this.viewArea.getViewDistance(),
-                sectionNode.x(),
-                sectionNode.z()
+                sectionNode.xExact().toLong(),
+                sectionNode.zExact().toLong()
         );
     }
 

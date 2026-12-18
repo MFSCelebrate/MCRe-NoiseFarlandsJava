@@ -50,7 +50,8 @@ public class StructureManager {
     }
 
     public List<StructureStart> startsForStructure(final ChunkPos pos, final Predicate<Structure> matcher) {
-        Map<Structure, Set<ChunkPos>> allReferences = this.level.getChunk((int)pos.x(), (int)pos.z(), ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
+        // 🔧 2^35 突破：四参 long 查询（原 (int) 强转在 2^31 区块处镜像 ⇒ getChunk 返回 null ⇒ NPE）
+        Map<Structure, Set<ChunkPos>> allReferences = this.level.getChunk(pos.x(), pos.z(), ChunkStatus.STRUCTURE_REFERENCES, false).getAllReferences();
         Builder<StructureStart> result = ImmutableList.builder();
 
         for (Entry<Structure, Set<ChunkPos>> entry : allReferences.entrySet()) {

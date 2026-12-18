@@ -60,6 +60,11 @@ public final class SectionPos implements Comparable<SectionPos> {
       return new SectionPos(x, y, z);
    }
 
+   /** 🔧 2^35 突破：long 区块坐标版（窄模式 x/z int 字段装不下 2^31 区块 ⇒ 走 ChunkPos 宽分支）。 */
+   public static SectionPos of(final long x, final int y, final long z) {
+      return of(new ChunkPos(x, z), y);
+   }
+
    public static SectionPos of(final BlockPos pos) {
       int y = blockToSectionCoord(pos.getY());
       return pos.fitsInInt() ? new SectionPos(blockToSectionCoord(pos.getX()), y, blockToSectionCoord(pos.getZ())) : of(ChunkPos.containing(pos), y);
@@ -87,7 +92,9 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public static SectionPos of(final Position pos) {
-      return new SectionPos((int)(Mth.lfloor(pos.x()) >> 4), (int)(Mth.lfloor(pos.y()) >> 4), (int)(Mth.lfloor(pos.z()) >> 4));
+      // 🔧 2^35 突破：原 (int)(lfloor>>4) 在 2^31 区块处溢出镜像（相机 section 错位 ⇒ 渲染失效/卡死）；
+      //    委托 of(BlockPos)——其 fitsInInt 分支 + ChunkPos.containing 宽分支已正确处理
+      return of(BlockPos.containing(pos.x(), pos.y(), pos.z()));
    }
 
    public static SectionPos bottomOf(final ChunkAccess chunk) {
