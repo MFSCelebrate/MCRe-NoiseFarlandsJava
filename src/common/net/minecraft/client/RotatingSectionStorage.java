@@ -41,19 +41,22 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
         }
     }
 
+    // 🔧 2^35 突破：旋转数组的 section 坐标 long 化（原 int 运算在 center 2^31 附近跨界时
+    //    lowestX + k 溢出 ⇒ RenderSection 的 sectionNode 被写成负镜像 ⇒ 实体/区块渲染错位、
+    //    视锥体边界可见、GPU 海量坏提交（vkWaitSemaphores 卡死）——渲染极限 = 2^31 − radius 的真相）
     public boolean repositionCenter(final SectionPos newCenterSectionPos) {
         if (newCenterSectionPos.equals(this.centerSectionPos)) {
             return false;
         }
 
-        int lowestX = newCenterSectionPos.x() - this.radius;
-        int lowestZ = newCenterSectionPos.z() - this.radius;
+        long lowestX = newCenterSectionPos.xExact().toLong() - this.radius;
+        long lowestZ = newCenterSectionPos.zExact().toLong() - this.radius;
 
         for (int gridX = 0; gridX < this.sectionGridSizeXZ; gridX++) {
-            int newSectionX = lowestX + Math.floorMod(gridX - lowestX, this.sectionGridSizeXZ);
+            long newSectionX = lowestX + Math.floorMod(gridX - lowestX, (long)this.sectionGridSizeXZ);
 
             for (int gridZ = 0; gridZ < this.sectionGridSizeXZ; gridZ++) {
-                int newSectionZ = lowestZ + Math.floorMod(gridZ - lowestZ, this.sectionGridSizeXZ);
+                long newSectionZ = lowestZ + Math.floorMod(gridZ - lowestZ, (long)this.sectionGridSizeXZ);
 
                 for (int gridY = 0; gridY < this.sectionGridSizeY; gridY++) {
                     int newSectionY = this.minY + gridY;
@@ -95,6 +98,11 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
     }
 
     public @Nullable T getValue(final SectionPos sectionNode) {
+        // 🔧 2^35 突破：wide section（2^31+ 区块）的 x() 会 toIntExact 抛异常——走宽路径
+        if (!sectionNode.fitsInInt()) {
+            return this.getValue(sectionNode.xExact().toLong(), sectionNode.y(), sectionNode.zExact().toLong());
+        }
+
         int sectionX = sectionNode.x();
         int sectionY = sectionNode.y();
         int sectionZ = sectionNode.z();
@@ -112,11 +120,37 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
         return this.nodes[this.getSectionIndex(x, y, z)].value;
     }
 
+    /** 🔧 2^35 突破：long 版（center 在 2^31 附近时半径范围跨界）。 */
+    public @Nullable T getValue(final long sectionX, final int sectionY, final long sectionZ) {
+        if (!this.containsSection(sectionX, sectionY, sectionZ)) {
+            return null;
+        }
+
+        int y = sectionY - this.minY;
+        int x = (int)Math.floorMod(sectionX, this.sectionGridSizeXZ);
+        int z = (int)Math.floorMod(sectionZ, this.sectionGridSizeXZ);
+        return this.nodes[this.getSectionIndex(x, y, z)].value;
+    }
+
     private boolean containsSection(final int sectionX, final int sectionY, final int sectionZ) {
         if (sectionY >= this.minY && sectionY <= this.maxY) {
-            return sectionX < this.centerSectionPos.x() - this.radius || sectionX > this.centerSectionPos.x() + this.radius
+            long centerX = this.centerSectionPos.xExact().toLong();
+            long centerZ = this.centerSectionPos.zExact().toLong();
+            return sectionX < centerX - this.radius || sectionX > centerX + this.radius
                 ? false
-                : sectionZ >= this.centerSectionPos.z() - this.radius && sectionZ <= this.centerSectionPos.z() + this.radius;
+                : sectionZ >= centerZ - this.radius && sectionZ <= centerZ + this.radius;
+        } else {
+            return false;
+        }
+    }
+
+    private boolean containsSection(final long sectionX, final int sectionY, final long sectionZ) {
+        if (sectionY >= this.minY && sectionY <= this.maxY) {
+            long centerX = this.centerSectionPos.xExact().toLong();
+            long centerZ = this.centerSectionPos.zExact().toLong();
+            return sectionX < centerX - this.radius || sectionX > centerX + this.radius
+                ? false
+                : sectionZ >= centerZ - this.radius && sectionZ <= centerZ + this.radius;
         } else {
             return false;
         }

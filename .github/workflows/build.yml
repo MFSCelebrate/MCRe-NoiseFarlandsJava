@@ -296,7 +296,7 @@ jobs:
 
             > [!WARNING]
             > 该版本携带未测试或正在开发的改动，需要进一步测试
-            > 该测试版仍然使用 [GNU General Public License](./LICENSE) 协议，不允许违反协议的行为
+            > 该测试版使用 [MIT License (MIT)](./LICENSE) 协议，不允许违反协议的行为
 
             ### 🧩 主要信息 Main Information
             该版本主要由 **Github Actions** 构建完之后半自动发布，具有不固定的延迟发布，带有测试使用的调试器和测试改动
