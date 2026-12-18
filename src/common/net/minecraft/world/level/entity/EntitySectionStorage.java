@@ -30,9 +30,10 @@ public class EntitySectionStorage<T extends EntityAccess> {
 
     /** 与原版 SectionPos.asLong 打包排序一致：x（高位）→ z → y */
     private static int compareSections(final SectionPos a, final SectionPos b) {
-        int cx = Integer.compare(a.x(), b.x());
+        // 🔧 2^35 突破：xExact().toLong() 宽域比较（原 a.x() 对 wide 键走 toIntExact 抛异常）
+        int cx = Long.compare(a.xExact().toLong(), b.xExact().toLong());
         if (cx != 0) return cx;
-        int cz = Integer.compare(a.z(), b.z());
+        int cz = Long.compare(a.zExact().toLong(), b.zExact().toLong());
         return cz != 0 ? cz : Integer.compare(a.y(), b.y());
     }
 
@@ -42,20 +43,21 @@ public class EntitySectionStorage<T extends EntityAccess> {
     }
 
     public void forEachAccessibleNonEmptySection(final AABB bb, final AbortableIterationConsumer<EntitySection<T>> output) {
-        int xMin = SectionPos.posToSectionCoord(bb.minX - 2.0);
+        // 🔧 2^35 突破：long 域（原 posToSectionCoord 的 int clamp 在 2^31 区块边界把 2147483648
+        //    钳成 2147483647 ⇒ subSet 界定错位 ⇒ 客户端 pick 实体射线在边界处卡死）
+        long xMin = SectionPos.posToSectionCoordLong(bb.minX - 2.0);
         int yMin = SectionPos.posToSectionCoord(bb.minY - 4.0);
-        int zMin = SectionPos.posToSectionCoord(bb.minZ - 2.0);
-        int xMax = SectionPos.posToSectionCoord(bb.maxX + 2.0);
+        long zMin = SectionPos.posToSectionCoordLong(bb.minZ - 2.0);
+        long xMax = SectionPos.posToSectionCoordLong(bb.maxX + 2.0);
         int yMax = SectionPos.posToSectionCoord(bb.maxY + 0.0);
-        int zMax = SectionPos.posToSectionCoord(bb.maxZ + 2.0);
+        long zMax = SectionPos.posToSectionCoordLong(bb.maxZ + 2.0);
 
         // 🔧 网格世界性能修复：sectionIds 按 (x, z, y) 序排序（compareSections），把 z/y 界定下沉到
-        //    subSet——原先 subSet 只界定 x（y/z 在迭代里过滤），迭代量 = x 列全部键；现在逐 (x,z) 精确
-        //    界定 y 段，迭代量 = 真正相交的 section 数 O(命中)，传送后大坐标高频查询不再线性放大
-        for (int x = xMin; x <= xMax; x++) {
-            for (int z = zMin; z <= zMax; z++) {
-                SectionPos lowestAbsoluteSectionKey = SectionPos.of(x, z, yMin);
-                SectionPos highestAbsoluteSectionKey = SectionPos.of(x, z, yMax);
+        //    subSet——迭代量 = 真正相交的 section 数 O(命中)
+        for (long x = xMin; x <= xMax; x++) {
+            for (long z = zMin; z <= zMax; z++) {
+                SectionPos lowestAbsoluteSectionKey = SectionPos.of(x, yMin, z);
+                SectionPos highestAbsoluteSectionKey = SectionPos.of(x, yMax, z);
                 for (SectionPos sectionKey : this.sectionIds.subSet(lowestAbsoluteSectionKey, true, highestAbsoluteSectionKey, true)) {
                     EntitySection<T> entitySection = this.sections.get(sectionKey);
                     if (entitySection != null

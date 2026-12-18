@@ -105,6 +105,11 @@ public final class SectionPos implements Comparable<SectionPos> {
       return (int)Mth.clamp(blockToSectionCoord(Mth.lfloor(pos)), -2147483648L, 2147483647L);
    }
 
+   /** 🔧 2^35 突破：long 域版（不 clamp 到 int——2^31 区块边界处 clamp 会把 2147483648 钳成 2147483647）。 */
+   public static long posToSectionCoordLong(final double pos) {
+      return blockToSectionCoord(Mth.lfloor(pos));
+   }
+
    public static int blockToSectionCoord(final int blockCoord) {
       return blockCoord >> 4;
    }

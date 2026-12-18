@@ -356,8 +356,12 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       Set<Holder<Biome>> chunkBiomes = new ReferenceOpenHashSet();
       ChunkPos center = region.getCenter();
 
-      for (int z = (int)center.z() - chunkRadius; z <= (int)center.z() + chunkRadius; z++) {
-         for (int x = (int)center.x() - chunkRadius; x <= (int)center.x() + chunkRadius; x++) {
+      // 🔧 2^35 突破：long 域遍历（原 (int)center.z() + int 循环在 2^31 区块边界溢出 ⇒
+      //    getChunk(-2147483648) 镜像 ⇒ "No generation chunk" ⇒ 区块生成失败）
+      long centerZ = center.z();
+      long centerX = center.x();
+      for (long z = centerZ - chunkRadius; z <= centerZ + chunkRadius; z++) {
+         for (long x = centerX - chunkRadius; x <= centerX + chunkRadius; x++) {
             region.getChunk(x, z).collectBiomesInPalette(chunkBiomes);
          }
       }
