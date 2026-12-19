@@ -279,7 +279,7 @@ public class SectionStorage<R, P> implements AutoCloseable {
     protected void setDirty(final SectionPos sectionPos) {
         Optional<R> r = this.storage.get(sectionPos);
         if (r != null && !r.isEmpty()) {
-            this.dirtyChunks.add(new ChunkPos(sectionPos.x(), sectionPos.z()));
+            this.dirtyChunks.add(sectionPos.chunk());
         } else {
             LOGGER.warn("No data for position: {}", sectionPos);
         }

@@ -103,9 +103,10 @@ public class RotatingSectionStorage<T extends RotatingSectionStorage.Value> impl
             return this.getValue(sectionNode.xExact().toLong(), sectionNode.y(), sectionNode.zExact().toLong());
         }
 
-        int sectionX = sectionNode.x();
+        // 🔧 2^35 突破：fitsInInt 分支内 (int) 安全（x() 返回 long——窄分支值在 int 内）
+        int sectionX = (int)sectionNode.x();
         int sectionY = sectionNode.y();
-        int sectionZ = sectionNode.z();
+        int sectionZ = (int)sectionNode.z();
         return this.getValue(sectionX, sectionY, sectionZ);
     }
 

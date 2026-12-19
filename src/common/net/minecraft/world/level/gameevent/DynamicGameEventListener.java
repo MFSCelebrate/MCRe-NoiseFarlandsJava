@@ -40,7 +40,7 @@ public class DynamicGameEventListener<T extends GameEventListener> {
 
     private static void ifChunkExists(final LevelReader level, final @Nullable SectionPos sectionPos, final Consumer<GameEventListenerRegistry> action) {
         if (sectionPos != null) {
-            ChunkAccess chunk = level.getChunk(sectionPos.x(), sectionPos.z(), ChunkStatus.FULL, false);
+            ChunkAccess chunk = level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.FULL, false);
             if (chunk != null) {
                 action.accept(chunk.getListenerRegistry(sectionPos.y()));
             }

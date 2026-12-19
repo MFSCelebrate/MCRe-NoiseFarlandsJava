@@ -210,7 +210,8 @@ public class ClientChunkCache extends ChunkSource {
 
     @Override
     public void onLightUpdate(final LightLayer layer, final SectionPos pos) {
-        Minecraft.getInstance().levelExtractor.setSectionDirty(pos.x(), pos.y(), pos.z());
+        // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛 ArithmeticException——setSectionDirty long 版
+        Minecraft.getInstance().levelExtractor.setSectionDirty(pos.xExact().toLong(), pos.y(), pos.zExact().toLong());
     }
 
     public Set<SectionPos> addedEmptySections() {

@@ -76,8 +76,9 @@ public class StructureManager {
         for (ChunkPos key : referencesForStructure) {
             // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
             SectionPos sectionPos = SectionPos.of(key.x(), this.level.getMinSectionY(), key.z());
+            // 🔧 2^35 突破：chunk() 宽安全访问器（wide 的 x() toIntExact 抛）
             StructureStart start = this.getStartForStructure(
-                sectionPos, structure, this.level.getChunk(sectionPos.x(), sectionPos.z(), ChunkStatus.STRUCTURE_STARTS)
+                sectionPos, structure, this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_STARTS, true)
             );
             if (start != null && start.isValid()) {
                 consumer.accept(start);
@@ -155,12 +156,13 @@ public class StructureManager {
 
     public boolean hasAnyStructureAt(final BlockPos pos) {
         SectionPos sectionPos = SectionPos.of(pos);
-        return this.level.getChunk(sectionPos.x(), sectionPos.z(), ChunkStatus.STRUCTURE_REFERENCES).hasAnyStructureReferences();
+        // 🔧 2^35 突破：chunk() 宽安全访问器
+        return this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).hasAnyStructureReferences();
     }
 
     public Map<Structure, Set<ChunkPos>> getAllStructuresAt(final BlockPos pos) {
         SectionPos sectionPos = SectionPos.of(pos);
-        return this.level.getChunk(sectionPos.x(), sectionPos.z(), ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
+        return this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).getAllReferences();
     }
 
     public StructureCheckResult checkStructurePresence(

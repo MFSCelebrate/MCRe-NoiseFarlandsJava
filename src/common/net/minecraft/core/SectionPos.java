@@ -33,23 +33,36 @@ public final class SectionPos implements Comparable<SectionPos> {
       }
 
       public void encode(final ByteBuf output, final SectionPos value) {
-         int x = value.x();
-         int z = value.z();
+         // ⚠ 2^35 边界：网络协议 int 域——2^31 区块外截断（原版协议格式）
+         int x = (int)value.x();
+         int z = (int)value.z();
          output.writeInt(x);
          output.writeInt(value.y);
          output.writeInt(z);
       }
    };
-   private final int x;
+   // 🔧 2^35 突破：x/z 字段 long 化（原 int 窄模式容量仅 ±2^31 区块 = ±2^35 格——
+   //    超域坐标走 wideChunk 载体且 x() 走 toIntExact 抛 ⇒ 下游全炸。long 化后窄模式
+   //    容量 ±2^63 区块，wideChunk 保留供 2^63+ 极远场景）
+   private final long x;
    private final int y;
-   private final int z;
+   private final long z;
    private final @Nullable ChunkPos wideChunk;
 
    private SectionPos(final int x, final int y, final int z) {
+      this((long)x, y, (long)z, null);
+   }
+
+   /** 🔧 2^35 突破：long 坐标主构造。 */
+   private SectionPos(final long x, final int y, final long z) {
       this(x, y, z, null);
    }
 
    private SectionPos(final int x, final int y, final int z, final @Nullable ChunkPos wideChunk) {
+      this((long)x, y, (long)z, wideChunk);
+   }
+
+   private SectionPos(final long x, final int y, final long z, final @Nullable ChunkPos wideChunk) {
       this.x = x;
       this.y = y;
       this.z = z;
@@ -203,16 +216,18 @@ public final class SectionPos implements Comparable<SectionPos> {
       }
    }
 
-   public int x() {
-      return this.wideChunk == null ? this.x : Math.toIntExact(this.wideChunk.x());
+   public long x() {
+      // 🔧 2^35 突破：wide 分支不再 toIntExact（返回 long——窄/宽统一）
+      return this.wideChunk == null ? this.x : this.wideChunk.x();
    }
 
    public int y() {
       return this.y;
    }
 
-   public int z() {
-      return this.wideChunk == null ? this.z : Math.toIntExact(this.wideChunk.z());
+   public long z() {
+      // 🔧 2^35 突破：wide 分支不再 toIntExact（返回 long——窄/宽统一）
+      return this.wideChunk == null ? this.z : this.wideChunk.z();
    }
 
    public boolean fitsInInt() {
@@ -220,7 +235,8 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public int getX() {
-      return this.x();
+      // 🔧 2^35 突破：饱和（对照 BlockPos.getX()——精确值请用 xExact()）
+      return Mth.saturateToInt(this.x());
    }
 
    public int getY() {
@@ -228,7 +244,8 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public int getZ() {
-      return this.z();
+      // 🔧 2^35 突破：饱和（对照 BlockPos.getZ()）
+      return Mth.saturateToInt(this.z());
    }
 
    public IntRefactor256 xExact() {
@@ -251,7 +268,7 @@ public final class SectionPos implements Comparable<SectionPos> {
 
    @Override
    public int hashCode() {
-      return this.wideChunk == null ? (this.y + this.z * 31) * 31 + this.x : 31 * this.wideChunk.hashCode() + this.y;
+      return this.wideChunk == null ? (int)((this.y + this.z * 31L) * 31 + this.x) : 31 * this.wideChunk.hashCode() + this.y;
    }
 
    public int compareTo(final SectionPos pos) {
@@ -259,8 +276,8 @@ public final class SectionPos implements Comparable<SectionPos> {
       if (yOrder != 0) {
          return yOrder;
       } else if (this.wideChunk == null && pos.wideChunk == null) {
-         int zOrder = Integer.compare(this.z, pos.z);
-         return zOrder == 0 ? Integer.compare(this.x, pos.x) : zOrder;
+         int zOrder = Long.compare(this.z, pos.z);
+         return zOrder == 0 ? Long.compare(this.x, pos.x) : zOrder;
       } else {
          int zOrder = this.zExact().compareTo(pos.zExact());
          return zOrder == 0 ? this.xExact().compareTo(pos.xExact()) : zOrder;
@@ -269,13 +286,14 @@ public final class SectionPos implements Comparable<SectionPos> {
 
    @Override
    public String toString() {
-      String xText = this.wideChunk == null ? Integer.toString(this.x) : this.xExact().toString();
-      String zText = this.wideChunk == null ? Integer.toString(this.z) : this.zExact().toString();
+      String xText = this.wideChunk == null ? Long.toString(this.x) : this.xExact().toString();
+      String zText = this.wideChunk == null ? Long.toString(this.z) : this.zExact().toString();
       return "SectionPos{x=" + xText + ", y=" + this.y + ", z=" + zText + "}";
    }
 
    public int minBlockX() {
-      return sectionToBlockCoord(this.x());
+      // ⚠ 2^35 边界：返回 int——2^31 区块外的 block 截断（精确值 sectionToBlockCoordLong）
+      return (int)sectionToBlockCoordLong(this.x());
    }
 
    public int minBlockY() {
@@ -283,11 +301,13 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public int minBlockZ() {
-      return sectionToBlockCoord(this.z());
+      // ⚠ 2^35 边界：同 minBlockX
+      return (int)sectionToBlockCoordLong(this.z());
    }
 
    public int maxBlockX() {
-      return sectionToBlockCoord(this.x(), 15);
+      // ⚠ 2^35 边界：同 minBlockX
+      return (int)sectionToBlockCoordLong(this.x(), 15);
    }
 
    public int maxBlockY() {
@@ -295,7 +315,8 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public int maxBlockZ() {
-      return sectionToBlockCoord(this.z(), 15);
+      // ⚠ 2^35 边界：同 minBlockX
+      return (int)sectionToBlockCoordLong(this.z(), 15);
    }
 
    public BlockPos origin() {
@@ -358,9 +379,10 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public static Stream<SectionPos> cube(final SectionPos center, final int radius) {
-      int x = center.x();
+      // 🔧 2^35 突破：long 域 center（betweenClosedStream long 版 ✓）
+      long x = center.x();
       int y = center.y();
-      int z = center.z();
+      long z = center.z();
       return betweenClosedStream(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius);
    }
 
@@ -368,6 +390,23 @@ public final class SectionPos implements Comparable<SectionPos> {
       int x = (int)center.x();
       int z = (int)center.z();
       return betweenClosedStream(x - radius, minSection, z - radius, x + radius, maxSection, z + radius);
+   }
+
+   /** 🔧 2^35 突破：long 坐标版（Cursor3D long 构造已就位）。 */
+   public static Stream<SectionPos> betweenClosedStream(final long minX, final int minY, final long minZ, final long maxX, final int maxY, final long maxZ) {
+      return StreamSupport.stream(new AbstractSpliterator<SectionPos>(java.lang.Math.multiplyHigh(maxX - minX + 1, 1) >= 0 ? (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1) : Long.MAX_VALUE, 64) {
+         private final Cursor3D cursor = new Cursor3D(minX, minY, minZ, maxX, maxY, maxZ);
+
+         @Override
+         public boolean tryAdvance(final Consumer<? super SectionPos> action) {
+            if (this.cursor.advance()) {
+               action.accept(new SectionPos(this.cursor.nextX(), this.cursor.nextY(), this.cursor.nextZ()));
+               return true;
+            } else {
+               return false;
+            }
+         }
+      }, false);
    }
 
    public static Stream<SectionPos> betweenClosedStream(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
