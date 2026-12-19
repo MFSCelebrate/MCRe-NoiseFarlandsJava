@@ -372,9 +372,19 @@ public class DebugScreenOverlay {
                return null;
             }
 
-            this.serverChunk = level.getChunkSource()
-               .getChunkFuture((int) this.lastPos.x(), (int) this.lastPos.z(), ChunkStatus.FULL, false)
-               .thenApply(chunkResult -> (LevelChunk)chunkResult.orElse(null));
+            final ChunkPos pos = this.lastPos;
+            if (pos.fitsInInt()) {
+               this.serverChunk = level.getChunkSource()
+                  .getChunkFuture((int) pos.x(), (int) pos.z(), ChunkStatus.FULL, false)
+                  .thenApply(chunkResult -> (LevelChunk)chunkResult.orElse(null));
+            } else {
+               // 🔧 2^35 突破：宽域区块异步查现成（getChunkFuture 仅 int 版，(int) 强转会回绕到 -2^31 镜像查错区块；
+               //    supplyAsync 到服务端主线程——getChunkNow 有线程属主检查，Render thread 直接调用恒返回 null）
+               this.serverChunk = CompletableFuture.supplyAsync(
+                  () -> level.getChunkSource().getChunkNow(pos),
+                  level.getServer()
+               );
+            }
          }
 
          return this.serverChunk.getNow(null);

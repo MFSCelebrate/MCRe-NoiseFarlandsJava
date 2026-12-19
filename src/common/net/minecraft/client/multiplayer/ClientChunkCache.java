@@ -114,6 +114,23 @@ public class ClientChunkCache extends ChunkSource {
         return loadOrGenerate ? this.emptyChunk : null;
     }
 
+    /**
+     * 🔧 2^35 突破：宽区块坐标四参覆写（原 ChunkSource default 在超 int 域直接短路返回 null
+     * ⇒ Level.getChunk(long,long) require=true 抛 "Should always be able to create a chunk!"）。
+     * Storage 已 long 化 ⇒ 与 int 版同实现，超界同样可查（客户端宽路径补全——服务端 ServerChunkCache 已有覆写）。
+     */
+    @Override
+    public @Nullable LevelChunk getChunk(final long x, final long z, final ChunkStatus targetStatus, final boolean loadOrGenerate) {
+        if (this.storage.inRange(x, z)) {
+            LevelChunk chunk = this.storage.getChunk(this.storage.getIndex(x, z));
+            if (isValidChunk(chunk, x, z)) {
+                return chunk;
+            }
+        }
+
+        return loadOrGenerate ? this.emptyChunk : null;
+    }
+
     @Override
     public BlockGetter getLevel() {
         return this.level;
