@@ -28,8 +28,22 @@ public class DrawableGizmoPrimitives implements GizmoPrimitives {
     }
 
     @Override
+    public void addPointRelative(final Vec3 pos, final int color, final float size) {
+        // 🔧 MCRe 帧架构：同 addLineRelative
+        this.getGroup(color).points.add(new DrawableGizmoPrimitives.Point(pos, color, size, true));
+        this.isEmpty = false;
+    }
+
+    @Override
     public void addLine(final Vec3 start, final Vec3 end, final int color, final float width) {
         this.getGroup(color).lines.add(new DrawableGizmoPrimitives.Line(start, end, color, width));
+        this.isEmpty = false;
+    }
+
+    @Override
+    public void addLineRelative(final Vec3 start, final Vec3 end, final int color, final float width) {
+        // 🔧 MCRe 帧架构：线段坐标已是相机相对值（小量级精确）——渲染层不再减 cam
+        this.getGroup(color).lines.add(new DrawableGizmoPrimitives.Line(start, end, color, width, true));
         this.isEmpty = false;
     }
 
@@ -42,6 +56,13 @@ public class DrawableGizmoPrimitives implements GizmoPrimitives {
     @Override
     public void addQuad(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final int color) {
         this.getGroup(color).quads.add(new DrawableGizmoPrimitives.Quad(a, b, c, d, color));
+        this.isEmpty = false;
+    }
+
+    @Override
+    public void addQuadRelative(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final int color) {
+        // 🔧 MCRe 帧架构：同 addLineRelative
+        this.getGroup(color).quads.add(new DrawableGizmoPrimitives.Quad(a, b, c, d, color, true));
         this.isEmpty = false;
     }
 
@@ -73,15 +94,24 @@ public class DrawableGizmoPrimitives implements GizmoPrimitives {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public record Line(Vec3 start, Vec3 end, int color, float width) {
+    public record Line(Vec3 start, Vec3 end, int color, float width, boolean cameraRelative) {
+        public Line(final Vec3 start, final Vec3 end, final int color, final float width) {
+            this(start, end, color, width, false);
+        }
     }
 
     @OnlyIn(Dist.CLIENT)
-    public record Point(Vec3 pos, int color, float size) {
+    public record Point(Vec3 pos, int color, float size, boolean cameraRelative) {
+        public Point(final Vec3 pos, final int color, final float size) {
+            this(pos, color, size, false);
+        }
     }
 
     @OnlyIn(Dist.CLIENT)
-    public record Quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
+    public record Quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, boolean cameraRelative) {
+        public Quad(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final int color) {
+            this(a, b, c, d, color, false);
+        }
     }
 
     @OnlyIn(Dist.CLIENT)

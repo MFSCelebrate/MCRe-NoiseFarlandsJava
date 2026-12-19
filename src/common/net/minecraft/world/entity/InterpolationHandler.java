@@ -2,6 +2,8 @@ package net.minecraft.world.entity;
 
 import java.util.Objects;
 import java.util.function.Consumer;
+import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
+import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +58,35 @@ public class InterpolationHandler {
             || !Objects.equals(this.position(), position)) {
             this.interpolationData.steps = this.interpolationSteps;
             this.interpolationData.position = position;
+            this.interpolationData.exactX = null;
+            this.interpolationData.exactY = null;
+            this.interpolationData.exactZ = null;
+            this.interpolationData.yRot = yRot;
+            this.interpolationData.xRot = xRot;
+            this.previousTickPosition = this.entity.position();
+            this.previousTickRot = new Vec2(this.entity.getXRot(), this.entity.getYRot());
+            if (this.onInterpolationStart != null) {
+                this.onInterpolationStart.accept(this);
+            }
+        }
+    }
+
+    /** 🔧 MCRe 帧架构：精确插值目标（协议帧化——2^53 处插值目标不再被 double 量化）。 */
+    public void interpolateToExact(final FloatRefactor256 x, final FloatRefactor256 y, final FloatRefactor256 z, final float yRot, final float xRot) {
+        final Vec3 position = new Vec3(x.toDouble(), y.toDouble(), z.toDouble());
+        if (this.interpolationSteps == 0) {
+            this.entity.setPosExact(x, y, z);
+            this.entity.setRot(yRot % 360.0F, xRot % 360.0F);
+            this.cancel();
+        } else if (!this.hasActiveInterpolation()
+            || !Objects.equals(this.yRot(), yRot)
+            || !Objects.equals(this.xRot(), xRot)
+            || !Objects.equals(this.position(), position)) {
+            this.interpolationData.steps = this.interpolationSteps;
+            this.interpolationData.position = position;
+            this.interpolationData.exactX = x;
+            this.interpolationData.exactY = y;
+            this.interpolationData.exactZ = z;
             this.interpolationData.yRot = yRot;
             this.interpolationData.xRot = xRot;
             this.previousTickPosition = this.entity.position();
@@ -94,16 +125,32 @@ public class InterpolationHandler {
                 this.interpolationData.addRotation(deltaYRotSinceLastInterpolation, deltaXRotSinceLastInterpolation);
             }
 
-            double x = Mth.lerp(alpha, this.entity.getX(), this.interpolationData.position.x);
-            double y = Mth.lerp(alpha, this.entity.getY(), this.interpolationData.position.y);
-            double z = Mth.lerp(alpha, this.entity.getZ(), this.interpolationData.position.z);
-            Vec3 newPosition = new Vec3(x, y, z);
+            // 🔧 MCRe 帧架构：精确插值（FloatRefactor256 域——diff = 目标 − 当前精确（256 位差），
+            //    × alpha（小量级）+ 当前精确 → 237 位尾数全程不吞——原版 lerp(投影, 量化目标) 在 2^53 处 new-old 被吞）
+            final PrecisePosition precise = this.entity.getPrecisePosition();
+            double x;
+            double y;
+            double z;
+            if (precise != null && this.interpolationData.exactX != null) {
+                final FloatRefactor256 exactNewX = precise.exactX().add(this.interpolationData.exactX.subtract(precise.exactX()).multiply(FloatRefactor256.of(alpha)));
+                final FloatRefactor256 exactNewY = precise.exactY().add(this.interpolationData.exactY.subtract(precise.exactY()).multiply(FloatRefactor256.of(alpha)));
+                final FloatRefactor256 exactNewZ = precise.exactZ().add(this.interpolationData.exactZ.subtract(precise.exactZ()).multiply(FloatRefactor256.of(alpha)));
+                this.entity.setPosExact(exactNewX, exactNewY, exactNewZ);
+                x = exactNewX.toDouble();
+                y = exactNewY.toDouble();
+                z = exactNewZ.toDouble();
+            } else {
+                x = Mth.lerp(alpha, this.entity.getX(), this.interpolationData.position.x);
+                y = Mth.lerp(alpha, this.entity.getY(), this.interpolationData.position.y);
+                z = Mth.lerp(alpha, this.entity.getZ(), this.interpolationData.position.z);
+                Vec3 newPosition = new Vec3(x, y, z);
+                this.entity.setPos(newPosition);
+            }
             float newYRot = (float)Mth.rotLerp(alpha, this.entity.getYRot(), this.interpolationData.yRot);
             float newXRot = (float)Mth.lerp(alpha, this.entity.getXRot(), this.interpolationData.xRot);
-            this.entity.setPos(newPosition);
             this.entity.setRot(newYRot, newXRot);
             this.interpolationData.decrease();
-            this.previousTickPosition = newPosition;
+            this.previousTickPosition = this.entity.position();
             this.previousTickRot = new Vec2(this.entity.getXRot(), this.entity.getYRot());
         }
     }
@@ -117,6 +164,10 @@ public class InterpolationHandler {
     private static class InterpolationData {
         protected int steps;
         private Vec3 position;
+        // 🔧 MCRe 帧架构：精确插值目标（interpolateToExact 设置；原版路径为 null → 走原版 lerp）
+        private @Nullable FloatRefactor256 exactX;
+        private @Nullable FloatRefactor256 exactY;
+        private @Nullable FloatRefactor256 exactZ;
         private float yRot;
         private float xRot;
 

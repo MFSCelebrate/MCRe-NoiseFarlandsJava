@@ -329,6 +329,68 @@ public final class PrecisePosition {
         };
     }
 
+    // ══════════ 帧便捷访问器（渲染/摄像机链用——锚点 long 域 2^63 内，超出饱和）══════════
+
+    /** 当前帧锚点 X（long）。 */
+    public long frameAnchorX() {
+        return this.anchorX.toLongSaturated();
+    }
+
+    /** 当前帧锚点 Y（long）。 */
+    public long frameAnchorY() {
+        return this.anchorY.toLongSaturated();
+    }
+
+    /** 当前帧锚点 Z（long）。 */
+    public long frameAnchorZ() {
+        return this.anchorZ.toLongSaturated();
+    }
+
+    /** 当前帧局部 X。 */
+    public double frameLocalX() {
+        return this.localX;
+    }
+
+    /** 当前帧局部 Y。 */
+    public double frameLocalY() {
+        return this.localY;
+    }
+
+    /** 当前帧局部 Z。 */
+    public double frameLocalZ() {
+        return this.localZ;
+    }
+
+    /** 旧帧局部 X。 */
+    public double oldFrameLocalX() {
+        return this.oldLocalX;
+    }
+
+    /** 旧帧局部 Y。 */
+    public double oldFrameLocalY() {
+        return this.oldLocalY;
+    }
+
+    /** 旧帧局部 Z。 */
+    public double oldFrameLocalZ() {
+        return this.oldLocalZ;
+    }
+
+    /** 旧帧锚点 X（long）。 */
+    public long oldFrameAnchorX() {
+        return this.oldAnchorX.toLongSaturated();
+    }
+
+    /** 旧帧锚点 Y（long）。 */
+    public long oldFrameAnchorY() {
+        return this.oldAnchorY.toLongSaturated();
+    }
+
+    /** 旧帧锚点 Z（long）。 */
+    public long oldFrameAnchorZ() {
+        return this.oldAnchorZ.toLongSaturated();
+    }
+
     /** 该轴的帧内局部（锚点为 0 时就是世界投影）。 */
     public double local(final int axis) {
         return switch (axis) {
@@ -367,13 +429,44 @@ public final class PrecisePosition {
     }
 
     /**
-     * 上一 tick → 当前 tick 的插值（<b>帧内</b>），返回值相对当前帧锚点。
+     * 上一 tick → 当前 tick 的插值（<b>帧内</b>），返回值相对<b>旧帧锚点</b>。
      *
      * <p>两端先在帧内相减（差量只有一 tick 的位移）再插值 → 插值起点与终点都不被 double 量化。
+     * <p>🔧 跨锚点修正：新局部加锚点差对齐到旧帧域（锚点差是每 tick 的小整数，正常移动 ∈ {-1,0,1}），
+     * 否则 old=0.9@A → new=0.1@A+1 时插值会错 0.5（跨过整数边界的那一格被吞）。
      */
     public double lerpLocal(final int axis, final float partial) {
+        final long anchorGap = this.anchor(axis).subtract(this.oldAnchor(axis)).toLongSaturated();
         final double oldLocal = this.oldLocal(axis);
-        return oldLocal + (this.local(axis) - oldLocal) * partial;
+        final double newLocalAdj = this.local(axis) + anchorGap;
+        return oldLocal + (newLocalAdj - oldLocal) * partial;
+    }
+
+    /**
+     * 🔧 帧相对：this − origin 的精确差值 → double（渲染/摄像机相对定位的主 API）。
+     *
+     * <p>锚点差用 256 位整数精确相减（渲染距离内是小整数 → double 精确），
+     * 局部差是两个 [0,1) 小数的减法（小数域精确）→ 和是<b>小量级</b> double，逐位精确。
+     * 两个世界量级 double 直接相减被 ulp 吞掉的问题不存在。
+     */
+    public double relativeTo(final PrecisePosition origin, final int axis) {
+        return this.anchor(axis).subtract(origin.anchor(axis)).toDouble()
+            + (this.local(axis) - origin.local(axis));
+    }
+
+    /**
+     * 🔧 帧插值相对：old 帧 → this 帧的插值位置，相对 origin 的精确差值 → double。
+     *
+     * <p>= 帧内插值（含跨锚点修正）+ 帧相对（origin 常为摄像机）——
+     * 2^53 处的插值与相对定位全程小数量级，摄像机跳变 / 实体模型抖动根除。
+     */
+    public double lerpRelativeTo(final PrecisePosition origin, final int axis, final float partial) {
+        final long anchorGap = this.anchor(axis).subtract(this.oldAnchor(axis)).toLongSaturated();
+        final double oldLocal = this.oldLocal(axis);
+        final double newLocalAdj = this.local(axis) + anchorGap;
+        final double lerpedLocal = oldLocal + (newLocalAdj - oldLocal) * partial;
+        return this.oldAnchor(axis).subtract(origin.anchor(axis)).toDouble()
+            + (lerpedLocal - origin.local(axis));
     }
 
     /** 该轴的精确方块格号（向下取整；超出 long 时饱和）。 */

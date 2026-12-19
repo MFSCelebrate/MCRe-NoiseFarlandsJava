@@ -3,6 +3,7 @@ package net.minecraft.server.level;
 import com.google.common.collect.Lists;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
+import net.MinecraftTools.precision.PrecisePosition;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -133,7 +134,13 @@ public class ServerEntity {
                     this.lastSentXRot = xRotn;
                 }
 
-                this.positionCodec.setBase(this.entity.trackingPosition());
+                // 🔧 MCRe 帧架构：riding 恢复时 base 同步（有 precise 用精确 base）
+                final PrecisePosition preciseForRiding = this.entity.getPrecisePosition();
+                if (preciseForRiding != null) {
+                    this.positionCodec.setBaseExact(preciseForRiding.exactX(), preciseForRiding.exactY(), preciseForRiding.exactZ());
+                } else {
+                    this.positionCodec.setBase(this.entity.trackingPosition());
+                }
                 this.sendDirtyEntityData();
                 this.wasRiding = true;
             } else if (this.entity instanceof AbstractMinecart minecart && minecart.getBehavior() instanceof NewMinecartBehavior newMinecartBehavior) {
@@ -141,14 +148,31 @@ public class ServerEntity {
             } else {
                 this.teleportDelay++;
                 Vec3 currentPosition = this.entity.trackingPosition();
-                boolean positionChanged = this.positionCodec.delta(currentPosition).lengthSqr() >= 7.6293945E-6F;
+                // 🔧 MCRe 帧架构：精确 delta（256 位差 → ×4096 → round）——2^51+ 不再溢出 long 饱和（原 encodeX 是
+                //    Math.round(pos.x × 4096)，9e15×4096=3.7e19 > Long.MAX → 饱和 → delta 恒 0 → 实体 3 秒一跳）
+                final PrecisePosition precise = this.entity.getPrecisePosition();
+                boolean positionChanged;
+                long xa;
+                long ya;
+                long za;
+                if (precise != null) {
+                    xa = this.positionCodec.encodeDeltaX(precise.exactX());
+                    ya = this.positionCodec.encodeDeltaY(precise.exactY());
+                    za = this.positionCodec.encodeDeltaZ(precise.exactZ());
+                    double dX = xa / 4096.0;
+                    double dY = ya / 4096.0;
+                    double dZ = za / 4096.0;
+                    positionChanged = dX * dX + dY * dY + dZ * dZ >= 7.6293945E-6F;
+                } else {
+                    positionChanged = this.positionCodec.delta(currentPosition).lengthSqr() >= 7.6293945E-6F;
+                    xa = this.positionCodec.encodeX(currentPosition);
+                    ya = this.positionCodec.encodeY(currentPosition);
+                    za = this.positionCodec.encodeZ(currentPosition);
+                }
                 Packet<ClientGamePacketListener> packet = null;
                 boolean pos = positionChanged || this.tickCount % 60 == 0;
                 boolean sentPosition = false;
                 boolean sentRotation = false;
-                long xa = this.positionCodec.encodeX(currentPosition);
-                long ya = this.positionCodec.encodeY(currentPosition);
-                long za = this.positionCodec.encodeZ(currentPosition);
                 boolean deltaTooBig = xa < -32768L || xa > 32767L || ya < -32768L || ya > 32767L || za < -32768L || za > 32767L;
                 if (this.entity.getRequiresPrecisePosition()
                     || deltaTooBig
@@ -201,7 +225,11 @@ public class ServerEntity {
 
                 this.sendDirtyEntityData();
                 if (sentPosition) {
-                    this.positionCodec.setBase(currentPosition);
+                    if (precise != null) {
+                        this.positionCodec.setBaseExact(precise.exactX(), precise.exactY(), precise.exactZ());
+                    } else {
+                        this.positionCodec.setBase(currentPosition);
+                    }
                 }
 
                 if (sentRotation) {

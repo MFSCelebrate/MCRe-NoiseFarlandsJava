@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.debug;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -18,14 +19,25 @@ public class StructureRenderer implements DebugRenderer.SimpleDebugRenderer {
         final double camX, final double camY, final double camZ, final DebugValueAccess debugValues, final Frustum frustum, final float partialTicks
     ) {
         debugValues.forEachChunk(DebugSubscriptions.STRUCTURES, (chunkPos, structures) -> {
+            // 🔧 MCRe 帧架构：结构框走相机相对（BoundingBox long 域精确差——2^31+ 区块的结构框不再量化抖动）
+            final Camera camera = DebugRenderer.currentCamera();
             for (DebugStructureInfo structure : structures) {
-                Gizmos.cuboid(AABB.of(structure.boundingBox()), GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F)));
+                Gizmos.cuboidRelative(
+                    DebugRenderer.relativeBox(camera, structure.boundingBox().minX(), structure.boundingBox().minY(), structure.boundingBox().minZ(), structure.boundingBox().maxX(), structure.boundingBox().maxY(), structure.boundingBox().maxZ()),
+                    GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F))
+                );
 
                 for (DebugStructureInfo.Piece piece : structure.pieces()) {
                     if (piece.isStart()) {
-                        Gizmos.cuboid(AABB.of(piece.boundingBox()), GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 0.0F, 1.0F, 0.0F)));
+                        Gizmos.cuboidRelative(
+                            DebugRenderer.relativeBox(camera, piece.boundingBox().minX(), piece.boundingBox().minY(), piece.boundingBox().minZ(), piece.boundingBox().maxX(), piece.boundingBox().maxY(), piece.boundingBox().maxZ()),
+                            GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 0.0F, 1.0F, 0.0F))
+                        );
                     } else {
-                        Gizmos.cuboid(AABB.of(piece.boundingBox()), GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 0.0F, 0.0F, 1.0F)));
+                        Gizmos.cuboidRelative(
+                            DebugRenderer.relativeBox(camera, piece.boundingBox().minX(), piece.boundingBox().minY(), piece.boundingBox().minZ(), piece.boundingBox().maxX(), piece.boundingBox().maxY(), piece.boundingBox().maxZ()),
+                            GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 0.0F, 0.0F, 1.0F))
+                        );
                     }
                 }
             }

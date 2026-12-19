@@ -2323,6 +2323,19 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
         }
     }
 
+    /**
+     * 🔧 MCRe 帧架构：生物实体启用高精度位置。
+     *
+     * <p>正常坐标（|值| < 1e12）下帧锚点为 0 → 局部等于世界投影 → <b>逐位不变</b>；
+     * 2^53 处：move/collide 走局部域（碰撞帧化，AABB 不再量化失真 → 穿墙根治），
+     * 渲染插值走帧插值（实体不再视觉卡在格点）。
+     * 物品/经验球等非生物实体保持原 double 路径（数量大、物理简单，性能优先）。
+     */
+    @Override
+    protected boolean usesPrecisePosition() {
+        return true;
+    }
+
     protected float getSoundVolume() {
         return 1.0F;
     }

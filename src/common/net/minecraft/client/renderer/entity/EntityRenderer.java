@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.world.entity.vehicle.minecart.NewMinecartBehavior;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -166,6 +167,24 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
         state.x = Mth.lerp(partialTicks, entity.xOld, entity.getX());
         state.y = Mth.lerp(partialTicks, entity.yOld, entity.getY());
         state.z = Mth.lerp(partialTicks, entity.zOld, entity.getZ());
+        // 🔧 MCRe 帧架构：帧插值（锚点差把新局部对齐到旧帧域 → 小数域插值，2^53 处不再被 ULP 吞）。
+        //    非帧实体（无 PrecisePosition）锚点 0 + 局部 = 绝对投影 → 帧相对公式退化为原版相减。
+        final PrecisePosition precise = entity.getPrecisePosition();
+        if (precise != null) {
+            state.frameAnchorX = precise.frameAnchorX();
+            state.frameAnchorY = precise.frameAnchorY();
+            state.frameAnchorZ = precise.frameAnchorZ();
+            state.frameLocalX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (state.frameAnchorX - precise.oldFrameAnchorX()));
+            state.frameLocalY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (state.frameAnchorY - precise.oldFrameAnchorY()));
+            state.frameLocalZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (state.frameAnchorZ - precise.oldFrameAnchorZ()));
+        } else {
+            state.frameAnchorX = 0L;
+            state.frameAnchorY = 0L;
+            state.frameAnchorZ = 0L;
+            state.frameLocalX = state.x;
+            state.frameLocalY = state.y;
+            state.frameLocalZ = state.z;
+        }
         state.isInvisible = entity.isInvisible();
         state.ageInTicks = entity.tickCount + partialTicks;
         state.boundingBoxWidth = entity.getBbWidth();

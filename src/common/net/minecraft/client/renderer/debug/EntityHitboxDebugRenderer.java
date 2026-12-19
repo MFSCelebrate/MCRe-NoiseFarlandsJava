@@ -1,6 +1,8 @@
 package net.minecraft.client.renderer.debug;
 
+import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -76,8 +78,26 @@ public class EntityHitboxDebugRenderer implements DebugRenderer.SimpleDebugRende
         Vec3 latestPosition = entity.position();
         Vec3 currentPosition = entity.getPosition(partialTicks);
         Vec3 offset = currentPosition.subtract(latestPosition);
-        int mainColor = isServerEntity ? -16711936 : -1;
-        Gizmos.cuboid(entity.getBoundingBox().move(offset), GizmoStyle.stroke(mainColor));
+        int mainColor = isServerEntity ? -16711935 : -1;
+        // 🔧 MCRe 帧架构：帧实体（Player）的框走相机相对构造（小量级精确，2^53 处不再与模型分离）。
+        //    原路径 getBoundingBox().move(offset) 是两个世界量级 double 的量化相减，框和模型各跳各的。
+        final PrecisePosition precise = !isServerEntity ? entity.getPrecisePosition() : null;
+        final Camera camera = this.minecraft.gameRenderer.mainCamera();
+        if (precise != null && camera != null) {
+            final double halfWidth = entity.getBbWidth() / 2.0F;
+            final double relMinX = this.frameRelative(precise, camera, partialTicks, 0) - halfWidth;
+            final double relMinY = this.frameRelative(precise, camera, partialTicks, 1);
+            final double relMinZ = this.frameRelative(precise, camera, partialTicks, 2) - halfWidth;
+            Gizmos.cuboidRelative(
+                new AABB(
+                    relMinX, relMinY, relMinZ,
+                    relMinX + entity.getBbWidth(), relMinY + entity.getBbHeight(), relMinZ + entity.getBbWidth()
+                ),
+                GizmoStyle.stroke(mainColor)
+            );
+        } else {
+            Gizmos.cuboid(entity.getBoundingBox().move(offset), GizmoStyle.stroke(mainColor));
+        }
         Gizmos.point(currentPosition, mainColor, 2.0F);
         Entity vehicle = entity.getVehicle();
         if (vehicle != null) {
@@ -115,5 +135,44 @@ public class EntityHitboxDebugRenderer implements DebugRenderer.SimpleDebugRende
             Vec3 deltaMovement = entity.getDeltaMovement();
             Gizmos.arrow(currentPosition, currentPosition.add(deltaMovement), -256);
         }
+    }
+
+    /**
+     * 🔧 MCRe 帧架构：帧插值 + 相机相对（单轴）。
+     * 锚点差（每 tick 小整数）把新局部对齐到旧帧域 → 小数域插值精确；再相对摄像机帧（精确整数差 + 局部差）。
+     */
+    private double frameRelative(final PrecisePosition precise, final Camera camera, final float partialTicks, final int axis) {
+        final long anchor = switch (axis) {
+            case 0 -> precise.frameAnchorX();
+            case 1 -> precise.frameAnchorY();
+            default -> precise.frameAnchorZ();
+        };
+        final long oldAnchor = switch (axis) {
+            case 0 -> precise.oldFrameAnchorX();
+            case 1 -> precise.oldFrameAnchorY();
+            default -> precise.oldFrameAnchorZ();
+        };
+        final double local = switch (axis) {
+            case 0 -> precise.frameLocalX();
+            case 1 -> precise.frameLocalY();
+            default -> precise.frameLocalZ();
+        };
+        final double oldLocal = switch (axis) {
+            case 0 -> precise.oldFrameLocalX();
+            case 1 -> precise.oldFrameLocalY();
+            default -> precise.oldFrameLocalZ();
+        };
+        final long camAnchor = switch (axis) {
+            case 0 -> camera.frameAnchorX();
+            case 1 -> camera.frameAnchorY();
+            default -> camera.frameAnchorZ();
+        };
+        final double camLocal = switch (axis) {
+            case 0 -> camera.frameLocalX();
+            case 1 -> camera.frameLocalY();
+            default -> camera.frameLocalZ();
+        };
+        final double lerpedLocal = oldLocal + (local + (anchor - oldAnchor) - oldLocal) * partialTicks;
+        return (oldAnchor - camAnchor) + (lerpedLocal - camLocal);
     }
 }

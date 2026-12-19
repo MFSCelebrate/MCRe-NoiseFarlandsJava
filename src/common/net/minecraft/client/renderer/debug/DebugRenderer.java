@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -22,6 +23,36 @@ import org.jspecify.annotations.Nullable;
 
 @OnlyIn(Dist.CLIENT)
 public class DebugRenderer {
+    // ══════════ 🔧 MCRe 帧架构：调试渲染器的精确相机相对 helper ══════════
+    // 整数世界坐标 − 相机帧 = 锚点差（整数精确）− 局部（小数域）→ 小量级精确——2^53 处调试框不再量化抖动。
+
+    /** 整数世界 X → 相机相对（精确）。 */
+    public static double relativeX(final Camera camera, final long worldX) {
+        return (double) (worldX - camera.frameAnchorX()) - camera.frameLocalX();
+    }
+
+    /** 整数世界 Y → 相机相对（精确）。 */
+    public static double relativeY(final Camera camera, final long worldY) {
+        return (double) (worldY - camera.frameAnchorY()) - camera.frameLocalY();
+    }
+
+    /** 整数世界 Z → 相机相对（精确）。 */
+    public static double relativeZ(final Camera camera, final long worldZ) {
+        return (double) (worldZ - camera.frameAnchorZ()) - camera.frameLocalZ();
+    }
+
+    /** 整数世界 AABB → 相机相对 AABB（精确）。 */
+    public static AABB relativeBox(final Camera camera, final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ) {
+        return new AABB(
+            relativeX(camera, minX), relativeY(camera, minY), relativeZ(camera, minZ),
+            relativeX(camera, maxX), relativeY(camera, maxY), relativeZ(camera, maxZ)
+        );
+    }
+
+    /** 🔧 MCRe 帧架构：当前相机（调试渲染器拿帧用——零构造器改动）。 */
+    public static Camera currentCamera() {
+        return Minecraft.getInstance().gameRenderer.mainCamera();
+    }
     private final List<DebugRenderer.SimpleDebugRenderer> renderers = new ArrayList<>();
     private long lastDebugEntriesVersion;
 

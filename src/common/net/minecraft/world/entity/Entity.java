@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
 import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
@@ -1186,6 +1187,12 @@ public abstract class Entity
     }
 
     private Vec3 collide(final Vec3 movement) {
+        // 🔧 MCRe 帧架构：碰撞帧化——2^53 处 AABB 量化（ULP=2，x±0.3 被吞 → 宽度失真）
+        //    + 裁剪数学大数相减（间隔计算被吞）= 穿墙。帧实体走局部域碰撞（数学全程小量级精确）。
+        final PrecisePosition precise = this.precisePosition;
+        if (precise != null) {
+            return this.collideFramed(movement, precise);
+        }
         AABB aabb = this.getBoundingBox();
         List<
                 VoxelShape> entityColliders = this.level().getEntityCollisions(this, aabb.expandTowards(movement));
@@ -1216,6 +1223,70 @@ public abstract class Entity
         }
 
         return movementStep;
+    }
+
+    /**
+     * 🔧 MCRe 帧架构：帧实体的碰撞（局部域）。
+     * AABB 从精确帧构造（不从量化投影——2^53 处 x±0.3 被吞 → 宽度失真）；
+     * 方块/实体/世界边界 shape 平移到局部域（整数差精确）；
+     * 裁剪数学（Shapes.collide 的间隔计算）全程小量级 → 不再被 ULP 吞 = 穿墙根治。
+     * movement 是位移（平移不变）→ 局部域结果直接回 precise 域。
+     */
+    private Vec3 collideFramed(final Vec3 movement, final PrecisePosition precise) {
+        final long ax = precise.frameAnchorX();
+        final long ay = precise.frameAnchorY();
+        final long az = precise.frameAnchorZ();
+        final double halfW = this.getBbWidth() / 2.0F;
+        final AABB aabb = new AABB(
+            precise.frameLocalX() - halfW, precise.frameLocalY(), precise.frameLocalZ() - halfW,
+            precise.frameLocalX() + halfW, precise.frameLocalY() + this.getBbHeight(), precise.frameLocalZ() + halfW
+        );
+        // 世界域查询：范围量化 ±1 → inflate(1) 保守多收集（候选排除在局部域精确，多收集无害）
+        final AABB worldQuery = aabb.move(ax, ay, az).expandTowards(movement).inflate(1.0);
+        final List<VoxelShape> colliders = localizeShapes(
+            collectCollidersIgnoringWorldBorder(this, this.level(), this.level().getEntityCollisions(this, worldQuery), worldQuery),
+            ax, ay, az
+        );
+        Vec3 movementStep = movement.lengthSqr() == 0.0 ? movement : collideWithShapes(movement, aabb, colliders);
+        boolean xCollision = movement.x != movementStep.x;
+        boolean yCollision = movement.y != movementStep.y;
+        boolean zCollision = movement.z != movementStep.z;
+        boolean onGroundAfterCollision = yCollision && movement.y < 0.0;
+        if (this.maxUpStep() > 0.0F && (onGroundAfterCollision || this.onGround()) && (xCollision || zCollision)) {
+            AABB groundedAABB = onGroundAfterCollision ? aabb.move(0.0, movementStep.y, 0.0) : aabb;
+            AABB stepUpAABB = groundedAABB.expandTowards(movement.x, this.maxUpStep(), movement.z);
+            if (!onGroundAfterCollision) {
+                stepUpAABB = stepUpAABB.expandTowards(0.0, -1.0E-5F, 0.0);
+            }
+
+            float stepHeightToSkip = (float) movementStep.y;
+            // 上台阶候选：coord - boundingBox.minY 是局部-局部小量级（原版是两个 9e15 相减——被吞）
+            float[] candidateStepUpHeights = collectCandidateStepUpHeights(groundedAABB, colliders, this.maxUpStep(), stepHeightToSkip);
+
+            for (float candidateStepUpHeight : candidateStepUpHeights) {
+                Vec3 stepFromGround = collideWithShapes(new Vec3(movement.x, candidateStepUpHeight, movement.z), groundedAABB, colliders);
+                if (stepFromGround.horizontalDistanceSqr() > movementStep.horizontalDistanceSqr()) {
+                    double distanceToGround = aabb.minY - groundedAABB.minY;
+                    return stepFromGround.subtract(0.0, distanceToGround, 0.0);
+                }
+            }
+        }
+
+        return movementStep;
+    }
+
+    /** 🔧 MCRe 帧架构：shape 平移到局部域（锚点差是整数 → shape 内部 double 精确）。 */
+    private static List<VoxelShape> localizeShapes(final List<VoxelShape> shapes, final long ax, final long ay, final long az) {
+        if (shapes.isEmpty()) {
+            return shapes;
+        }
+
+        final ImmutableList.Builder<VoxelShape> localized = ImmutableList.builderWithExpectedSize(shapes.size());
+        for (final VoxelShape shape : shapes) {
+            localized.add(shape.move(-ax, -ay, -az));
+        }
+
+        return localized.build();
     }
 
     private static float[] collectCandidateStepUpHeights(
@@ -2695,6 +2766,30 @@ public abstract class Entity
             yRot.ifPresent(y -> this.setYRot(y % 360.0F));
             xRot.ifPresent(x -> this.setXRot(x % 360.0F));
         }
+    }
+
+    /**
+     * 🔧 MCRe 帧架构：精确插值目标（协议帧化——客户端实体的 lerp 目标不再被 double 量化）。
+     * 有 InterpolationHandler 时走精确目标；否则直接精确 setPos。
+     */
+    public final void moveOrInterpolateToExact(final FloatRefactor256 x, final FloatRefactor256 y, final FloatRefactor256 z, final float yRot, final float xRot) {
+        final InterpolationHandler interpolationHandler = this.getInterpolation();
+        if (interpolationHandler != null) {
+            interpolationHandler.interpolateToExact(x, y, z, yRot, xRot);
+        } else {
+            this.setPosExact(x, y, z);
+            this.setYRot(yRot % 360.0F);
+            this.setXRot(xRot % 360.0F);
+        }
+    }
+
+    /** 🔧 MCRe 帧架构：精确位置写入（precise 域真值 + 投影 setPos——keepIfProjection 保护不降级）。 */
+    public void setPosExact(final FloatRefactor256 x, final FloatRefactor256 y, final FloatRefactor256 z) {
+        final PrecisePosition precise = this.precisePosition;
+        if (precise != null) {
+            precise.setExact(x, y, z);
+        }
+        this.setPos(x.toDouble(), y.toDouble(), z.toDouble());
     }
 
     public @Nullable InterpolationHandler getInterpolation() {

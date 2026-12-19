@@ -14,6 +14,14 @@ import org.joml.Quaternionf;
 public class CameraRenderState {
     public BlockPos blockPos = BlockPos.ZERO;
     public Vec3 pos = new Vec3(0.0, 0.0, 0.0);
+    // 🔧 MCRe 帧架构：摄像机位置的帧表示——实体渲染/gizmo 的相对定位走帧相对（2^53 处不再被 ULP 吞）。
+    //    非帧摄像机锚点为 0、局部 = pos 投影 → 帧相对公式退化为原版相减。
+    public long frameAnchorX;
+    public long frameAnchorY;
+    public long frameAnchorZ;
+    public double frameLocalX;
+    public double frameLocalY;
+    public double frameLocalZ;
     public float xRot;
     public float yRot;
     public boolean initialized;

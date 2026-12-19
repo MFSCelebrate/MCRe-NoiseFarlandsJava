@@ -271,6 +271,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -736,13 +737,21 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
             if (entity.isLocalInstanceAuthoritative()) {
                 VecDeltaCodec positionCodec = entity.getPositionCodec();
                 Vec3 pos = positionCodec.decode(packet.getXa(), packet.getYa(), packet.getZa());
-                positionCodec.setBase(pos);
+                // 🔧 MCRe 帧架构：decode 已在 codec 内部精确累加 base——原版 setBase(pos) 会用投影重建精确 base（降级）——删除
             } else {
                 if (packet.hasPosition()) {
                     VecDeltaCodec positionCodec = entity.getPositionCodec();
                     Vec3 pos = positionCodec.decode(packet.getXa(), packet.getYa(), packet.getZa());
-                    positionCodec.setBase(pos);
-                    if (packet.hasRotation()) {
+                    // 🔧 MCRe 帧架构：decode 已精确累加——实体的插值目标直接吃 codec 的精确 base（不经投影重建），
+                    //    原版 setBase(pos) 会把精确 base 降级回 double 投影
+                    final PrecisePosition precise = entity.getPrecisePosition();
+                    if (precise != null) {
+                        if (packet.hasRotation()) {
+                            entity.moveOrInterpolateToExact(positionCodec.getExactBaseX(), positionCodec.getExactBaseY(), positionCodec.getExactBaseZ(), packet.getYRot(), packet.getXRot());
+                        } else {
+                            entity.moveOrInterpolateToExact(positionCodec.getExactBaseX(), positionCodec.getExactBaseY(), positionCodec.getExactBaseZ(), entity.getYRot(), entity.getXRot());
+                        }
+                    } else if (packet.hasRotation()) {
                         entity.moveOrInterpolateTo(pos, packet.getYRot(), packet.getXRot());
                     } else {
                         entity.moveOrInterpolateTo(pos);

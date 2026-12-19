@@ -36,6 +36,11 @@ public class Gizmos {
         return addGizmo(new CuboidGizmo(aabb, style, coloredCorner));
     }
 
+    /** 🔧 MCRe 帧架构：相机相对 cuboid（aabb 坐标已是相机相对值，小量级精确——渲染层不再减 cam）。 */
+    public static GizmoProperties cuboidRelative(final AABB relativeAabb, final GizmoStyle style) {
+        return addGizmo(new CuboidGizmo(relativeAabb, style, false, true));
+    }
+
     public static GizmoProperties cuboid(final BlockPos blockPos, final GizmoStyle style) {
         return cuboid(new AABB(blockPos), style);
     }
@@ -56,6 +61,15 @@ public class Gizmos {
         return addGizmo(new LineGizmo(start, end, argb, width));
     }
 
+    /** 🔧 MCRe 帧架构：相机相对线段（坐标已是相对值，小量级精确——渲染层不再减 cam）。 */
+    public static GizmoProperties lineRelative(final Vec3 start, final Vec3 end, final int argb) {
+        return addGizmo(new LineGizmo(start, end, argb, 3.0F, true));
+    }
+
+    public static GizmoProperties lineRelative(final Vec3 start, final Vec3 end, final int argb, final float width) {
+        return addGizmo(new LineGizmo(start, end, argb, width, true));
+    }
+
     public static GizmoProperties arrow(final Vec3 start, final Vec3 end, final int argb) {
         return addGizmo(new ArrowGizmo(start, end, argb, 2.5F));
     }
@@ -74,6 +88,11 @@ public class Gizmos {
 
     public static GizmoProperties point(final Vec3 position, final int argb, final float size) {
         return addGizmo(new PointGizmo(position, argb, size));
+    }
+
+    /** 🔧 MCRe 帧架构：相机相对点（同 lineRelative）。 */
+    public static GizmoProperties pointRelative(final Vec3 position, final int argb, final float size) {
+        return addGizmo(new PointGizmo(position, argb, size, true));
     }
 
     public static GizmoProperties billboardTextOverBlock(final String text, final BlockPos pos, final int row, final int color, final float scale) {

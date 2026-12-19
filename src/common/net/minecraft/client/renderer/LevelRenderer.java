@@ -833,13 +833,21 @@ public class LevelRenderer implements AutoCloseable {
     }
 
     private void submitEntities(final PoseStack poseStack, final LevelRenderState levelRenderState, final SubmitNodeCollector output) {
-        Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
-        double camX = cameraPos.x();
-        double camY = cameraPos.y();
-        double camZ = cameraPos.z();
+        CameraRenderState camera = levelRenderState.cameraRenderState;
+        double camAnchorX = camera.frameAnchorX;
+        double camAnchorY = camera.frameAnchorY;
+        double camAnchorZ = camera.frameAnchorZ;
+        double camLocalX = camera.frameLocalX;
+        double camLocalY = camera.frameLocalY;
+        double camLocalZ = camera.frameLocalZ;
 
         for (EntityRenderState state : levelRenderState.entityRenderStates) {
-            this.entityRenderDispatcher.submit(state, levelRenderState.cameraRenderState, state.x - camX, state.y - camY, state.z - camZ, poseStack, output);
+            // 🔧 MCRe 帧架构：帧相对 = 锚点差（精确整数）+ 局部差（小数域）→ 小量级精确。
+            //    原 state.x - camX 是两个世界量级 double 相减，2^53 处被 ULP 吞 → 模型抖动。
+            double relX = (state.frameAnchorX - camAnchorX) + (state.frameLocalX - camLocalX);
+            double relY = (state.frameAnchorY - camAnchorY) + (state.frameLocalY - camLocalY);
+            double relZ = (state.frameAnchorZ - camAnchorZ) + (state.frameLocalZ - camLocalZ);
+            this.entityRenderDispatcher.submit(state, levelRenderState.cameraRenderState, relX, relY, relZ, poseStack, output);
         }
     }
 

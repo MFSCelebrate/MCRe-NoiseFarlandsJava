@@ -52,6 +52,14 @@ public class Camera implements TrackedWaypoint.Camera {
    private @Nullable Entity entity;
    private Vec3 position = Vec3.ZERO;
    private BlockPos blockPosition = BlockPos.ZERO;
+   // 🔧 MCRe 帧架构：摄像机位置的帧表示（锚点 long + 局部 double）——第三人称后退/睡觉偏移在局部域精确累加，
+   //    实体渲染/gizmo 相对定位走帧相对（2^53 处不再被 ULP 吞）。锚点为 0 时局部 = position 投影（原版行为）。
+   private long frameAnchorX;
+   private long frameAnchorY;
+   private long frameAnchorZ;
+   private double frameLocalX;
+   private double frameLocalY;
+   private double frameLocalZ;
    private final Vector3f forwards = new Vector3f(FORWARDS);
    private final Vector3f panoramicForwards = new Vector3f(FORWARDS);
    private final Vector3f up = new Vector3f(UP);
@@ -126,6 +134,12 @@ public class Camera implements TrackedWaypoint.Camera {
       }
 
       cameraState.pos = this.position();
+      cameraState.frameAnchorX = this.frameAnchorX;
+      cameraState.frameAnchorY = this.frameAnchorY;
+      cameraState.frameAnchorZ = this.frameAnchorZ;
+      cameraState.frameLocalX = this.frameLocalX;
+      cameraState.frameLocalY = this.frameLocalY;
+      cameraState.frameLocalZ = this.frameLocalZ;
       cameraState.xRot = this.xRot;
       cameraState.yRot = this.yRot;
       cameraState.blockPos = this.blockPosition();
@@ -258,17 +272,31 @@ public class Camera implements TrackedWaypoint.Camera {
             .add(new Vec3(0.0, Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight), 0.0));
          this.setRotation(this.entity.getViewYRot(partialTicks), this.entity.getViewXRot(partialTicks));
          this.setPosition(behavior.getCartLerpPosition(partialTicks).add(positionOffset));
+         this.resetFrameToPosition();
       } else {
          this.setRotation(this.entity.getViewYRot(partialTicks), this.entity.getViewXRot(partialTicks));
          PrecisePosition precise = this.entity.getPrecisePosition();
-         double oldX = precise != null ? precise.oldX() : this.entity.xo;
-         double oldY = precise != null ? precise.oldY() : this.entity.yo;
-         double oldZ = precise != null ? precise.oldZ() : this.entity.zo;
-         this.setPosition(
-            Mth.lerp(partialTicks, oldX, this.entity.getX()),
-            Mth.lerp(partialTicks, oldY, this.entity.getY()) + Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight),
-            Mth.lerp(partialTicks, oldZ, this.entity.getZ())
-         );
+         if (precise != null) {
+            // 🔧 MCRe 帧架构：帧插值（锚点差把新局部对齐到旧帧域 → 小数域插值精确）+ 眼高局部偏移。
+            //    原版 lerp(oldX, getX()) 在 2^53 处 new-old 被 ULP 吞 → 摄像机位置跳变。
+            this.frameAnchorX = precise.frameAnchorX();
+            this.frameAnchorY = precise.frameAnchorY();
+            this.frameAnchorZ = precise.frameAnchorZ();
+            this.frameLocalX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (this.frameAnchorX - precise.oldFrameAnchorX()));
+            this.frameLocalY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (this.frameAnchorY - precise.oldFrameAnchorY())) + Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight);
+            this.frameLocalZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (this.frameAnchorZ - precise.oldFrameAnchorZ()));
+            this.setPosition(this.frameAnchorX + this.frameLocalX, this.frameAnchorY + this.frameLocalY, this.frameAnchorZ + this.frameLocalZ);
+         } else {
+            double oldX = precise != null ? precise.oldX() : this.entity.xo;
+            double oldY = precise != null ? precise.oldY() : this.entity.yo;
+            double oldZ = precise != null ? precise.oldZ() : this.entity.zo;
+            this.setPosition(
+               Mth.lerp(partialTicks, oldX, this.entity.getX()),
+               Mth.lerp(partialTicks, oldY, this.entity.getY()) + Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight),
+               Mth.lerp(partialTicks, oldZ, this.entity.getZ())
+            );
+            this.resetFrameToPosition();
+         }
       }
 
       this.detached = !this.minecraft.options.getCameraType().isFirstPerson();
@@ -338,6 +366,10 @@ public class Camera implements TrackedWaypoint.Camera {
 
    protected void move(final float forwards, final float up, final float right) {
       Vector3f offset = new Vector3f(right, up, -forwards).rotate(this.rotation);
+      // 🔧 MCRe 帧架构：第三人称后退/睡觉偏移是小量级 → 帧局部域精确累加（position 投影在 2^53 处会量化 ±ULP）
+      this.frameLocalX += offset.x;
+      this.frameLocalY += offset.y;
+      this.frameLocalZ += offset.z;
       this.setPosition(new Vec3(this.position.x + offset.x, this.position.y + offset.y, this.position.z + offset.z));
    }
 
@@ -358,6 +390,41 @@ public class Camera implements TrackedWaypoint.Camera {
    protected void setPosition(final Vec3 position) {
       this.position = position;
       this.blockPosition = BlockPos.containing(position);
+   }
+
+   /** 🔧 MCRe 帧架构：非帧路径（矿车/外部 setPosition）——帧退化为锚点 0 + 局部 = position 投影（原版行为）。 */
+   private void resetFrameToPosition() {
+      this.frameAnchorX = 0L;
+      this.frameAnchorY = 0L;
+      this.frameAnchorZ = 0L;
+      this.frameLocalX = this.position.x;
+      this.frameLocalY = this.position.y;
+      this.frameLocalZ = this.position.z;
+   }
+
+   // 🔧 MCRe 帧架构：帧访问器（调试渲染器的相机相对构造用）
+   public long frameAnchorX() {
+      return this.frameAnchorX;
+   }
+
+   public long frameAnchorY() {
+      return this.frameAnchorY;
+   }
+
+   public long frameAnchorZ() {
+      return this.frameAnchorZ;
+   }
+
+   public double frameLocalX() {
+      return this.frameLocalX;
+   }
+
+   public double frameLocalY() {
+      return this.frameLocalY;
+   }
+
+   public double frameLocalZ() {
+      return this.frameLocalZ;
    }
 
    @Override

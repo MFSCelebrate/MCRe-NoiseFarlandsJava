@@ -87,8 +87,14 @@ public class GizmoFeatureRenderer extends RenderTypeFeatureRenderer<GizmoFeature
             double camZ = camera.pos.z();
 
             for (DrawableGizmoPrimitives.Line line : lines) {
-                start.set(line.start().x() - camX, line.start().y() - camY, line.start().z() - camZ, 1.0);
-                end.set(line.end().x() - camX, line.end().y() - camY, line.end().z() - camZ, 1.0);
+                // 🔧 MCRe 帧架构：cameraRelative 线段坐标已是相机相对值（小量级精确）——跳过减法
+                if (line.cameraRelative()) {
+                    start.set(line.start().x(), line.start().y(), line.start().z(), 1.0);
+                    end.set(line.end().x(), line.end().y(), line.end().z(), 1.0);
+                } else {
+                    start.set(line.start().x() - camX, line.start().y() - camY, line.start().z() - camZ, 1.0);
+                    end.set(line.end().x() - camX, line.end().y() - camY, line.end().z() - camZ, 1.0);
+                }
                 start.mul(modelViewMatrix, startViewSpace);
                 end.mul(modelViewMatrix, endViewSpace);
                 boolean startIsBehindCamera = startViewSpace.z > -0.05F;
@@ -166,9 +172,16 @@ public class GizmoFeatureRenderer extends RenderTypeFeatureRenderer<GizmoFeature
 
             for (DrawableGizmoPrimitives.Point point : points) {
                 Vec3 pos = point.pos();
-                builder.addVertex(pose, (float)(pos.x() - camX), (float)(pos.y() - camY), (float)(pos.z() - camZ))
-                    .setColor(point.color())
-                    .setLineWidth(point.size());
+                // 🔧 MCRe 帧架构：cameraRelative 点坐标已是相对值——跳过减法
+                if (point.cameraRelative()) {
+                    builder.addVertex(pose, (float)pos.x(), (float)pos.y(), (float)pos.z())
+                        .setColor(point.color())
+                        .setLineWidth(point.size());
+                } else {
+                    builder.addVertex(pose, (float)(pos.x() - camX), (float)(pos.y() - camY), (float)(pos.z() - camZ))
+                        .setColor(point.color())
+                        .setLineWidth(point.size());
+                }
             }
         }
     }

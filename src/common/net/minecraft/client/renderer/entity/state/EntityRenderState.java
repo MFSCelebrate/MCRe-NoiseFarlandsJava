@@ -17,6 +17,15 @@ public class EntityRenderState {
     public static final int NO_OUTLINE = 0;
     public EntityType<?> entityType;
     public double x;
+
+    // 🔧 MCRe 帧架构：渲染位置的帧表示（锚点 long + 局部 double）——2^53 处插值/相对不再被 ULP 吞。
+    //    非帧实体（无 PrecisePosition）锚点为 0、局部 = 绝对投影 → 帧相对公式退化为原版相减。
+    public long frameAnchorX;
+    public long frameAnchorY;
+    public long frameAnchorZ;
+    public double frameLocalX;
+    public double frameLocalY;
+    public double frameLocalZ;
     public double y;
     public double z;
     public float ageInTicks;
