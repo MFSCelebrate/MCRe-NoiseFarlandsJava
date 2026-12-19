@@ -37,7 +37,7 @@ public class StructurePiecesBuilder implements StructurePieceAccessor {
             y1Pos += random.nextInt(maxY - y1Pos);
         }
 
-        int dy = y1Pos - boundingBox.maxY();
+        int dy = (int)(y1Pos - boundingBox.maxY());
         this.offsetPiecesVertically(dy);
         return dy;
     }
@@ -52,7 +52,7 @@ public class StructurePiecesBuilder implements StructurePieceAccessor {
             y0Pos = lowestAllowed;
         }
 
-        int dy = y0Pos - boundingBox.minY();
+        int dy = (int)(y0Pos - boundingBox.minY());
         this.offsetPiecesVertically(dy);
     }
 

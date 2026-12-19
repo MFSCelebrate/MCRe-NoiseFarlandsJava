@@ -1,5 +1,7 @@
 package net.minecraft.server.commands;
 
+import net.minecraft.util.Mth;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -207,7 +209,7 @@ public class TimeCommand {
     }
 
     private static int wrapTime(final long ticks) {
-        return Math.toIntExact(ticks % 2147483647L);
+        return Mth.saturateToInt(ticks % 2147483647L);
     }
 
     private static Holder<WorldClock> getDefaultClock(final CommandSourceStack source) throws CommandSyntaxException {

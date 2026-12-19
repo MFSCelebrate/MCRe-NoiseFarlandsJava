@@ -151,16 +151,17 @@ public class PlayerSpawnFinder {
         }
     }
 
-    protected static @Nullable BlockPos getLevelRespawnPos(final ServerLevel level, final int x, final int z) {
+    protected static @Nullable BlockPos getLevelRespawnPos(final ServerLevel level, final long x, final long z) {
+        // 🔧 2^35 突破：宽区块坐标（原 int 在 2^31 区块外溢出 ⇒ 出生点搜索镜像）
         boolean caveWorld = level.dimensionType().hasCeiling();
-        LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
-        int topY = caveWorld ? level.getChunkSource().getGenerator().getSpawnHeight(level) : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+        LevelChunk chunk = (LevelChunk)level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
+        int topY = caveWorld ? level.getChunkSource().getGenerator().getSpawnHeight(level) : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, (int)(x & 15), (int)(z & 15));
         if (topY < level.getMinY()) {
             return null;
         }
 
-        int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
-        if (surface <= topY && surface > chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15)) {
+        int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, (int)(x & 15), (int)(z & 15));
+        if (surface <= topY && surface > chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, (int)(x & 15), (int)(z & 15))) {
             return null;
         }
 
@@ -188,8 +189,8 @@ public class PlayerSpawnFinder {
             return null;
         }
 
-        for (int x = (int)chunkPos.getMinBlockX(); x <= (int)chunkPos.getMaxBlockX(); x++) {
-            for (int z = (int)chunkPos.getMinBlockZ(); z <= (int)chunkPos.getMaxBlockZ(); z++) {
+        for (long x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
+            for (long z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 BlockPos validSpawnPosition = getLevelRespawnPos(level, x, z);
                 if (validSpawnPosition != null) {
                     return validSpawnPosition;

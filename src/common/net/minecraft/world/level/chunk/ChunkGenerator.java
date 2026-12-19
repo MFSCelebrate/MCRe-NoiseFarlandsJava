@@ -470,12 +470,14 @@ public abstract class ChunkGenerator {
 
     private static BoundingBox getWritableArea(final ChunkAccess chunk) {
         ChunkPos chunkPos = chunk.getPos();
-        int targetBlockX = (int) chunkPos.getMinBlockX();
-        int targetBlockZ = (int) chunkPos.getMinBlockZ();
+        long targetBlockX = chunkPos.getMinBlockX();
+        long targetBlockZ = chunkPos.getMinBlockZ();
         LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
         int minY = heightAccessor.getMinY() + 1;
         int maxY = heightAccessor.getMaxY();
-        return new BoundingBox(targetBlockX, minY, targetBlockZ, targetBlockX + 15, maxY, targetBlockZ + 15);
+        // ⚠ 2^35 边界记录：BoundingBox 字段是 int——2^31 区块外此 box 镜像（结构 piece 放置错位）
+        //    ——BoundingBox 全类 long 化是结构 piece 链的大工程（下一批）
+        return new BoundingBox((int)targetBlockX, minY, (int)targetBlockZ, (int)targetBlockX + 15, maxY, (int)targetBlockZ + 15);
     }
 
     public abstract void buildSurface(
@@ -703,7 +705,7 @@ public abstract class ChunkGenerator {
 
     public abstract int getMinY();
 
-    public abstract int getBaseHeight(int x, int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState);
+    public abstract int getBaseHeight(long x, long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState);
 
     public abstract NoiseColumn getBaseColumn(final int x, final int z, final LevelHeightAccessor heightAccessor, final RandomState randomState);
 
@@ -713,6 +715,12 @@ public abstract class ChunkGenerator {
 
     public int getFirstOccupiedHeight(
             final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+        return this.getFirstOccupiedHeight((long)x, (long)z, type, heightAccessor, randomState);
+    }
+
+    /** 🔧 2^35 突破：宽区块坐标版（结构高度采样在 2^31 区块外不镜像）。 */
+    public int getFirstOccupiedHeight(
+            final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
         return this.getBaseHeight(x, z, type, heightAccessor, randomState) - 1;
     }
 

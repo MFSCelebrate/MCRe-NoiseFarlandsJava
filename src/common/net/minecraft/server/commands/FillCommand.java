@@ -179,7 +179,7 @@ public class FillCommand {
 
         int count = 0;
 
-        for (BlockPos pos : BlockPos.betweenClosed(region.minX(), region.minY(), region.minZ(), region.maxX(), region.maxY(), region.maxZ())) {
+        for (BlockPos pos : BlockPos.betweenClosed(region.minX(), (int)region.minY(), region.minZ(), region.maxX(), (int)region.maxY(), region.maxZ())) {
             if (predicate == null || predicate.test(new BlockInWorld(level, pos, true))) {
                 BlockState oldState = level.getBlockState(pos);
                 boolean affected = false;

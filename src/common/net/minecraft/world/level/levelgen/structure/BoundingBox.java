@@ -24,32 +24,38 @@ public class BoundingBox {
     public static final Codec<BoundingBox> CODEC = Codec.INT_STREAM
         .<BoundingBox>comapFlatMap(
             input -> Util.fixedSize(input, 6).map(ints -> new BoundingBox(ints[0], ints[1], ints[2], ints[3], ints[4], ints[5])),
-            bb -> IntStream.of(bb.minX, bb.minY, bb.minZ, bb.maxX, bb.maxY, bb.maxZ)
+            bb -> IntStream.of((int)bb.minX, (int)bb.minY, (int)bb.minZ, (int)bb.maxX, (int)bb.maxY, (int)bb.maxZ)
         )
         .stable();
     public static final StreamCodec<ByteBuf, BoundingBox> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC,
-        box -> new BlockPos(box.minX, box.minY, box.minZ),
+        box -> BlockPos.of(box.minX, (int)box.minY, box.minZ),
         BlockPos.STREAM_CODEC,
-        box -> new BlockPos(box.maxX, box.maxY, box.maxZ),
+        box -> BlockPos.of(box.maxX, (int)box.maxY, box.maxZ),
         (min, max) -> new BoundingBox(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())
     );
 
     // 添加常量：最大允许块坐标（接近 Integer.MAX_VALUE）
     private static final int MAX_BLOCK = 2_147_483_632; // 134_217_727 * 16
 
-    private int minX;
-    private int minY;
-    private int minZ;
-    private int maxX;
-    private int maxY;
-    private int maxZ;
+    // 🔧 2^35 突破：坐标字段 long 化（原 int 在 2^31 区块外溢出 ⇒ 结构 piece 定位/移动/相交判定错）
+    private long minX;
+    private long minY;
+    private long minZ;
+    private long maxX;
+    private long maxY;
+    private long maxZ;
 
     public BoundingBox(final BlockPos content) {
         this(content.getX(), content.getY(), content.getZ(), content.getX(), content.getY(), content.getZ());
     }
 
     public BoundingBox(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
+        this((long)minX, (long)minY, (long)minZ, (long)maxX, (long)maxY, (long)maxZ);
+    }
+
+    /** 🔧 2^35 突破：long 坐标主构造。 */
+    public BoundingBox(final long minX, final long minY, final long minZ, final long maxX, final long maxY, final long maxZ) {
         this.minX = minX;
         this.minY = minY;
         this.minZ = minZ;
@@ -108,10 +114,10 @@ public class BoundingBox {
     }
 
     public Stream<ChunkPos> intersectingChunks() {
-        int minChunkX = SectionPos.blockToSectionCoord(this.minX());
-        int minChunkZ = SectionPos.blockToSectionCoord(this.minZ());
-        int maxChunkX = SectionPos.blockToSectionCoord(this.maxX());
-        int maxChunkZ = SectionPos.blockToSectionCoord(this.maxZ());
+        long minChunkX = SectionPos.blockToSectionCoord(this.minX());
+        long minChunkZ = SectionPos.blockToSectionCoord(this.minZ());
+        long maxChunkX = SectionPos.blockToSectionCoord(this.maxX());
+        long maxChunkZ = SectionPos.blockToSectionCoord(this.maxZ());
         return ChunkPos.rangeClosed(new ChunkPos(minChunkX, minChunkZ), new ChunkPos(maxChunkX, maxChunkZ));
     }
 
@@ -193,6 +199,11 @@ public class BoundingBox {
 
     @Deprecated
     public BoundingBox move(final int dx, final int dy, final int dz) {
+        return this.move((long)dx, (long)dy, (long)dz);
+    }
+
+    /** 🔧 2^35 突破：long 偏移版（字段 long 化后原地移动不再溢出）。 */
+    public BoundingBox move(final long dx, final long dy, final long dz) {
         this.minX += dx;
         this.minY += dy;
         this.minZ += dz;
@@ -207,21 +218,13 @@ public class BoundingBox {
         return this.move(amount.getX(), amount.getY(), amount.getZ());
     }
 
-    // 修改后的 moved 方法：添加溢出保护
-    public BoundingBox moved(final int dx, final int dy, final int dz) {
-        long newMinX = (long) this.minX + dx;
-        long newMaxX = (long) this.maxX + dx;
-        long newMinZ = (long) this.minZ + dz;
-        long newMaxZ = (long) this.maxZ + dz;
-
-        // 检查 X/Z 方向是否超出允许范围（约 ±21.47 亿）
-        if (newMinX > MAX_BLOCK || newMinX < ~MAX_BLOCK ||
-            newMaxX > MAX_BLOCK || newMaxX < ~MAX_BLOCK ||
-            newMinZ > MAX_BLOCK || newMinZ < ~MAX_BLOCK ||
-            newMaxZ > MAX_BLOCK || newMaxZ < ~MAX_BLOCK) {
-            return this; // 超出范围，不移动
-        }
-        // 检查移动后是否反转
+    // 🔧 2^35 突破：字段 long 化后 moved 不再需要 MAX_BLOCK 溢出保护（原保护在 2^31 边界
+    //    阻止结构 piece 移动 = 结构生成停在边界）。保留反转检查。
+    public BoundingBox moved(final long dx, final long dy, final long dz) {
+        long newMinX = this.minX + dx;
+        long newMaxX = this.maxX + dx;
+        long newMinZ = this.minZ + dz;
+        long newMaxZ = this.maxZ + dz;
         if (newMinX > newMaxX || newMinZ > newMaxZ) {
             return this; // 反转，不移动
         }
@@ -261,24 +264,25 @@ public class BoundingBox {
     }
 
     public Vec3i getLength() {
-        return new Vec3i(this.maxX - this.minX, this.maxY - this.minY, this.maxZ - this.minZ);
+        return new Vec3i((int)(this.maxX - this.minX), (int)(this.maxY - this.minY), (int)(this.maxZ - this.minZ));
     }
 
     public int getXSpan() {
-        return this.maxX - this.minX + 1;
+        return (int)(this.maxX - this.minX + 1);
     }
 
     public int getYSpan() {
-        return this.maxY - this.minY + 1;
+        return (int)(this.maxY - this.minY + 1);
     }
 
     public int getZSpan() {
-        return this.maxZ - this.minZ + 1;
+        return (int)(this.maxZ - this.minZ + 1);
     }
 
     public BlockPos getCenter() {
-        return new BlockPos(
-            this.minX + (this.maxX - this.minX + 1) / 2, this.minY + (this.maxY - this.minY + 1) / 2, this.minZ + (this.maxZ - this.minZ + 1) / 2
+        // 🔧 2^35 突破：BlockPos.of(long, int, long)（宽 x/z + int y）
+        return BlockPos.of(
+            this.minX + (this.maxX - this.minX + 1) / 2, (int)(this.minY + (this.maxY - this.minY + 1) / 2), this.minZ + (this.maxZ - this.minZ + 1) / 2
         );
     }
 
@@ -327,27 +331,27 @@ public class BoundingBox {
         return Objects.hash(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
     }
 
-    public int minX() {
+    public long minX() {
         return this.minX;
     }
 
-    public int minY() {
+    public long minY() {
         return this.minY;
     }
 
-    public int minZ() {
+    public long minZ() {
         return this.minZ;
     }
 
-    public int maxX() {
+    public long maxX() {
         return this.maxX;
     }
 
-    public int maxY() {
+    public long maxY() {
         return this.maxY;
     }
 
-    public int maxZ() {
+    public long maxZ() {
         return this.maxZ;
     }
 }

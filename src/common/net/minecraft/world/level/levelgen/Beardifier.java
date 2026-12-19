@@ -41,8 +41,8 @@ public class Beardifier implements DensityFunctions.BeardifierOrMarker {
             return EMPTY;
         }
 
-        int chunkStartBlockX = (int)chunkPos.getMinBlockX();
-        int chunkStartBlockZ = (int)chunkPos.getMinBlockZ();
+        long chunkStartBlockX = chunkPos.getMinBlockX();
+        long chunkStartBlockZ = chunkPos.getMinBlockZ();
         List<Beardifier.Rigid> rigids = new ArrayList<>();
         List<JigsawJunction> junctions = new ArrayList<>();
         BoundingBox anyPieceBoundingBox = null;
@@ -125,16 +125,16 @@ public class Beardifier implements DensityFunctions.BeardifierOrMarker {
         for (Beardifier.Rigid rigid : this.pieces) {
             BoundingBox box = rigid.box();
             int groundLevelDelta = rigid.groundLevelDelta();
-            int dx = Math.max(0, Math.max(box.minX() - blockX, blockX - box.maxX()));
-            int dz = Math.max(0, Math.max(box.minZ() - blockZ, blockZ - box.maxZ()));
-            int groundY = box.minY() + groundLevelDelta;
+            int dx = (int)Math.max(0, Math.max(box.minX() - blockX, blockX - box.maxX()));
+            int dz = (int)Math.max(0, Math.max(box.minZ() - blockZ, blockZ - box.maxZ()));
+            int groundY = (int)(box.minY() + groundLevelDelta);
             int dyToGround = blockY - groundY;
 
             int dy = switch (rigid.terrainAdjustment()) {
                 case NONE -> 0;
                 case BURY, BEARD_THIN -> dyToGround;
-                case BEARD_BOX -> Math.max(0, Math.max(groundY - blockY, blockY - box.maxY()));
-                case ENCAPSULATE -> Math.max(0, Math.max(box.minY() - blockY, blockY - box.maxY()));
+                case BEARD_BOX -> (int)Math.max(0, Math.max(groundY - blockY, blockY - box.maxY()));
+                case ENCAPSULATE -> (int)Math.max(0, Math.max(box.minY() - blockY, blockY - box.maxY()));
             };
 
             noiseValue += switch (rigid.terrainAdjustment()) {

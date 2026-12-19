@@ -347,7 +347,7 @@ public class OceanMonumentPieces {
             final ChunkPos chunkPos,
             final BlockPos referencePos
         ) {
-            int waterHeight = Math.max(level.getSeaLevel(), 64) - this.boundingBox.minY();
+            int waterHeight = Math.max(level.getSeaLevel(), 64) - (int)this.boundingBox.minY();
             this.generateWaterBox(level, chunkBB, 0, 0, 0, 58, waterHeight, 58);
             this.generateWing(false, 0, level, random, chunkBB);
             this.generateWing(true, 33, level, random, chunkBB);

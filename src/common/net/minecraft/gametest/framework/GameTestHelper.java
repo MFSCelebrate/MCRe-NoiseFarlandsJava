@@ -848,7 +848,7 @@ public class GameTestHelper {
             .forEach(
                 sourcePos -> {
                     BlockPos targetPos = targetBoundingBoxCorner.offset(
-                        sourcePos.getX() - sourceBoundingBox.minX(), sourcePos.getY() - sourceBoundingBox.minY(), sourcePos.getZ() - sourceBoundingBox.minZ()
+                        (int)(sourcePos.getX() - sourceBoundingBox.minX()), (int)(sourcePos.getY() - sourceBoundingBox.minY()), (int)(sourcePos.getZ() - sourceBoundingBox.minZ())
                     );
                     this.assertSameBlockState(sourcePos, targetPos);
                 }

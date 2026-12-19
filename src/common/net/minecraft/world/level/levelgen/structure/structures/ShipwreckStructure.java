@@ -39,7 +39,7 @@ public class ShipwreckStructure extends Structure {
             BoundingBox bb = piece.getBoundingBox();
             int height;
             if (this.isBeached) {
-                int minY = Structure.getLowestY(context, bb.minX(), bb.getXSpan(), bb.minZ(), bb.getZSpan());
+                int minY = Structure.getLowestY(context, bb.minX(), bb.minZ(), bb.getXSpan(), bb.getZSpan());
                 height = piece.calculateBeachedPosition(minY, context.random());
             } else {
                 height = Structure.getMeanFirstOccupiedHeight(context, bb.minX(), bb.getXSpan(), bb.minZ(), bb.getZSpan());

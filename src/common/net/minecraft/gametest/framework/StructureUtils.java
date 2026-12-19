@@ -68,7 +68,7 @@ public class StructureUtils {
     }
 
     public static void clearSpaceForStructure(final BoundingBox structureBoundingBox, final ServerLevel level) {
-        int groundHeight = structureBoundingBox.minY() - 1;
+        int groundHeight = (int)(structureBoundingBox.minY() - 1);
         BlockPos.betweenClosedStream(structureBoundingBox).forEach(pos -> clearBlock(groundHeight, pos, level));
         level.getBlockTicks().clearArea(structureBoundingBox);
         level.clearBlockEvents(structureBoundingBox);
@@ -85,8 +85,8 @@ public class StructureUtils {
     public static BoundingBox getStructureBoundingBox(final BlockPos northWestCorner, final Vec3i size, final Rotation rotation) {
         BlockPos farCorner = getTransformedFarCorner(northWestCorner, size, rotation);
         BoundingBox boundingBox = BoundingBox.fromCorners(northWestCorner, farCorner);
-        int currentNorthWestCornerX = Math.min(boundingBox.minX(), boundingBox.maxX());
-        int currentNorthWestCornerZ = Math.min(boundingBox.minZ(), boundingBox.maxZ());
+        int currentNorthWestCornerX = (int)Math.min(boundingBox.minX(), boundingBox.maxX());
+        int currentNorthWestCornerZ = (int)Math.min(boundingBox.minZ(), boundingBox.maxZ());
         return boundingBox.move(northWestCorner.getX() - currentNorthWestCornerX, 0, northWestCorner.getZ() - currentNorthWestCornerZ);
     }
 

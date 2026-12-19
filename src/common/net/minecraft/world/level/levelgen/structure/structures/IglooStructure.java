@@ -26,7 +26,8 @@ public class IglooStructure extends Structure {
     private void generatePieces(final StructurePiecesBuilder builder, final Structure.GenerationContext context) {
         ChunkPos chunkPos = context.chunkPos();
         WorldgenRandom random = context.random();
-        BlockPos startPos = new BlockPos((int)chunkPos.getMinBlockX(), 90, (int)chunkPos.getMinBlockZ());
+        // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
+BlockPos startPos = BlockPos.of(chunkPos.getMinBlockX(), 90, chunkPos.getMinBlockZ());
         Rotation rotation = Rotation.getRandom(random);
         IglooPieces.addPieces(context.structureTemplateManager(), startPos, rotation, builder, random);
     }

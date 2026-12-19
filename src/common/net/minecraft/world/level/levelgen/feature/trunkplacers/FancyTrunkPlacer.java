@@ -64,8 +64,8 @@ public class FancyTrunkPlacer extends TrunkPlacer {
                BlockPos checkStart = origin.offset(Mth.floor(x), relativeY - 1, Mth.floor(z));
                BlockPos checkEnd = checkStart.above(5);
                if (this.makeLimb(level, trunkSetter, random, checkStart, checkEnd, false, config)) {
-                  int dx = Math.toIntExact(origin.getXAsLong() - checkStart.getXAsLong());
-                  int dz = Math.toIntExact(origin.getZAsLong() - checkStart.getZAsLong());
+                  int dx = Mth.saturateToInt(origin.getXAsLong() - checkStart.getXAsLong());
+                  int dz = Mth.saturateToInt(origin.getZAsLong() - checkStart.getZAsLong());
                   double branchHeight = checkStart.getY() - Math.sqrt(dx * dx + dz * dz) * 0.381;
                   int branchTop = branchHeight > trunkTop ? trunkTop : (int)branchHeight;
                   BlockPos checkBranchBase = origin.atY(branchTop);
@@ -103,9 +103,9 @@ public class FancyTrunkPlacer extends TrunkPlacer {
          return true;
       }
 
-      int deltaX = Math.toIntExact(endPos.getXAsLong() - startPos.getXAsLong());
+      int deltaX = Mth.saturateToInt(endPos.getXAsLong() - startPos.getXAsLong());
       int deltaY = endPos.getY() - startPos.getY();
-      int deltaZ = Math.toIntExact(endPos.getZAsLong() - startPos.getZAsLong());
+      int deltaZ = Mth.saturateToInt(endPos.getZAsLong() - startPos.getZAsLong());
       int steps = Math.max(Math.abs(deltaX), Math.max(Math.abs(deltaY), Math.abs(deltaZ)));
       float dx = (float)deltaX / steps;
       float dy = (float)deltaY / steps;

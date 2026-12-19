@@ -1,5 +1,7 @@
 package net.minecraft.world.level.levelgen.feature;
 
+import net.minecraft.util.Mth;
+
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -173,7 +175,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
       final Set<BlockPos> rootPositions
    ) {
       DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(
-         Math.toIntExact(bounds.maxX() - bounds.minX() + 1L), bounds.maxY() - bounds.minY() + 1, Math.toIntExact(bounds.maxZ() - bounds.minZ() + 1L)
+         Mth.saturateToInt(bounds.maxX() - bounds.minX() + 1L), bounds.maxY() - bounds.minY() + 1, Mth.saturateToInt(bounds.maxZ() - bounds.minZ() + 1L)
       );
       int maxDistance = 7;
       List<Set<BlockPos>> toCheck = Lists.newArrayList();
@@ -282,11 +284,11 @@ public class TreeFeature extends Feature<TreeConfiguration> {
       }
 
       private int localX(final BlockPos pos) {
-         return Math.toIntExact(pos.getXAsLong() - this.minX);
+         return Mth.saturateToInt(pos.getXAsLong() - this.minX);
       }
 
       private int localZ(final BlockPos pos) {
-         return Math.toIntExact(pos.getZAsLong() - this.minZ);
+         return Mth.saturateToInt(pos.getZAsLong() - this.minZ);
       }
    }
 }

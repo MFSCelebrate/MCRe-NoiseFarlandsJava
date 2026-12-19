@@ -141,10 +141,11 @@ public abstract class Structure {
         final Structure.GenerationContext context, final Heightmap.Types heightmap, final Consumer<StructurePiecesBuilder> generator
     ) {
         ChunkPos chunkPos = context.chunkPos();
-        int blockX = (int)chunkPos.getMiddleBlockX();
-        int blockZ = (int)chunkPos.getMiddleBlockZ();
+        // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像 ⇒ 结构定位错位）
+        long blockX = chunkPos.getMiddleBlockX();
+        long blockZ = chunkPos.getMiddleBlockZ();
         int blockY = context.chunkGenerator().getFirstOccupiedHeight(blockX, blockZ, heightmap, context.heightAccessor(), context.randomState());
-        return Optional.of(new Structure.GenerationStub(new BlockPos(blockX, blockY, blockZ), generator));
+        return Optional.of(new Structure.GenerationStub(BlockPos.of(blockX, blockY, blockZ), generator));
     }
 
     private static boolean isValidBiome(final Structure.GenerationStub stub, final Structure.GenerationContext context) {
@@ -178,7 +179,7 @@ public abstract class Structure {
     ) {
     }
 
-    private static int[] getCornerHeights(final Structure.GenerationContext context, final int minX, final int sizeX, final int minZ, final int sizeZ) {
+    private static int[] getCornerHeights(final Structure.GenerationContext context, final long minX, final int sizeX, final long minZ, final int sizeZ) {
         ChunkGenerator chunkGenerator = context.chunkGenerator();
         LevelHeightAccessor heightAccessor = context.heightAccessor();
         RandomState randomState = context.randomState();
@@ -190,19 +191,20 @@ public abstract class Structure {
         };
     }
 
-    public static int getMeanFirstOccupiedHeight(final Structure.GenerationContext context, final int minX, final int sizeX, final int minZ, final int sizeZ) {
+    public static int getMeanFirstOccupiedHeight(final Structure.GenerationContext context, final long minX, final int sizeX, final long minZ, final int sizeZ) {
         int[] cornerHeights = getCornerHeights(context, minX, sizeX, minZ, sizeZ);
         return (cornerHeights[0] + cornerHeights[1] + cornerHeights[2] + cornerHeights[3]) / 4;
     }
 
     protected static int getLowestY(final Structure.GenerationContext context, final int sizeX, final int sizeZ) {
         ChunkPos chunkPos = context.chunkPos();
-        int minX = (int)chunkPos.getMinBlockX();
-        int minZ = (int)chunkPos.getMinBlockZ();
+        // 🔧 2^35 突破：宽区块坐标
+        long minX = chunkPos.getMinBlockX();
+        long minZ = chunkPos.getMinBlockZ();
         return getLowestY(context, minX, minZ, sizeX, sizeZ);
     }
 
-    protected static int getLowestY(final Structure.GenerationContext context, final int minX, final int minZ, final int sizeX, final int sizeZ) {
+    protected static int getLowestY(final Structure.GenerationContext context, final long minX, final long minZ, final int sizeX, final int sizeZ) {
         int[] cornerHeights = getCornerHeights(context, minX, sizeX, minZ, sizeZ);
         return Math.min(Math.min(cornerHeights[0], cornerHeights[1]), Math.min(cornerHeights[2], cornerHeights[3]));
     }
@@ -221,9 +223,10 @@ public abstract class Structure {
         }
 
         ChunkPos chunkPos = context.chunkPos();
-        int blockX = (int)chunkPos.getBlockX(7);
-        int blockZ = (int)chunkPos.getBlockZ(7);
-        return new BlockPos(blockX, getLowestY(context, blockX, blockZ, offsetX, offsetZ), blockZ);
+        // 🔧 2^35 突破：宽区块坐标
+        long blockX = chunkPos.getBlockX(7);
+        long blockZ = chunkPos.getBlockZ(7);
+        return BlockPos.of(blockX, getLowestY(context, blockX, blockZ, offsetX, offsetZ), blockZ);
     }
 
     protected abstract Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context);

@@ -58,11 +58,12 @@ public class OceanMonumentStructure extends Structure {
         }
 
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
-        random.setLargeFeatureSeed(seed, (int)chunkPos.x(), (int)chunkPos.z());
+        random.setLargeFeatureSeed(seed, chunkPos.x(), chunkPos.z());
         StructurePiece oldTopPiece = savedPieces.pieces().get(0);
         BoundingBox oldBoundingBox = oldTopPiece.getBoundingBox();
-        int west = oldBoundingBox.minX();
-        int north = oldBoundingBox.minZ();
+        // 🔧 2^35 边界记录：piece 构造收 int——2^31 区块的 monument 镜像（BoundingBox/piece 全链 long 化下一批）
+        int west = (int)oldBoundingBox.minX();
+        int north = (int)oldBoundingBox.minZ();
         Direction defaultOrientation = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         Direction orientation = Objects.requireNonNullElse(oldTopPiece.getOrientation(), defaultOrientation);
         StructurePiece topPiece = new OceanMonumentPieces.MonumentBuilding(random, west, north, orientation);

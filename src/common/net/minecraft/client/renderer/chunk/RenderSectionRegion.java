@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.chunk;
 
+import net.minecraft.util.Mth;
+
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -63,9 +65,9 @@ public class RenderSectionRegion implements BlockAndTintGetter {
    }
 
    private SectionCopy getSection(final BlockPos pos) {
-      int relSectionX = Math.toIntExact(SectionPos.blockToSectionCoord(pos.getXAsLong()) - this.minSectionX);
+      int relSectionX = Mth.saturateToInt(SectionPos.blockToSectionCoord(pos.getXAsLong()) - this.minSectionX);
       int relSectionY = SectionPos.blockToSectionCoord(pos.getY()) - this.minSectionY;
-      int relSectionZ = Math.toIntExact(SectionPos.blockToSectionCoord(pos.getZAsLong()) - this.minSectionZ);
+      int relSectionZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(pos.getZAsLong()) - this.minSectionZ);
       return this.sections[index(relSectionX, relSectionY, relSectionZ)];
    }
 

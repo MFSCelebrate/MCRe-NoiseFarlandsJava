@@ -227,9 +227,9 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 
     private static @Nullable BlockPos findValidSpawnInChunk(final LevelChunk chunk) {
         ChunkPos chunkPos = chunk.getPos();
-        BlockPos start = new BlockPos((int)chunkPos.getMinBlockX(), 30, (int)chunkPos.getMinBlockZ());
+        BlockPos start = BlockPos.of(chunkPos.getMinBlockX(), 30, chunkPos.getMinBlockZ());
         int maxY = chunk.getHighestFilledSectionBottomY() + SectionPos.SECTION_SIZE - 1;
-        BlockPos end = new BlockPos((int)chunkPos.getMaxBlockX(), maxY, (int)chunkPos.getMaxBlockZ());
+        BlockPos end = BlockPos.of(chunkPos.getMaxBlockX(), maxY, chunkPos.getMaxBlockZ());
         BlockPos closest = null;
         double closestDist = 0.0;
 

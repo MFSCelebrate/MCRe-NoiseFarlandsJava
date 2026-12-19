@@ -112,7 +112,7 @@ public final class StructureStart {
             );
             BoundingBox centerBB = pieces.get(0).boundingBox;
             BlockPos centerPos = centerBB.getCenter();
-            BlockPos referencePos = new BlockPos(centerPos.getX(), centerBB.minY(), centerPos.getZ());
+            BlockPos referencePos = new BlockPos(centerPos.getX(), (int)centerBB.minY(), centerPos.getZ());
 
             for (StructurePiece next : pieces) {
                 if (next.getBoundingBox().intersects(localChunkBB)) {
@@ -128,6 +128,8 @@ public final class StructureStart {
         CompoundTag tag = new CompoundTag();
         if (this.isValid()) {
             tag.putString("id", context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(this.structure).toString());
+            // ⚠ 2^35 边界：原版 NBT putInt 只有 int 域（±2^31 区块）——2^31 外的 ChunkX/Z 截断
+            //    是原版存档格式限制，改宽会破坏 vanilla 工具兼容
             tag.putInt("ChunkX", (int)chunkPos.x());
             tag.putInt("ChunkZ", (int)chunkPos.z());
             tag.putInt("references", this.references);

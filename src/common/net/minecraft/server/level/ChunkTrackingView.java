@@ -60,6 +60,11 @@ public interface ChunkTrackingView {
       return this.contains(chunkX, chunkZ, false);
    }
 
+   /** 🔧 2^35 突破：long 区块坐标版。 */
+   default boolean isInViewDistance(final long chunkX, final long chunkZ) {
+      return this.contains(new ChunkPos(chunkX, chunkZ), false);
+   }
+
    static boolean isInViewDistance(final int centerX, final int centerZ, final int viewDistance, final int chunkX, final int chunkZ) {
       return isWithinDistance(centerX, centerZ, viewDistance, chunkX, chunkZ, false);
    }

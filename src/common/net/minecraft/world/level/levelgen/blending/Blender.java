@@ -122,7 +122,7 @@ public class Blender {
       this.heightAndBiomeBlendingData
          .forEach(
             (chunkPos, blendingData) -> blendingData.iterateHeights(
-               QuartPos.fromSection((int)chunkPos.x()), QuartPos.fromSection((int)chunkPos.z()), (testCellX, testCellZ, height) -> {
+               (int)QuartPos.fromSection(chunkPos.x()), (int)QuartPos.fromSection(chunkPos.z()), (testCellX, testCellZ, height) -> {
                   double distance = Mth.length((double)cellX - testCellX, (double)cellZ - testCellZ);
                   if (!(distance > HEIGHT_BLENDING_RANGE_CELLS)) {
                      if (distance < closestDistance.doubleValue()) {
@@ -168,8 +168,8 @@ public class Blender {
       this.densityBlendingData
          .forEach(
             (chunkPos, blendingData) -> blendingData.iterateDensities(
-               QuartPos.fromSection((int)chunkPos.x()),
-               QuartPos.fromSection((int)chunkPos.z()),
+               (int)QuartPos.fromSection(chunkPos.x()),
+               (int)QuartPos.fromSection(chunkPos.z()),
                cellY - 1,
                cellY + 1,
                (testCellX, testCellY, testCellZ, density) -> {
@@ -244,7 +244,7 @@ public class Blender {
       this.heightAndBiomeBlendingData
          .forEach(
             (chunkPos, blendingData) -> blendingData.iterateBiomes(
-               QuartPos.fromSection((int)chunkPos.x()), (int) quartY, QuartPos.fromSection((int)chunkPos.z()), (testCellX, testCellZ, biome) -> {
+               (int)QuartPos.fromSection(chunkPos.x()), (int) quartY, (int)QuartPos.fromSection(chunkPos.z()), (testCellX, testCellZ, biome) -> {
                   double distance = Mth.length(quartX - testCellX, quartZ - testCellZ);
                   if (!(distance > HEIGHT_BLENDING_RANGE_CELLS) && distance < closestDistance.doubleValue()) {
                      closestBiome.setValue(biome);
@@ -267,7 +267,7 @@ public class Blender {
          ChunkPos chunkPos = chunk.getPos();
          boolean oldNoiseGeneration = chunk.isOldNoiseGeneration();
          BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-         BlockPos chunkOrigin = new BlockPos((int)chunkPos.getMinBlockX(), 0, (int)chunkPos.getMinBlockZ());
+         BlockPos chunkOrigin = BlockPos.of(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ());
          BlendingData blendingData = chunk.getBlendingData();
          if (blendingData != null) {
             int oldMinY = blendingData.getAreaWithOldGeneration().getMinY();
@@ -325,9 +325,16 @@ public class Blender {
          Builder<Direction8, BlendingData> builder = ImmutableMap.builder();
 
          for (Direction8 direction8 : Direction8.values()) {
-            int testChunkX = (int)chunkPos.x() + direction8.getStepX();
-            int testChunkZ = (int)chunkPos.z() + direction8.getStepZ();
-            BlendingData blendingData = region.getChunk(testChunkX, testChunkZ).getBlendingData();
+            // 🔧 2^35 突破：long 域邻居查询（原 (int) 强转在 2^31 区块边界溢出 ⇒ getChunk(-2147483648) ⇒ 生成失败）
+            //    + 邻居缺失容错（边界外/holder 时序——跳过而非终止整个区块）
+            long testChunkX = chunkPos.x() + direction8.getStepX();
+            long testChunkZ = chunkPos.z() + direction8.getStepZ();
+            BlendingData blendingData;
+            try {
+               blendingData = region.getChunk(testChunkX, testChunkZ).getBlendingData();
+            } catch (IllegalArgumentException missingNeighbor) {
+               continue;
+            }
             if (blendingData != null) {
                builder.put(direction8, blendingData);
             }

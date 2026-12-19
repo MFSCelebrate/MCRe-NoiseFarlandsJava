@@ -1092,8 +1092,8 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
    }
 
    private static double euclideanDistanceSquared(final ChunkPos chunkPos, final Vec3 pos) {
-      double xPos = SectionPos.sectionToBlockCoord((int)chunkPos.x(), 8);
-      double zPos = SectionPos.sectionToBlockCoord((int)chunkPos.z(), 8);
+      double xPos = SectionPos.sectionToBlockCoordLong(chunkPos.x()) + 8;
+      double zPos = SectionPos.sectionToBlockCoordLong(chunkPos.z()) + 8;
       double xd = xPos - pos.x;
       double zd = zPos - pos.z;
       return xd * xd + zd * zd;

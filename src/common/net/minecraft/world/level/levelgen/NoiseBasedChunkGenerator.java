@@ -168,7 +168,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
    }
 
    @Override
-   public int getBaseHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+   public int getBaseHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
       return this.iterateNoiseColumn(heightAccessor, randomState, x, z, null, type.isOpaque()).orElse(heightAccessor.getMinY());
    }
 
@@ -263,8 +263,8 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
    private OptionalInt iterateNoiseColumn(
       final LevelHeightAccessor heightAccessor,
       final RandomState randomState,
-      final int blockX,
-      final int blockZ,
+      final long blockX,
+      final long blockZ,
       final @Nullable MutableObject<NoiseColumn> columnReference,
       final @Nullable Predicate<BlockState> tester
    ) {
@@ -507,8 +507,8 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       Heightmap oceanFloor = centerChunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
       Heightmap worldSurface = centerChunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
       ChunkPos chunkPos = centerChunk.getPos();
-      int chunkStartBlockX = (int)chunkPos.getMinBlockX();
-      int chunkStartBlockZ = (int)chunkPos.getMinBlockZ();
+      long chunkStartBlockX = chunkPos.getMinBlockX();
+      long chunkStartBlockZ = chunkPos.getMinBlockZ();
       Aquifer aquifer = noiseChunk.aquifer();
       noiseChunk.initializeForFirstCellX();
       BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
@@ -540,14 +540,14 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
                   noiseChunk.updateForY(posY, factorY);
 
                   for (int xInCell = 0; xInCell < cellWidth; xInCell++) {
-                     int posX = chunkStartBlockX + cellXIndex * cellWidth + xInCell;
-                     int xInSection = posX & 15;
+                     long posX = chunkStartBlockX + cellXIndex * cellWidth + xInCell;
+                     int xInSection = (int)(posX & 15);
                      double factorX = (double)xInCell / cellWidth;
                      noiseChunk.updateForX(posX, factorX);
 
                      for (int zInCell = 0; zInCell < cellWidth; zInCell++) {
-                        int posZ = chunkStartBlockZ + cellZIndex * cellWidth + zInCell;
-                        int zInSection = posZ & 15;
+                        long posZ = chunkStartBlockZ + cellZIndex * cellWidth + zInCell;
+                        int zInSection = (int)(posZ & 15);
                         double factorZ = (double)zInCell / cellWidth;
                         noiseChunk.updateForZ(posZ, factorZ);
                         BlockState state = noiseChunk.getInterpolatedState();

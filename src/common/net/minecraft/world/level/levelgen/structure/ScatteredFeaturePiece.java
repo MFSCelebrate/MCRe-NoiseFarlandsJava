@@ -56,8 +56,8 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
         int count = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
-            for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
+        for (long z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+            for (long x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
                 pos.set(x, 64, z);
                 if (chunkBB.isInside(pos)) {
                     total += level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos).getY();
@@ -84,8 +84,8 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
         boolean foundPositionWithinBoundingBox = false;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
-            for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
+        for (long z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+            for (long x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
                 pos.set(x, 0, z);
                 lowestGroundHeight = Math.min(lowestGroundHeight, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos).getY());
                 foundPositionWithinBoundingBox = true;

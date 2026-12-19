@@ -1,5 +1,7 @@
 package net.minecraft.world.level.levelgen.feature.treedecorators;
 
+import net.minecraft.util.Mth;
+
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -62,8 +64,8 @@ public class PlaceOnGroundDecorator extends TreeDecorator {
          RandomSource random = context.random();
          long originX = minX - this.radius;
          long originZ = minZ - this.radius;
-         int width = Math.toIntExact(maxX - minX + 2L * this.radius + 1L);
-         int depth = Math.toIntExact(maxZ - minZ + 2L * this.radius + 1L);
+         int width = Mth.saturateToInt(maxX - minX + 2L * this.radius + 1L);
+         int depth = Mth.saturateToInt(maxZ - minZ + 2L * this.radius + 1L);
          BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
          for (int i = 0; i < this.tries; i++) {

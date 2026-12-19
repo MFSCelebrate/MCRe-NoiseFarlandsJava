@@ -461,13 +461,14 @@ public class BlockPos extends Vec3i {
    }
 
    public static Stream<BlockPos> betweenClosedStream(final BoundingBox boundingBox) {
+      // 🔧 2^35 突破：BoundingBox long 化后 span 域 (int) 强转（结构 span 小）
       return betweenClosedStream(
-         Math.min(boundingBox.minX(), boundingBox.maxX()),
-         Math.min(boundingBox.minY(), boundingBox.maxY()),
-         Math.min(boundingBox.minZ(), boundingBox.maxZ()),
-         Math.max(boundingBox.minX(), boundingBox.maxX()),
-         Math.max(boundingBox.minY(), boundingBox.maxY()),
-         Math.max(boundingBox.minZ(), boundingBox.maxZ())
+         (int)Math.min(boundingBox.minX(), boundingBox.maxX()),
+         (int)Math.min(boundingBox.minY(), boundingBox.maxY()),
+         (int)Math.min(boundingBox.minZ(), boundingBox.maxZ()),
+         (int)Math.max(boundingBox.minX(), boundingBox.maxX()),
+         (int)Math.max(boundingBox.minY(), boundingBox.maxY()),
+         (int)Math.max(boundingBox.minZ(), boundingBox.maxZ())
       );
    }
 

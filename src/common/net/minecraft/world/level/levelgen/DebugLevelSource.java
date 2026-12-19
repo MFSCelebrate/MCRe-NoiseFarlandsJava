@@ -82,7 +82,7 @@ public class DebugLevelSource extends ChunkGenerator {
     }
 
     @Override
-    public int getBaseHeight(final int x, final int z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
+    public int getBaseHeight(final long x, final long z, final Heightmap.Types type, final LevelHeightAccessor heightAccessor, final RandomState randomState) {
         return 0;
     }
 

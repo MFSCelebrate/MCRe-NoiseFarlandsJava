@@ -206,12 +206,12 @@ public class CloneCommands {
         ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER);
 
         try {
-            BlockPos offset = new BlockPos(destination.minX() - from.minX(), destination.minY() - from.minY(), destination.minZ() - from.minZ());
+            BlockPos offset = BlockPos.of(destination.minX() - from.minX(), (int)(destination.minY() - from.minY()), destination.minZ() - from.minZ());
 
-            for (int z = from.minZ(); z <= from.maxZ(); z++) {
-                for (int y = from.minY(); y <= from.maxY(); y++) {
-                    for (int x = from.minX(); x <= from.maxX(); x++) {
-                        BlockPos sourcePos = new BlockPos(x, y, z);
+            for (long z = from.minZ(); z <= from.maxZ(); z++) {
+                for (long y = from.minY(); y <= from.maxY(); y++) {
+                    for (long x = from.minX(); x <= from.maxX(); x++) {
+                        BlockPos sourcePos = BlockPos.of(x, (int)y, z);
                         BlockPos destinationPos = sourcePos.offset(offset);
                         BlockInWorld block = new BlockInWorld(fromDimension, sourcePos, false);
                         BlockState blockState = block.getState();

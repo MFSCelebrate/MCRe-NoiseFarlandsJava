@@ -90,7 +90,9 @@ public class EntitySectionStorage<T extends EntityAccess> {
     }
 
     private static ChunkPos getChunkKeyFromSectionKey(final SectionPos sectionPos) {
-        return new ChunkPos(sectionPos.x(), sectionPos.z());
+        // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛 ArithmeticException（integer overflow）
+        //    ⇒ 实体移动到 2^31 区块时 onMove → getOrCreateSection 崩溃。chunk() 宽安全访问器
+        return sectionPos.chunk();
     }
 
     public EntitySection<T> getOrCreateSection(final SectionPos key) {

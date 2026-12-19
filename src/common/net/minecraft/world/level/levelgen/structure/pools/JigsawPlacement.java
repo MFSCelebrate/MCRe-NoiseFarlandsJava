@@ -105,12 +105,13 @@ public class JigsawPlacement {
             liquidSettings
         );
         BoundingBox box = centerPiece.getBoundingBox();
-        int centerX = (box.maxX() + box.minX()) / 2;
-        int centerZ = (box.maxZ() + box.minZ()) / 2;
+        // 🔧 2^35 边界记录：centerX/centerZ 在 2^31 区块外截断（渐进宽化——getFirstFreeHeight 收 int）
+        int centerX = (int)((box.maxX() + box.minX()) / 2);
+        int centerZ = (int)((box.maxZ() + box.minZ()) / 2);
         int bottomY = projectStartToHeightmap.isEmpty()
             ? adjustedPosition.getY()
             : position.getY() + chunkGenerator.getFirstFreeHeight(centerX, centerZ, projectStartToHeightmap.get(), heightAccessor, context.randomState());
-        int oldAbsoluteGroundY = box.minY() + centerPiece.getGroundLevelDelta();
+        int oldAbsoluteGroundY = (int)(box.minY() + centerPiece.getGroundLevelDelta());
         centerPiece.move(0, bottomY - oldAbsoluteGroundY, 0);
         if (isStartTooCloseToWorldHeightLimits(heightAccessor, dimensionPadding, centerPiece.getBoundingBox())) {
             LOGGER.debug(
@@ -307,7 +308,7 @@ public class JigsawPlacement {
             boolean sourceRigid = sourceProjection == StructureTemplatePool.Projection.RIGID;
             MutableObject<VoxelShape> sourceFree = new MutableObject<>();
             BoundingBox sourceBB = sourcePiece.getBoundingBox();
-            int sourceBoxY = sourceBB.minY();
+            int sourceBoxY = (int)sourceBB.minY();
 
             label129:
             for (StructureTemplate.JigsawBlockInfo sourceJigsaw : sourceElement.getShuffledJigsawBlocks(
@@ -402,7 +403,7 @@ public class JigsawPlacement {
                                             BoundingBox rawTargetBB = targetElement.getBoundingBox(
                                                 this.structureTemplateManager, rawTargetBoxPos, targetRotation
                                             );
-                                            int rawTargetY = rawTargetBB.minY();
+                                            int rawTargetY = (int)rawTargetBB.minY();
                                             StructureTemplatePool.Projection targetProjection = targetElement.getProjection();
                                             boolean targetRigid = targetProjection == StructureTemplatePool.Projection.RIGID;
                                             int targetJigsawLocalY = targetJigsawLocalPos.getY();
@@ -431,8 +432,8 @@ public class JigsawPlacement {
                                             BoundingBox targetBB = rawTargetBB.moved(0, yOffset, 0);
                                             BlockPos targetBoxPosition = rawTargetBoxPos.offset(0, yOffset, 0);
                                             if (expandTo > 0) {
-                                                int newSize = Math.max(expandTo + 1, targetBB.maxY() - targetBB.minY());
-                                                targetBB.encapsulate(new BlockPos(targetBB.minX(), targetBB.minY() + newSize, targetBB.minZ()));
+                                                int newSize = Math.max(expandTo + 1, (int)(targetBB.maxY() - targetBB.minY()));
+                                                targetBB.encapsulate(BlockPos.of(targetBB.minX(), (int)(targetBB.minY() + newSize), targetBB.minZ()));
                                             }
 
                                             if (!Shapes.joinIsNotEmpty(

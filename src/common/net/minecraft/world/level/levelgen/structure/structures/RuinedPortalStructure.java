@@ -207,10 +207,10 @@ public class RuinedPortalStructure extends Structure {
         }
 
         List<BlockPos> bottomCorners = ImmutableList.of(
-            new BlockPos(boundingBox.minX(), 0, boundingBox.minZ()),
-            new BlockPos(boundingBox.maxX(), 0, boundingBox.minZ()),
-            new BlockPos(boundingBox.minX(), 0, boundingBox.maxZ()),
-            new BlockPos(boundingBox.maxX(), 0, boundingBox.maxZ())
+            BlockPos.of(boundingBox.minX(), 0, boundingBox.minZ()),
+            BlockPos.of(boundingBox.maxX(), 0, boundingBox.minZ()),
+            BlockPos.of(boundingBox.minX(), 0, boundingBox.maxZ()),
+            BlockPos.of(boundingBox.maxX(), 0, boundingBox.maxZ())
         );
         List<NoiseColumn> columns = bottomCorners.stream()
             .map(p -> generator.getBaseColumn(p.getX(), p.getZ(), heightAccessor, randomState))

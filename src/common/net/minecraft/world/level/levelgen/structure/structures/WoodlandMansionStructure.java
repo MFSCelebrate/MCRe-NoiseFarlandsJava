@@ -55,10 +55,10 @@ public class WoodlandMansionStructure extends Structure {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minY = level.getMinY();
         BoundingBox boundingBox = pieces.calculateBoundingBox();
-        int yStart = boundingBox.minY();
+        int yStart = (int)boundingBox.minY();
 
-        for (int x = chunkBB.minX(); x <= chunkBB.maxX(); x++) {
-            for (int z = chunkBB.minZ(); z <= chunkBB.maxZ(); z++) {
+        for (long x = chunkBB.minX(); x <= chunkBB.maxX(); x++) {
+            for (long z = chunkBB.minZ(); z <= chunkBB.maxZ(); z++) {
                 pos.set(x, yStart, z);
                 if (!level.isEmptyBlock(pos) && boundingBox.isInside(pos) && pieces.isInsidePiece(pos)) {
                     for (int y = yStart - 1; y > minY; y--) {

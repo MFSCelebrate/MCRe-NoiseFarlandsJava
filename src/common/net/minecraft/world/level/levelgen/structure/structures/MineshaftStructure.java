@@ -36,7 +36,8 @@ public class MineshaftStructure extends Structure {
     public Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context) {
         context.random().nextDouble();
         ChunkPos chunkPos = context.chunkPos();
-        BlockPos startPos = new BlockPos((int)chunkPos.getMiddleBlockX(), 50, (int)chunkPos.getMinBlockZ());
+        // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
+BlockPos startPos = BlockPos.of(chunkPos.getMiddleBlockX(), 50, chunkPos.getMinBlockZ());
         StructurePiecesBuilder mineshaftPiecesBuilder = new StructurePiecesBuilder();
         int yOffset = this.generatePiecesAndAdjust(mineshaftPiecesBuilder, context);
         return Optional.of(new Structure.GenerationStub(startPos.offset(0, yOffset, 0), Either.right(mineshaftPiecesBuilder)));

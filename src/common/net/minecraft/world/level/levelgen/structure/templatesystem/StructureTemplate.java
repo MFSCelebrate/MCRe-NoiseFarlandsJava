@@ -1,5 +1,7 @@
 package net.minecraft.world.level.levelgen.structure.templatesystem;
 
+import net.minecraft.util.Mth;
+
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -353,7 +355,7 @@ public class StructureTemplate {
 
             if (minX <= maxX) {
                if (!settings.getKnownShape()) {
-                  DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(Math.toIntExact(maxX - minX + 1L), maxY - minY + 1, Math.toIntExact(maxZ - minZ + 1L));
+                  DiscreteVoxelShape shape = new BitSetDiscreteVoxelShape(Mth.saturateToInt(maxX - minX + 1L), maxY - minY + 1, Mth.saturateToInt(maxZ - minZ + 1L));
 
                   for (Pair<BlockPos, CompoundTag> blockInfo : placed) {
                      BlockPos blockPos = blockInfo.getFirst();

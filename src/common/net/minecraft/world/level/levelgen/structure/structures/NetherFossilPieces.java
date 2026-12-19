@@ -102,10 +102,10 @@ public class NetherFossilPieces {
         private void placeDriedGhast(final WorldGenLevel level, final RandomSource random, final BoundingBox fossilBB, final BoundingBox chunkBB) {
             RandomSource positionalRandom = RandomSource.createThreadLocalInstance(level.getSeed()).forkPositional().at(fossilBB.getCenter());
             if (positionalRandom.nextFloat() < 0.5F) {
-                int x = fossilBB.minX() + positionalRandom.nextInt(fossilBB.getXSpan());
-                int y = fossilBB.minY();
-                int z = fossilBB.minZ() + positionalRandom.nextInt(fossilBB.getZSpan());
-                BlockPos randomPos = new BlockPos(x, y, z);
+                long x = fossilBB.minX() + positionalRandom.nextInt(fossilBB.getXSpan());
+                int y = (int)fossilBB.minY();
+                long z = fossilBB.minZ() + positionalRandom.nextInt(fossilBB.getZSpan());
+                BlockPos randomPos = BlockPos.of(x, y, z);
                 if (level.getBlockState(randomPos).isAir() && chunkBB.isInside(randomPos)) {
                     level.setBlock(randomPos, Blocks.DRIED_GHAST.defaultBlockState().rotate(Rotation.getRandom(positionalRandom)), 2);
                 }

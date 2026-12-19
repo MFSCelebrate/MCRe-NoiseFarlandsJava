@@ -98,7 +98,7 @@ public class BlendingData {
         );
     }
 
-    public static @Nullable BlendingData getOrUpdateBlendingData(final WorldGenRegion region, final int chunkX, final int chunkZ) {
+    public static @Nullable BlendingData getOrUpdateBlendingData(final WorldGenRegion region, final long chunkX, final long chunkZ) {
         ChunkAccess chunk = region.getChunk(chunkX, chunkZ);
         BlendingData blendingData = chunk.getBlendingData();
         if (blendingData != null && !chunk.getHighestGeneratedStatus().isBefore(ChunkStatus.BIOMES)) {
@@ -109,12 +109,13 @@ public class BlendingData {
         }
     }
 
-    public static Set<Direction8> sideByGenerationAge(final WorldGenLevel region, final int chunkX, final int chunkZ, final boolean wantedOldGen) {
+    public static Set<Direction8> sideByGenerationAge(final WorldGenLevel region, final long chunkX, final long chunkZ, final boolean wantedOldGen) {
         Set<Direction8> sides = EnumSet.noneOf(Direction8.class);
 
+        // 🔧 2^35 突破：long 域邻居
         for (Direction8 direction8 : Direction8.values()) {
-            int testChunkX = chunkX + direction8.getStepX();
-            int testChunkZ = chunkZ + direction8.getStepZ();
+            long testChunkX = chunkX + direction8.getStepX();
+            long testChunkZ = chunkZ + direction8.getStepZ();
             if (region.getChunk(testChunkX, testChunkZ).isOldNoiseGeneration() == wantedOldGen) {
                 sides.add(direction8);
             }

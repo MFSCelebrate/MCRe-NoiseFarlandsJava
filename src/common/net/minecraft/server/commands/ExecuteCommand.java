@@ -934,7 +934,7 @@ public class ExecuteCommand {
     ) throws CommandSyntaxException {
         BoundingBox from = BoundingBox.fromCorners(startPos, endPos);
         BoundingBox destination = BoundingBox.fromCorners(destPos, destPos.offset(from.getLength()));
-        BlockPos offset = new BlockPos(destination.minX() - from.minX(), destination.minY() - from.minY(), destination.minZ() - from.minZ());
+        BlockPos offset = BlockPos.of(destination.minX() - from.minX(), (int)(destination.minY() - from.minY()), destination.minZ() - from.minZ());
         long area = (long)from.getXSpan() * from.getYSpan() * from.getZSpan();
         if (area > 32768L) {
             throw ERROR_AREA_TOO_LARGE.create(32768, area);
@@ -944,10 +944,10 @@ public class ExecuteCommand {
         RegistryAccess registryAccess = level.registryAccess();
 
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
-            for (int z = from.minZ(); z <= from.maxZ(); z++) {
-                for (int y = from.minY(); y <= from.maxY(); y++) {
-                    for (int x = from.minX(); x <= from.maxX(); x++) {
-                        BlockPos sourcePos = new BlockPos(x, y, z);
+            for (long z = from.minZ(); z <= from.maxZ(); z++) {
+                for (long y = from.minY(); y <= from.maxY(); y++) {
+                    for (long x = from.minX(); x <= from.maxX(); x++) {
+                        BlockPos sourcePos = BlockPos.of(x, (int)y, z);
                         BlockPos destinationPos = sourcePos.offset(offset);
                         BlockState sourceBlock = level.getBlockState(sourcePos);
                         if (!skipAir || !sourceBlock.is(Blocks.AIR)) {

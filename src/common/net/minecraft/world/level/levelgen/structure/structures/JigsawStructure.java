@@ -146,7 +146,8 @@ public final class JigsawStructure extends Structure {
     public Optional<Structure.GenerationStub> findGenerationPoint(final Structure.GenerationContext context) {
         ChunkPos chunkPos = context.chunkPos();
         int height = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
-        BlockPos startPos = new BlockPos((int)chunkPos.getMinBlockX(), height, (int)chunkPos.getMinBlockZ());
+        // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
+BlockPos startPos = BlockPos.of(chunkPos.getMinBlockX(), height, chunkPos.getMinBlockZ());
         return JigsawPlacement.addPieces(
             context,
             this.startPool,

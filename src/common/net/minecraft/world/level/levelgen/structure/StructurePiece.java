@@ -138,16 +138,20 @@ public abstract class StructurePiece {
             return x;
         }
 
+        // 🔧 2^35 边界记录：wide boundingBox 的 minX()/maxX() 为 long——getWorldX 返回 int 在
+        //    2^31 区块外截断（渐进宽化——调用方收 int 的先强转，记录 wide 隐患）
         return switch (orientation) {
-            case NORTH, SOUTH -> this.boundingBox.minX() + x;
-            case WEST -> this.boundingBox.maxX() - z;
-            case EAST -> this.boundingBox.minX() + z;
+            case NORTH, SOUTH -> (int)(this.boundingBox.minX() + x);
+            case WEST -> (int)(this.boundingBox.maxX() - z);
+            case EAST -> (int)(this.boundingBox.minX() + z);
             default -> x;
         };
     }
 
     protected int getWorldY(final int y) {
-        return this.getOrientation() == null ? y : y + this.boundingBox.minY();
+        // 🔧 2^35 边界记录：wide boundingBox 的 minY() 为 long——getWorldY 返回 int 在
+        //    2^31 区块外截断（渐进宽化——调用方收 int 先强转，记录 wide 隐患）
+        return this.getOrientation() == null ? y : (int)(y + this.boundingBox.minY());
     }
 
     protected int getWorldZ(final int x, final int z) {
@@ -156,10 +160,11 @@ public abstract class StructurePiece {
             return z;
         }
 
+        // 🔧 2^35 边界记录：同 getWorldY（渐进宽化）
         return switch (orientation) {
-            case NORTH -> this.boundingBox.maxZ() - z;
-            case SOUTH -> this.boundingBox.minZ() + z;
-            case WEST, EAST -> this.boundingBox.minZ() + x;
+            case NORTH -> (int)(this.boundingBox.maxZ() - z);
+            case SOUTH -> (int)(this.boundingBox.minZ() + z);
+            case WEST, EAST -> (int)(this.boundingBox.minZ() + x);
             default -> z;
         };
     }
@@ -251,7 +256,7 @@ public abstract class StructurePiece {
         final BlockState fillBlock,
         final boolean skipAir
     ) {
-        this.generateBox(level, chunkBB, boxBB.minX(), boxBB.minY(), boxBB.minZ(), boxBB.maxX(), boxBB.maxY(), boxBB.maxZ(), edgeBlock, fillBlock, skipAir);
+        this.generateBox(level, chunkBB, (int)boxBB.minX(), (int)boxBB.minY(), (int)boxBB.minZ(), (int)boxBB.maxX(), (int)boxBB.maxY(), (int)boxBB.maxZ(), edgeBlock, fillBlock, skipAir);
     }
 
     protected void generateBox(
@@ -287,7 +292,7 @@ public abstract class StructurePiece {
         final RandomSource random,
         final StructurePiece.BlockSelector selector
     ) {
-        this.generateBox(level, chunkBB, boxBB.minX(), boxBB.minY(), boxBB.minZ(), boxBB.maxX(), boxBB.maxY(), boxBB.maxZ(), skipAir, random, selector);
+        this.generateBox(level, chunkBB, (int)boxBB.minX(), (int)boxBB.minY(), (int)boxBB.minZ(), (int)boxBB.maxX(), (int)boxBB.maxY(), (int)boxBB.maxZ(), skipAir, random, selector);
     }
 
     protected void generateMaybeBox(

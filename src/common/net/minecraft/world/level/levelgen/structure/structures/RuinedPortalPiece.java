@@ -216,9 +216,9 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
     }
 
     private void addNetherrackDripColumnsBelowPortal(final RandomSource random, final LevelAccessor level) {
-        for (int x = this.boundingBox.minX() + 1; x < this.boundingBox.maxX(); x++) {
-            for (int z = this.boundingBox.minZ() + 1; z < this.boundingBox.maxZ(); z++) {
-                BlockPos pos = new BlockPos(x, this.boundingBox.minY(), z);
+        for (long x = (int)this.boundingBox.minX() + 1; x < (int)this.boundingBox.maxX(); x++) {
+            for (long z = (int)this.boundingBox.minZ() + 1; z < (int)this.boundingBox.maxZ(); z++) {
+                BlockPos pos = BlockPos.of(x, (int)this.boundingBox.minY(), z);
                 if (level.getBlockState(pos).is(Blocks.NETHERRACK)) {
                     this.addNetherrackDripColumn(random, level, pos.below());
                 }
@@ -259,9 +259,9 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
                     float probabilityOfNetherrack = netherrackProbabilityByDistance[adjustedDistance];
                     if (random.nextDouble() < probabilityOfNetherrack) {
                         int surfaceY = getSurfaceY(level, x, z, this.verticalPlacement);
-                        int y = followGroundSurface ? surfaceY : Math.min(this.boundingBox.minY(), surfaceY);
+                        int y = followGroundSurface ? surfaceY : (int)Math.min((int)this.boundingBox.minY(), surfaceY);
                         pos.set(x, y, z);
-                        if (Math.abs(y - this.boundingBox.minY()) <= 3 && this.canBlockBeReplacedByNetherrackOrMagma(level, pos)) {
+                        if (Math.abs(y - (int)this.boundingBox.minY()) <= 3 && this.canBlockBeReplacedByNetherrackOrMagma(level, pos)) {
                             this.placeNetherrackOrMagma(random, level, pos);
                             if (this.properties.overgrown) {
                                 this.maybeAddLeavesAbove(random, level, pos);
@@ -291,8 +291,9 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
         }
     }
 
-    private static int getSurfaceY(final LevelAccessor level, final int x, final int z, final RuinedPortalPiece.VerticalPlacement verticalPlacement) {
-        return level.getHeight(getHeightMapType(verticalPlacement), x, z) - 1;
+    private static int getSurfaceY(final LevelAccessor level, final long x, final long z, final RuinedPortalPiece.VerticalPlacement verticalPlacement) {
+        // 🔧 2^35 突破：getHeight 走 BlockPos 版（已宽化——fitsInInt 分支 + ChunkPos.containing 宽路径）
+        return level.getHeight(getHeightMapType(verticalPlacement), BlockPos.containing(x, 0, z)) - 1;
     }
 
     public static Heightmap.Types getHeightMapType(final RuinedPortalPiece.VerticalPlacement verticalPlacement) {

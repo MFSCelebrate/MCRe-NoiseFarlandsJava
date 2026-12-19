@@ -294,11 +294,11 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
         BlockPos corner2 = BlockPos.of(posX + radius, this.level.getMaxY(), posZ + radius);
         Stream<BlockPos> relatedCorners = this.getRelatedCorners(corner1, corner2);
         return calculateEnclosingBoundingBox(pos, relatedCorners).filter(bb -> {
-            int deltaX = bb.maxX() - bb.minX();
-            int deltaY = bb.maxY() - bb.minY();
-            int deltaZ = bb.maxZ() - bb.minZ();
+            int deltaX = (int)(bb.maxX() - bb.minX());
+            int deltaY = (int)(bb.maxY() - bb.minY());
+            int deltaZ = (int)(bb.maxZ() - bb.minZ());
             if (deltaX > 1 && deltaY > 1 && deltaZ > 1) {
-                this.structurePos = new BlockPos(bb.minX() - pos.getX() + 1, bb.minY() - pos.getY() + 1, bb.minZ() - pos.getZ() + 1);
+                this.structurePos = BlockPos.of(bb.minX() - pos.getX() + 1, (int)(bb.minY() - pos.getY() + 1), bb.minZ() - pos.getZ() + 1);
                 this.structureSize = new Vec3i(deltaX - 1, deltaY - 1, deltaZ - 1);
                 this.setChanged();
                 BlockState state = this.level.getBlockState(pos);

@@ -1630,9 +1630,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + xOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + xOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() - 1,
                             orientation,
                             this.getGenDepth()
                         );
@@ -1641,9 +1641,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + xOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + xOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.maxZ() + 1,
                             orientation,
                             this.getGenDepth()
                         );
@@ -1652,9 +1652,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + xOff,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + xOff,
                             orientation,
                             this.getGenDepth()
                         );
@@ -1663,9 +1663,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + xOff,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + xOff,
                             orientation,
                             this.getGenDepth()
                         );
@@ -1690,9 +1690,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + zOff,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + zOff,
                             Direction.WEST,
                             this.getGenDepth()
                         );
@@ -1701,9 +1701,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + zOff,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + zOff,
                             Direction.WEST,
                             this.getGenDepth()
                         );
@@ -1712,9 +1712,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + zOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + zOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             this.getGenDepth()
                         );
@@ -1723,9 +1723,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + zOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + zOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             this.getGenDepth()
                         );
@@ -1750,9 +1750,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + zOff,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + zOff,
                             Direction.EAST,
                             this.getGenDepth()
                         );
@@ -1761,9 +1761,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.minZ() + zOff,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.minZ() + zOff,
                             Direction.EAST,
                             this.getGenDepth()
                         );
@@ -1772,9 +1772,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + zOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + zOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             this.getGenDepth()
                         );
@@ -1783,9 +1783,9 @@ public class StrongholdPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + zOff,
-                            this.boundingBox.minY() + yOff,
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + zOff,
+                            (int)this.boundingBox.minY() + yOff,
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             this.getGenDepth()
                         );

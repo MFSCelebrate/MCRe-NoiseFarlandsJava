@@ -184,9 +184,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX(),
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ() - 1,
+                                    (int)this.boundingBox.minX(),
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ() - 1,
                                     orientation,
                                     depth
                             );
@@ -195,9 +195,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX() - 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ(),
+                                    (int)this.boundingBox.minX() - 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ(),
                                     Direction.WEST,
                                     depth
                             );
@@ -206,9 +206,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.maxX() + 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ(),
+                                    (int)this.boundingBox.maxX() + 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ(),
                                     Direction.EAST,
                                     depth
                             );
@@ -220,9 +220,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX(),
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.maxZ() + 1,
+                                    (int)this.boundingBox.minX(),
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.maxZ() + 1,
                                     orientation,
                                     depth
                             );
@@ -231,9 +231,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX() - 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.maxZ() - 3,
+                                    (int)this.boundingBox.minX() - 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.maxZ() - 3,
                                     Direction.WEST,
                                     depth
                             );
@@ -242,9 +242,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.maxX() + 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.maxZ() - 3,
+                                    (int)this.boundingBox.maxX() + 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.maxZ() - 3,
                                     Direction.EAST,
                                     depth
                             );
@@ -256,9 +256,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX() - 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ(),
+                                    (int)this.boundingBox.minX() - 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ(),
                                     orientation,
                                     depth
                             );
@@ -267,9 +267,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX(),
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ() - 1,
+                                    (int)this.boundingBox.minX(),
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ() - 1,
                                     Direction.NORTH,
                                     depth
                             );
@@ -278,9 +278,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.minX(),
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.maxZ() + 1,
+                                    (int)this.boundingBox.minX(),
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.maxZ() + 1,
                                     Direction.SOUTH,
                                     depth
                             );
@@ -292,9 +292,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.maxX() + 1,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ(),
+                                    (int)this.boundingBox.maxX() + 1,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ(),
                                     orientation,
                                     depth
                             );
@@ -303,9 +303,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.maxX() - 3,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.minZ() - 1,
+                                    (int)this.boundingBox.maxX() - 3,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.minZ() - 1,
                                     Direction.NORTH,
                                     depth
                             );
@@ -314,9 +314,9 @@ public class MineshaftPieces {
                                     startPiece,
                                     structurePieceAccessor,
                                     random,
-                                    this.boundingBox.maxX() - 3,
-                                    this.boundingBox.minY() - 1 + random.nextInt(3),
-                                    this.boundingBox.maxZ() + 1,
+                                    (int)this.boundingBox.maxX() - 3,
+                                    (int)this.boundingBox.minY() - 1 + random.nextInt(3),
+                                    (int)this.boundingBox.maxZ() + 1,
                                     Direction.SOUTH,
                                     depth
                             );
@@ -326,32 +326,32 @@ public class MineshaftPieces {
 
             if (depth < 8) {
                 if (orientation != Direction.NORTH && orientation != Direction.SOUTH) {
-                    for (int x = this.boundingBox.minX() + 3;
-                            x + 3 <= this.boundingBox.maxX();
+                    for (int x = (int)this.boundingBox.minX() + 3;
+                            x + 3 <= (int)this.boundingBox.maxX();
                             x += 5) {
                         int selection = random.nextInt(5);
                         if (selection == 0) {
                             MineshaftPieces.generateAndAddPiece(
-                                    startPiece, structurePieceAccessor, random, x, this.boundingBox.minY(), this.boundingBox.minZ() - 1, Direction.NORTH, depth + 1
+                                    startPiece, structurePieceAccessor, random, x, (int)this.boundingBox.minY(), (int)this.boundingBox.minZ() - 1, Direction.NORTH, depth + 1
                             );
                         } else if (selection == 1) {
                             MineshaftPieces.generateAndAddPiece(
-                                    startPiece, structurePieceAccessor, random, x, this.boundingBox.minY(), this.boundingBox.maxZ() + 1, Direction.SOUTH, depth + 1
+                                    startPiece, structurePieceAccessor, random, x, (int)this.boundingBox.minY(), (int)this.boundingBox.maxZ() + 1, Direction.SOUTH, depth + 1
                             );
                         }
                     }
                 } else {
-                    for (int z = this.boundingBox.minZ() + 3;
-                            z + 3 <= this.boundingBox.maxZ();
+                    for (int z = (int)this.boundingBox.minZ() + 3;
+                            z + 3 <= (int)this.boundingBox.maxZ();
                             z += 5) {
                         int selection = random.nextInt(5);
                         if (selection == 0) {
                             MineshaftPieces.generateAndAddPiece(
-                                    startPiece, structurePieceAccessor, random, this.boundingBox.minX() - 1, this.boundingBox.minY(), z, Direction.WEST, depth + 1
+                                    startPiece, structurePieceAccessor, random, (int)this.boundingBox.minX() - 1, (int)this.boundingBox.minY(), z, Direction.WEST, depth + 1
                             );
                         } else if (selection == 1) {
                             MineshaftPieces.generateAndAddPiece(
-                                    startPiece, structurePieceAccessor, random, this.boundingBox.maxX() + 1, this.boundingBox.minY(), z, Direction.EAST, depth + 1
+                                    startPiece, structurePieceAccessor, random, (int)this.boundingBox.maxX() + 1, (int)this.boundingBox.minY(), z, Direction.EAST, depth + 1
                             );
                         }
                     }
@@ -682,9 +682,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             depth
                     );
@@ -692,9 +692,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.WEST,
                             depth
                     );
@@ -702,9 +702,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.EAST,
                             depth
                     );
@@ -714,9 +714,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             depth
                     );
@@ -724,9 +724,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.WEST,
                             depth
                     );
@@ -734,9 +734,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.EAST,
                             depth
                     );
@@ -746,9 +746,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             depth
                     );
@@ -756,9 +756,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             depth
                     );
@@ -766,9 +766,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.WEST,
                             depth
                     );
@@ -778,9 +778,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             depth
                     );
@@ -788,9 +788,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             depth
                     );
@@ -798,9 +798,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.EAST,
                             depth
                     );
@@ -812,9 +812,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY() + 3 + 1,
-                            this.boundingBox.minZ() - 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY() + 3 + 1,
+                            (int)this.boundingBox.minZ() - 1,
                             Direction.NORTH,
                             depth
                     );
@@ -825,9 +825,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() - 1,
-                            this.boundingBox.minY() + 3 + 1,
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.minX() - 1,
+                            (int)this.boundingBox.minY() + 3 + 1,
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.WEST,
                             depth
                     );
@@ -838,9 +838,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.maxX() + 1,
-                            this.boundingBox.minY() + 3 + 1,
-                            this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX() + 1,
+                            (int)this.boundingBox.minY() + 3 + 1,
+                            (int)this.boundingBox.minZ() + 1,
                             Direction.EAST,
                             depth
                     );
@@ -851,9 +851,9 @@ public class MineshaftPieces {
                             startPiece,
                             structurePieceAccessor,
                             random,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY() + 3 + 1,
-                            this.boundingBox.maxZ() + 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY() + 3 + 1,
+                            (int)this.boundingBox.maxZ() + 1,
                             Direction.SOUTH,
                             depth
                     );
@@ -876,12 +876,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ(),
-                            this.boundingBox.maxX() - 1,
-                            this.boundingBox.minY() + 3 - 1,
-                            this.boundingBox.maxZ(),
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ(),
+                            (int)this.boundingBox.maxX() - 1,
+                            (int)this.boundingBox.minY() + 3 - 1,
+                            (int)this.boundingBox.maxZ(),
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -889,12 +889,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX(),
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
-                            this.boundingBox.maxX(),
-                            this.boundingBox.minY() + 3 - 1,
-                            this.boundingBox.maxZ() - 1,
+                            (int)this.boundingBox.minX(),
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX(),
+                            (int)this.boundingBox.minY() + 3 - 1,
+                            (int)this.boundingBox.maxZ() - 1,
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -902,12 +902,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.maxY() - 2,
-                            this.boundingBox.minZ(),
-                            this.boundingBox.maxX() - 1,
-                            this.boundingBox.maxY(),
-                            this.boundingBox.maxZ(),
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.maxY() - 2,
+                            (int)this.boundingBox.minZ(),
+                            (int)this.boundingBox.maxX() - 1,
+                            (int)this.boundingBox.maxY(),
+                            (int)this.boundingBox.maxZ(),
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -915,12 +915,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX(),
-                            this.boundingBox.maxY() - 2,
-                            this.boundingBox.minZ() + 1,
-                            this.boundingBox.maxX(),
-                            this.boundingBox.maxY(),
-                            this.boundingBox.maxZ() - 1,
+                            (int)this.boundingBox.minX(),
+                            (int)this.boundingBox.maxY() - 2,
+                            (int)this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX(),
+                            (int)this.boundingBox.maxY(),
+                            (int)this.boundingBox.maxZ() - 1,
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -928,12 +928,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY() + 3,
-                            this.boundingBox.minZ() + 1,
-                            this.boundingBox.maxX() - 1,
-                            this.boundingBox.minY() + 3,
-                            this.boundingBox.maxZ() - 1,
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY() + 3,
+                            (int)this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX() - 1,
+                            (int)this.boundingBox.minY() + 3,
+                            (int)this.boundingBox.maxZ() - 1,
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -942,12 +942,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX() + 1,
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ(),
-                            this.boundingBox.maxX() - 1,
-                            this.boundingBox.maxY(),
-                            this.boundingBox.maxZ(),
+                            (int)this.boundingBox.minX() + 1,
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ(),
+                            (int)this.boundingBox.maxX() - 1,
+                            (int)this.boundingBox.maxY(),
+                            (int)this.boundingBox.maxZ(),
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -955,12 +955,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            this.boundingBox.minX(),
-                            this.boundingBox.minY(),
-                            this.boundingBox.minZ() + 1,
-                            this.boundingBox.maxX(),
-                            this.boundingBox.maxY(),
-                            this.boundingBox.maxZ() - 1,
+                            (int)this.boundingBox.minX(),
+                            (int)this.boundingBox.minY(),
+                            (int)this.boundingBox.minZ() + 1,
+                            (int)this.boundingBox.maxX(),
+                            (int)this.boundingBox.maxY(),
+                            (int)this.boundingBox.maxZ() - 1,
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -968,21 +968,21 @@ public class MineshaftPieces {
                 }
 
                 this.placeSupportPillar(
-                        level, chunkBB, this.boundingBox.minX() + 1, this.boundingBox.minY(), this.boundingBox.minZ() + 1, this.boundingBox.maxY()
+                        level, chunkBB, (int)this.boundingBox.minX() + 1, (int)this.boundingBox.minY(), (int)this.boundingBox.minZ() + 1, (int)this.boundingBox.maxY()
                 );
                 this.placeSupportPillar(
-                        level, chunkBB, this.boundingBox.minX() + 1, this.boundingBox.minY(), this.boundingBox.maxZ() - 1, this.boundingBox.maxY()
+                        level, chunkBB, (int)this.boundingBox.minX() + 1, (int)this.boundingBox.minY(), (int)this.boundingBox.maxZ() - 1, (int)this.boundingBox.maxY()
                 );
                 this.placeSupportPillar(
-                        level, chunkBB, this.boundingBox.maxX() - 1, this.boundingBox.minY(), this.boundingBox.minZ() + 1, this.boundingBox.maxY()
+                        level, chunkBB, (int)this.boundingBox.maxX() - 1, (int)this.boundingBox.minY(), (int)this.boundingBox.minZ() + 1, (int)this.boundingBox.maxY()
                 );
                 this.placeSupportPillar(
-                        level, chunkBB, this.boundingBox.maxX() - 1, this.boundingBox.minY(), this.boundingBox.maxZ() - 1, this.boundingBox.maxY()
+                        level, chunkBB, (int)this.boundingBox.maxX() - 1, (int)this.boundingBox.minY(), (int)this.boundingBox.maxZ() - 1, (int)this.boundingBox.maxY()
                 );
-                int y = this.boundingBox.minY() - 1;
+                int y = (int)this.boundingBox.minY() - 1;
 
-                for (int x = this.boundingBox.minX(); x <= this.boundingBox.maxX(); x++) {
-                    for (int z = this.boundingBox.minZ(); z <= this.boundingBox.maxZ(); z++) {
+                for (int x = (int)this.boundingBox.minX(); x <= (int)this.boundingBox.maxX(); x++) {
+                    for (int z = (int)this.boundingBox.minZ(); z <= (int)this.boundingBox.maxZ(); z++) {
                         this.setPlanksBlock(level, chunkBB, planks, x, y, z);
                     }
                 }
@@ -1034,12 +1034,13 @@ public class MineshaftPieces {
         }
 
         protected boolean isInInvalidLocation(final LevelAccessor level, final BoundingBox chunkBB) {
-            int x0 = Math.max(this.boundingBox.minX() - 1, chunkBB.minX());
-            int y0 = Math.max(this.boundingBox.minY() - 1, chunkBB.minY());
-            int z0 = Math.max(this.boundingBox.minZ() - 1, chunkBB.minZ());
-            int x1 = Math.min(this.boundingBox.maxX() + 1, chunkBB.maxX());
-            int y1 = Math.min(this.boundingBox.maxY() + 1, chunkBB.maxY());
-            int z1 = Math.min(this.boundingBox.maxZ() + 1, chunkBB.maxZ());
+            // 🔧 2^35 突破：long 域裁剪（chunkBB long 化后 Math.max/min 返回 long）
+            long x0 = Math.max((int)this.boundingBox.minX() - 1, chunkBB.minX());
+            int y0 = (int)Math.max((int)this.boundingBox.minY() - 1, chunkBB.minY());
+            long z0 = Math.max((int)this.boundingBox.minZ() - 1, chunkBB.minZ());
+            long x1 = Math.min((int)this.boundingBox.maxX() + 1, chunkBB.maxX());
+            int y1 = (int)Math.min((int)this.boundingBox.maxY() + 1, chunkBB.maxY());
+            long z1 = Math.min((int)this.boundingBox.maxZ() + 1, chunkBB.maxZ());
             BlockPos.MutableBlockPos blockPos;
             if (fixAverageFunctionOverFlowMode()) {
                 blockPos = new BlockPos.MutableBlockPos(
@@ -1058,8 +1059,8 @@ public class MineshaftPieces {
                 return true;
             }
 
-            for (int x = x0; x <= x1; x++) {
-                for (int z = z0; z <= z1; z++) {
+            for (long x = x0; x <= x1; x++) {
+                for (long z = z0; z <= z1; z++) {
                     if (level.getBlockState(blockPos.set(x, y0, z)).liquid()) {
                         return true;
                     }
@@ -1070,7 +1071,7 @@ public class MineshaftPieces {
                 }
             }
 
-            for (int x = x0; x <= x1; x++) {
+            for (long x = x0; x <= x1; x++) {
                 for (int y = y0; y <= y1; y++) {
                     if (level.getBlockState(blockPos.set(x, y, z0)).liquid()) {
                         return true;
@@ -1082,7 +1083,7 @@ public class MineshaftPieces {
                 }
             }
 
-            for (int z = z0; z <= z1; z++) {
+            for (long z = z0; z <= z1; z++) {
                 for (int y = y0; y <= y1; y++) {
                     if (level.getBlockState(blockPos.set(x0, y, z)).liquid()) {
                         return true;
@@ -1146,9 +1147,9 @@ public class MineshaftPieces {
                         startPiece,
                         structurePieceAccessor,
                         random,
-                        this.boundingBox.minX() + pos,
-                        this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
-                        this.boundingBox.minZ() - 1,
+                        (int)this.boundingBox.minX() + pos,
+                        (int)this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
+                        (int)this.boundingBox.minZ() - 1,
                         Direction.NORTH,
                         depth
                 );
@@ -1157,7 +1158,7 @@ public class MineshaftPieces {
                     this.childEntranceBoxes
                             .add(
                             new BoundingBox(
-                            childBox.minX(), childBox.minY(), this.boundingBox.minZ(), childBox.maxX(), childBox.maxY(), this.boundingBox.minZ() + 1
+                            childBox.minX(), childBox.minY(), (int)this.boundingBox.minZ(), childBox.maxX(), childBox.maxY(), (int)this.boundingBox.minZ() + 1
                             )
                     );
                 }
@@ -1177,9 +1178,9 @@ public class MineshaftPieces {
                         startPiece,
                         structurePieceAccessor,
                         random,
-                        this.boundingBox.minX() + pos,
-                        this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
-                        this.boundingBox.maxZ() + 1,
+                        (int)this.boundingBox.minX() + pos,
+                        (int)this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
+                        (int)this.boundingBox.maxZ() + 1,
                         Direction.SOUTH,
                         depth
                 );
@@ -1188,7 +1189,7 @@ public class MineshaftPieces {
                     this.childEntranceBoxes
                             .add(
                             new BoundingBox(
-                            childBox.minX(), childBox.minY(), this.boundingBox.maxZ() - 1, childBox.maxX(), childBox.maxY(), this.boundingBox.maxZ()
+                            childBox.minX(), childBox.minY(), (int)this.boundingBox.maxZ() - 1, childBox.maxX(), childBox.maxY(), (int)this.boundingBox.maxZ()
                             )
                     );
                 }
@@ -1208,9 +1209,9 @@ public class MineshaftPieces {
                         startPiece,
                         structurePieceAccessor,
                         random,
-                        this.boundingBox.minX() - 1,
-                        this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
-                        this.boundingBox.minZ() + pos,
+                        (int)this.boundingBox.minX() - 1,
+                        (int)this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
+                        (int)this.boundingBox.minZ() + pos,
                         Direction.WEST,
                         depth
                 );
@@ -1219,7 +1220,7 @@ public class MineshaftPieces {
                     this.childEntranceBoxes
                             .add(
                             new BoundingBox(
-                            this.boundingBox.minX(), childBox.minY(), childBox.minZ(), this.boundingBox.minX() + 1, childBox.maxY(), childBox.maxZ()
+                            (int)this.boundingBox.minX(), childBox.minY(), childBox.minZ(), (int)this.boundingBox.minX() + 1, childBox.maxY(), childBox.maxZ()
                             )
                     );
                 }
@@ -1239,9 +1240,9 @@ public class MineshaftPieces {
                         startPiece,
                         structurePieceAccessor,
                         random,
-                        this.boundingBox.maxX() + 1,
-                        this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
-                        this.boundingBox.minZ() + pos,
+                        (int)this.boundingBox.maxX() + 1,
+                        (int)this.boundingBox.minY() + random.nextInt(heightSpace) + 1,
+                        (int)this.boundingBox.minZ() + pos,
                         Direction.EAST,
                         depth
                 );
@@ -1250,7 +1251,7 @@ public class MineshaftPieces {
                     this.childEntranceBoxes
                             .add(
                             new BoundingBox(
-                            this.boundingBox.maxX() - 1, childBox.minY(), childBox.minZ(), this.boundingBox.maxX(), childBox.maxY(), childBox.maxZ()
+                            (int)this.boundingBox.maxX() - 1, childBox.minY(), childBox.minZ(), (int)this.boundingBox.maxX(), childBox.maxY(), childBox.maxZ()
                             )
                     );
                 }
@@ -1272,12 +1273,12 @@ public class MineshaftPieces {
                 this.generateBox(
                         level,
                         chunkBB,
-                        this.boundingBox.minX(),
-                        this.boundingBox.minY() + 1,
-                        this.boundingBox.minZ(),
-                        this.boundingBox.maxX(),
-                        Math.min(this.boundingBox.minY() + 3, this.boundingBox.maxY()),
-                        this.boundingBox.maxZ(),
+                        (int)this.boundingBox.minX(),
+                        (int)this.boundingBox.minY() + 1,
+                        (int)this.boundingBox.minZ(),
+                        (int)this.boundingBox.maxX(),
+                        Math.min((int)this.boundingBox.minY() + 3, (int)this.boundingBox.maxY()),
+                        (int)this.boundingBox.maxZ(),
                         CAVE_AIR,
                         CAVE_AIR,
                         false
@@ -1287,12 +1288,12 @@ public class MineshaftPieces {
                     this.generateBox(
                             level,
                             chunkBB,
-                            entranceBox.minX(),
-                            entranceBox.maxY() - 2,
-                            entranceBox.minZ(),
-                            entranceBox.maxX(),
-                            entranceBox.maxY(),
-                            entranceBox.maxZ(),
+                            (int)entranceBox.minX(),
+                            (int)entranceBox.maxY() - 2,
+                            (int)entranceBox.minZ(),
+                            (int)entranceBox.maxX(),
+                            (int)entranceBox.maxY(),
+                            (int)entranceBox.maxZ(),
                             CAVE_AIR,
                             CAVE_AIR,
                             false
@@ -1302,12 +1303,12 @@ public class MineshaftPieces {
                 this.generateUpperHalfSphere(
                         level,
                         chunkBB,
-                        this.boundingBox.minX(),
-                        this.boundingBox.minY() + 4,
-                        this.boundingBox.minZ(),
-                        this.boundingBox.maxX(),
-                        this.boundingBox.maxY(),
-                        this.boundingBox.maxZ(),
+                        (int)this.boundingBox.minX(),
+                        (int)this.boundingBox.minY() + 4,
+                        (int)this.boundingBox.minZ(),
+                        (int)this.boundingBox.maxX(),
+                        (int)this.boundingBox.maxY(),
+                        (int)this.boundingBox.maxZ(),
                         CAVE_AIR,
                         false
                 );
@@ -1369,9 +1370,9 @@ public class MineshaftPieces {
                                 startPiece,
                                 structurePieceAccessor,
                                 random,
-                                this.boundingBox.minX(),
-                                this.boundingBox.minY(),
-                                this.boundingBox.minZ() - 1,
+                                (int)this.boundingBox.minX(),
+                                (int)this.boundingBox.minY(),
+                                (int)this.boundingBox.minZ() - 1,
                                 Direction.NORTH,
                                 depth
                         );
@@ -1381,9 +1382,9 @@ public class MineshaftPieces {
                                 startPiece,
                                 structurePieceAccessor,
                                 random,
-                                this.boundingBox.minX(),
-                                this.boundingBox.minY(),
-                                this.boundingBox.maxZ() + 1,
+                                (int)this.boundingBox.minX(),
+                                (int)this.boundingBox.minY(),
+                                (int)this.boundingBox.maxZ() + 1,
                                 Direction.SOUTH,
                                 depth
                         );
@@ -1393,9 +1394,9 @@ public class MineshaftPieces {
                                 startPiece,
                                 structurePieceAccessor,
                                 random,
-                                this.boundingBox.minX() - 1,
-                                this.boundingBox.minY(),
-                                this.boundingBox.minZ(),
+                                (int)this.boundingBox.minX() - 1,
+                                (int)this.boundingBox.minY(),
+                                (int)this.boundingBox.minZ(),
                                 Direction.WEST,
                                 depth
                         );
@@ -1405,9 +1406,9 @@ public class MineshaftPieces {
                                 startPiece,
                                 structurePieceAccessor,
                                 random,
-                                this.boundingBox.maxX() + 1,
-                                this.boundingBox.minY(),
-                                this.boundingBox.minZ(),
+                                (int)this.boundingBox.maxX() + 1,
+                                (int)this.boundingBox.minY(),
+                                (int)this.boundingBox.minZ(),
                                 Direction.EAST,
                                 depth
                         );
