@@ -24,7 +24,15 @@ public interface CollisionGetter extends BlockGetter {
    @Nullable BlockGetter getChunkForCollisions(int chunkX, int chunkZ);
 
    default @Nullable BlockGetter getChunkForCollisions(final ChunkPos pos) {
-      return pos.fitsInInt() ? this.getChunkForCollisions((int)pos.x(), (int)pos.z()) : null;
+      // 🔧 2^35 突破：宽区块坐标（原 fitsInInt 防护在 2^31 区块外返回 null ⇒ 无碰撞）
+      return this.getChunkForCollisions(pos.x(), pos.z());
+   }
+
+   /** 🔧 2^35 突破：宽区块坐标版（2^31 区块外的碰撞查询）。 */
+   default @Nullable BlockGetter getChunkForCollisions(final long chunkX, final long chunkZ) {
+      return (int)chunkX == chunkX && (int)chunkZ == chunkZ
+         ? this.getChunkForCollisions((int)chunkX, (int)chunkZ)
+         : null;
    }
 
    default boolean isUnobstructed(final @Nullable Entity source, final VoxelShape shape) {

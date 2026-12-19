@@ -35,12 +35,13 @@ public class FossilFeature extends Feature<FossilFeatureConfiguration> {
         StructureTemplate fossilOverlay = structureTemplateManager.getOrCreate(config.overlayStructures.get(fossilIndex));
         ChunkPos chunkPos = ChunkPos.containing(origin);
         BoundingBox boundingBox = new BoundingBox(
-            (int)chunkPos.getMinBlockX() - 16,
+            // 🔧 2^35 突破：BoundingBox long 化（宽区块坐标不镜像）
+            chunkPos.getMinBlockX() - 16,
             level.getMinY(),
-            (int)chunkPos.getMinBlockZ() - 16,
-            (int)chunkPos.getMaxBlockX() + 16,
+            chunkPos.getMinBlockZ() - 16,
+            chunkPos.getMaxBlockX() + 16,
             level.getMaxY(),
-            (int)chunkPos.getMaxBlockZ() + 16
+            chunkPos.getMaxBlockZ() + 16
         );
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setBoundingBox(boundingBox).setRandom(random);
         Vec3i size = fossilBase.getSize(rotation);

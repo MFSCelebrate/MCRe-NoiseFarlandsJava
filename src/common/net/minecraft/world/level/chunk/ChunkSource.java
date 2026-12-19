@@ -45,12 +45,14 @@ public abstract class ChunkSource implements AutoCloseable, LightChunkGetter {
      * 🔧 256bit 坐标链：按区块坐标取光照区块（超 int 范围 ⇒ 无缓存可取，返回 null）。
      */
     public @Nullable LightChunk getChunkForLighting(final ChunkPos pos) {
-        return pos.fitsInInt() ? this.getChunkForLighting((int) pos.x(), (int) pos.z()) : null;
+        // 🔧 2^35 突破：宽区块坐标（原 fitsInInt 防护在 2^31 区块外返回 null ⇒ 光照查询失效）
+        return this.getChunkForLighting(pos.x(), pos.z());
     }
 
     @Override
     public @Nullable LightChunk getChunkForLighting(final int x, final int z) {
-        return this.getChunk(x, z, ChunkStatus.EMPTY, false);
+        // 🔧 2^35 突破：四参 long（2^31 区块外的光照查询）
+        return this.getChunk((long)x, (long)z, ChunkStatus.EMPTY, false);
     }
 
     public boolean hasChunk(final int x, final int z) {

@@ -324,6 +324,12 @@ public class ServerChunkCache extends ChunkSource {
    }
 
    @Override
+   public @Nullable LightChunk getChunkForLighting(final long x, final long z) {
+      // 🔧 2^35 突破：宽区块坐标（2^31 区块外的光照查询）
+      return this.getChunkForLighting(new ChunkPos(x, z));
+   }
+
+   @Override
    public @Nullable LightChunk getChunkForLighting(final int x, final int z) {
       return this.getChunkForLighting(new ChunkPos(x, z));
    }

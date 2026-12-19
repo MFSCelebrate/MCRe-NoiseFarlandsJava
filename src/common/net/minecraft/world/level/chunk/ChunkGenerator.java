@@ -475,9 +475,8 @@ public abstract class ChunkGenerator {
         LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
         int minY = heightAccessor.getMinY() + 1;
         int maxY = heightAccessor.getMaxY();
-        // ⚠ 2^35 边界记录：BoundingBox 字段是 int——2^31 区块外此 box 镜像（结构 piece 放置错位）
-        //    ——BoundingBox 全类 long 化是结构 piece 链的大工程（下一批）
-        return new BoundingBox((int)targetBlockX, minY, (int)targetBlockZ, (int)targetBlockX + 15, maxY, (int)targetBlockZ + 15);
+        // 🔧 2^35 突破：BoundingBox long 化（宽区块坐标不镜像）
+        return new BoundingBox(targetBlockX, minY, targetBlockZ, targetBlockX + 15, maxY, targetBlockZ + 15);
     }
 
     public abstract void buildSurface(

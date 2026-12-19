@@ -200,7 +200,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
    public LevelChunk getChunkAt(final BlockPos pos) {
       ChunkPos chunk = ChunkPos.containing(pos);
-      return this.getChunk(Mth.saturateToInt(chunk.x()), Mth.saturateToInt(chunk.z()));
+      // 🔧 2^35 突破：宽区块坐标（原 Mth.saturateToInt 在 2^31 区块外饱和到 int max
+      //    ⇒ 服务端在 2^31-1 区块执行破坏/放置 ⇒ ±1 区块镜像 ⇒ 幽灵方块）
+      return this.getChunk(chunk.x(), chunk.z());
    }
 
    public LevelChunk getChunk(final BlockPos pos) {
@@ -209,6 +211,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
    public LevelChunk getChunk(final int chunkX, final int chunkZ) {
       return (LevelChunk)this.getChunk(chunkX, chunkZ, ChunkStatus.FULL);
+   }
+
+   /** 🔧 2^35 突破：宽区块坐标版（2^31 区块外的方块操作定位）。 */
+   public LevelChunk getChunk(final long chunkX, final long chunkZ) {
+      return (LevelChunk)this.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
    }
 
    @Override
@@ -800,6 +807,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
    @Override
    public @Nullable BlockGetter getChunkForCollisions(final int chunkX, final int chunkZ) {
+      return this.getChunkForCollisions((long)chunkX, (long)chunkZ);
+   }
+
+   /** 🔧 2^35 突破：宽区块坐标版（2^31 区块外的碰撞查询）。 */
+   @Override
+   public @Nullable BlockGetter getChunkForCollisions(final long chunkX, final long chunkZ) {
       return this.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
    }
 
