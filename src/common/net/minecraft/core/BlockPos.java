@@ -480,6 +480,11 @@ public class BlockPos extends Vec3i {
       return StreamSupport.stream(betweenClosed(minX, minY, minZ, maxX, maxY, maxZ).spliterator(), false);
    }
 
+   /** 🔧 256bit 坐标链：long 版范围流（AI 行为等超 2^31 格路径——int 版调用前坐标运算溢出 → toIntExact 抛）。 */
+   public static Stream<BlockPos> betweenClosedStream(final long minX, final int minY, final long minZ, final long maxX, final int maxY, final long maxZ) {
+      return StreamSupport.stream(betweenClosed(minX, minY, minZ, maxX, maxY, maxZ).spliterator(), false);
+   }
+
    public static Iterable<BlockPos> betweenClosed(final int minX, final int minY, final int minZ, final int maxX, final int maxY, final int maxZ) {
       return betweenClosed((long)minX, minY, (long)minZ, (long)maxX, maxY, (long)maxZ);
    }

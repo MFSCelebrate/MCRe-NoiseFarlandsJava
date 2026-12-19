@@ -123,9 +123,10 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
         this.findJumpTries = 20;
         this.initialPosition = Optional.of(body.position());
         BlockPos mobPos = body.blockPosition();
-        int mobX = mobPos.getX();
+        // 🔧 256bit 坐标链：long 域（原 int getX() 在 2^31+ 格饱和 → betweenClosedStream 的 max int 加法溢出 → toIntExact 抛）
+        long mobX = mobPos.getXAsLong();
         int mobY = mobPos.getY();
-        int mobZ = mobPos.getZ();
+        long mobZ = mobPos.getZAsLong();
         this.jumpCandidates = BlockPos.betweenClosedStream(
                 mobX - this.maxLongJumpWidth,
                 mobY - this.maxLongJumpHeight,

@@ -1177,8 +1177,12 @@ public class ServerGamePacketListenerImpl
 
                                 zDist = targetZ - this.player.getZ();
                                 movedDist = xDist * xDist + yDist * yDist + zDist * zDist;
+                                // 🔧 MCRe 帧架构：2^31+ 域信任客户端（服务端碰撞域从量化投影重建 → 与客户端精确域判定分歧
+                                //    → isEntityCollidingWithAnythingNew / moved wrongly 周期性触发 teleport 回弹）
+                                final boolean farCoordinates = Math.abs(targetX) >= 2147483648.0 || Math.abs(targetZ) >= 2147483648.0;
                                 boolean fail = false;
-                                if (!this.player.isChangingDimension()
+                                if (!farCoordinates
+                                    && !this.player.isChangingDimension()
                                     && movedDist > 0.0625
                                     && !this.player.isSleeping()
                                     && !this.player.isCreative()
@@ -1190,6 +1194,7 @@ public class ServerGamePacketListenerImpl
 
                                 if (this.player.noPhysics
                                     || this.player.isSleeping()
+                                    || farCoordinates
                                     || (!fail || !level.noCollision(this.player, oldAABB))
                                         && !this.isEntityCollidingWithAnythingNew(level, this.player, oldAABB, targetX, targetY, targetZ)) {
                                     this.player.absSnapTo(targetX, targetY, targetZ, targetYRot, targetXRot);
