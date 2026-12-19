@@ -65,7 +65,8 @@ public class StructureManager {
     }
 
     public List<StructureStart> startsForStructure(final SectionPos pos, final Structure structure) {
-        Set<ChunkPos> referencesForStructure = this.level.getChunk(pos.x(), pos.z(), ChunkStatus.STRUCTURE_REFERENCES).getReferencesForStructure(structure);
+        // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛异常——long 四参查询
+        Set<ChunkPos> referencesForStructure = this.level.getChunk(pos.xExact().toLong(), pos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).getReferencesForStructure(structure);
         Builder<StructureStart> result = ImmutableList.builder();
         this.fillStartsForStructure(structure, referencesForStructure, result::add);
         return result.build();
@@ -73,7 +74,8 @@ public class StructureManager {
 
     public void fillStartsForStructure(final Structure structure, final Set<ChunkPos> referencesForStructure, final Consumer<StructureStart> consumer) {
         for (ChunkPos key : referencesForStructure) {
-            SectionPos sectionPos = SectionPos.of((int)key.x(), this.level.getMinSectionY(), (int)key.z());
+            // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
+            SectionPos sectionPos = SectionPos.of(key.x(), this.level.getMinSectionY(), key.z());
             StructureStart start = this.getStartForStructure(
                 sectionPos, structure, this.level.getChunk(sectionPos.x(), sectionPos.z(), ChunkStatus.STRUCTURE_STARTS)
             );

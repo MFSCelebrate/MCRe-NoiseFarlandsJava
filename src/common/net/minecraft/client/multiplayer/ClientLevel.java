@@ -838,6 +838,11 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
    }
 
    public void setSectionDirtyWithNeighbors(final int chunkX, final int chunkY, final int chunkZ) {
+      this.setSectionDirtyWithNeighbors((long)chunkX, chunkY, (long)chunkZ);
+   }
+
+   /** 🔧 2^35 突破：宽 section 坐标版（原 int 在 2^31 区块边界回绕 ⇒ 渲染脏标记循环回绕死循环）。 */
+   public void setSectionDirtyWithNeighbors(final long chunkX, final int chunkY, final long chunkZ) {
       this.levelExtractor.setSectionDirtyWithNeighbors(chunkX, chunkY, chunkZ);
    }
 

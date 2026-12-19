@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
@@ -27,9 +28,13 @@ public class BulkSectionAccess implements AutoCloseable {
             SectionPos sectionKey = SectionPos.of(pos);
             if (this.lastSection == null || !sectionKey.equals(this.lastSectionKey)) {
                 this.lastSection = this.acquiredSections.computeIfAbsent(sectionKey, key -> {
-                    // 🔧 256bit 坐标链：宽 pos 的区块定位走 XAsLong（饱和 int 会镜像到 2^31 格附近 → No generation chunk）
+                    // 🔧 256bit 坐标链：宽 pos 的区块定位走 XAsLong
+                    // 🔧 2^35 突破：区块坐标 long（原 (int) 强转在 2^31 区块外溢出 ⇒ getChunk(-2147483648) ⇒ No generation chunk）
                     ChunkAccess chunk = this.level.getChunk(
-                        (int) SectionPos.blockToSectionCoord(pos.getXAsLong()), (int) SectionPos.blockToSectionCoord(pos.getZAsLong()));
+                        SectionPos.blockToSectionCoord(pos.getXAsLong()), SectionPos.blockToSectionCoord(pos.getZAsLong()), ChunkStatus.FULL, false);
+                    if (chunk == null) {
+                        return null;
+                    }
                     LevelChunkSection result = chunk.getSection(sectionIndex);
                     result.acquire();
                     return result;

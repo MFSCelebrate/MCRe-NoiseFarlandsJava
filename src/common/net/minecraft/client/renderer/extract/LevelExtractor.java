@@ -466,14 +466,26 @@ public class LevelExtractor implements ResourceManagerReloadListener {
     }
 
     public void setSectionDirtyWithNeighbors(final int sectionX, final int sectionY, final int sectionZ) {
+        this.setSectionDirtyWithNeighbors((long)sectionX, sectionY, (long)sectionZ);
+    }
+
+    /** 🔧 2^35 突破：宽 section 坐标版（原 int 在 2^31 区块边界回绕 ⇒ 循环界回绕死循环）。 */
+    public void setSectionDirtyWithNeighbors(final long sectionX, final int sectionY, final long sectionZ) {
         this.setSectionRangeDirty(sectionX - 1, sectionY - 1, sectionZ - 1, sectionX + 1, sectionY + 1, sectionZ + 1);
     }
 
     public void setSectionRangeDirty(
         final int minSectionX, final int minSectionY, final int minSectionZ, final int maxSectionX, final int maxSectionY, final int maxSectionZ
     ) {
-        for (int z = minSectionZ; z <= maxSectionZ; z++) {
-            for (int x = minSectionX; x <= maxSectionX; x++) {
+        this.setSectionRangeDirty((long)minSectionX, minSectionY, (long)minSectionZ, (long)maxSectionX, maxSectionY, (long)maxSectionZ);
+    }
+
+    /** 🔧 2^35 突破：long 域循环（原 int 在 2^31 区块边界回绕 ⇒ 死循环卡死）。 */
+    public void setSectionRangeDirty(
+        final long minSectionX, final int minSectionY, final long minSectionZ, final long maxSectionX, final int maxSectionY, final long maxSectionZ
+    ) {
+        for (long z = minSectionZ; z <= maxSectionZ; z++) {
+            for (long x = minSectionX; x <= maxSectionX; x++) {
                 for (int y = minSectionY; y <= maxSectionY; y++) {
                     this.setSectionDirty(x, y, z);
                 }

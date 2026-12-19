@@ -2567,8 +2567,10 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
         final boolean scheduleRebuild
     ) {
         ChunkPos pos = new ChunkPos(chunkX, chunkZ);
-        final int sectionX = (int) chunkX;
-        final int sectionZ = (int) chunkZ;
+        // 🔧 2^35 突破：section 坐标 long 化（原 (int) 强转在 2^31 区块处镜像
+        //    ⇒ setSectionDirtyWithNeighbors 的 sectionX−1 在 int min 处回绕 ⇒ setSectionRangeDirty 循环界回绕死循环）
+        final long sectionX = chunkX;
+        final long sectionZ = chunkZ;
         for (int sectionY : dataSections) {
             lightEngine.queueSectionData(layer, SectionPos.of(pos, sectionY), new DataLayer((byte[])updates.next().clone()));
             if (scheduleRebuild) {
