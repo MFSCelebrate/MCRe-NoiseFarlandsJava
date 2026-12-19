@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.debug.DebugGameEventInfo;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.debug.DebugSubscriptions;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.phys.Vec3;
@@ -23,12 +23,14 @@ public class GameEventDispatcher {
    public void post(final Holder<GameEvent> gameEvent, final Vec3 position, final GameEvent.Context context) {
       int radius = gameEvent.value().notificationRadius();
       BlockPos center = BlockPos.containing(position);
-      int sectionMinX = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getXAsLong() - radius));
+      // 🔧 2^35 突破：宽区块坐标（原 Mth.saturateToInt 在 2^31 区块外饱和截短循环界
+      //    ⇒ 2^31+4..+12 的区块永远收不到游戏事件 + getChunkNow(int,int) int 域查询）
+      long sectionMinX = SectionPos.blockToSectionCoord(center.getXAsLong() - radius);
       int sectionMinY = SectionPos.blockToSectionCoord(center.getY() - radius);
-      int sectionMinZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getZAsLong() - radius));
-      int sectionMaxX = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getXAsLong() + radius));
+      long sectionMinZ = SectionPos.blockToSectionCoord(center.getZAsLong() - radius);
+      long sectionMaxX = SectionPos.blockToSectionCoord(center.getXAsLong() + radius);
       int sectionMaxY = SectionPos.blockToSectionCoord(center.getY() + radius);
-      int sectionMaxZ = Mth.saturateToInt(SectionPos.blockToSectionCoord(center.getZAsLong() + radius));
+      long sectionMaxZ = SectionPos.blockToSectionCoord(center.getZAsLong() + radius);
       List<GameEvent.ListenerInfo> toHandleByDistance = new ArrayList<>();
       GameEventListenerRegistry.ListenerVisitor visitListeners = (listener, pos) -> {
          if (listener.getDeliveryMode() == GameEventListener.DeliveryMode.BY_DISTANCE) {
@@ -39,9 +41,9 @@ public class GameEventDispatcher {
       };
       boolean applicable = false;
 
-      for (int chunkX = sectionMinX; chunkX <= sectionMaxX; chunkX++) {
-         for (int chunkZ = sectionMinZ; chunkZ <= sectionMaxZ; chunkZ++) {
-            ChunkAccess chunk = this.level.getChunkSource().getChunkNow(chunkX, chunkZ);
+      for (long chunkX = sectionMinX; chunkX <= sectionMaxX; chunkX++) {
+         for (long chunkZ = sectionMinZ; chunkZ <= sectionMaxZ; chunkZ++) {
+            ChunkAccess chunk = this.level.getChunkSource().getChunkNow(new ChunkPos(chunkX, chunkZ));
             if (chunk != null) {
                for (int section = sectionMinY; section <= sectionMaxY; section++) {
                   applicable |= chunk.getListenerRegistry(section).visitInRangeListeners(gameEvent, position, context, visitListeners);
