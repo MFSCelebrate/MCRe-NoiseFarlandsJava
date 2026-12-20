@@ -60,6 +60,12 @@ public class Camera implements TrackedWaypoint.Camera {
    private double frameLocalX;
    private double frameLocalY;
    private double frameLocalZ;
+   private float lastFramePartialTick;
+   private static final org.slf4j.Logger FRAME_DIAG_LOGGER = com.mojang.logging.LogUtils.getLogger();
+   private static long FRAME_DIAG_LAST_ANCHOR_X;
+   private static long FRAME_DIAG_LAST_ANCHOR_Z;
+   private static double FRAME_DIAG_LAST_LOCAL_X;
+   private static double FRAME_DIAG_LAST_LOCAL_Z;
    private final Vector3f forwards = new Vector3f(FORWARDS);
    private final Vector3f panoramicForwards = new Vector3f(FORWARDS);
    private final Vector3f up = new Vector3f(UP);
@@ -109,6 +115,7 @@ public class Camera implements TrackedWaypoint.Camera {
          }
 
          float partialTicks = this.getCameraEntityPartialTicks(deltaTracker);
+         this.lastFramePartialTick = partialTicks;
          this.alignWithEntity(partialTicks);
          this.fov = this.calculateFov(partialTicks);
          this.hudFov = this.calculateHudFov(partialTicks);
@@ -140,6 +147,20 @@ public class Camera implements TrackedWaypoint.Camera {
       cameraState.frameLocalX = this.frameLocalX;
       cameraState.frameLocalY = this.frameLocalY;
       cameraState.frameLocalZ = this.frameLocalZ;
+      // 🔧 MCRe 帧架构诊断：摄像机帧（位置变化才打——与 Player state frame 对比定位两链不同步来源）
+      if (this.frameAnchorX != FRAME_DIAG_LAST_ANCHOR_X || this.frameAnchorZ != FRAME_DIAG_LAST_ANCHOR_Z
+          || Math.abs(this.frameLocalX - FRAME_DIAG_LAST_LOCAL_X) > 1.0E-4 || Math.abs(this.frameLocalZ - FRAME_DIAG_LAST_LOCAL_Z) > 1.0E-4) {
+         FRAME_DIAG_LAST_ANCHOR_X = this.frameAnchorX;
+         FRAME_DIAG_LAST_ANCHOR_Z = this.frameAnchorZ;
+         FRAME_DIAG_LAST_LOCAL_X = this.frameLocalX;
+         FRAME_DIAG_LAST_LOCAL_Z = this.frameLocalZ;
+         FRAME_DIAG_LOGGER.debug(
+             "[MCRe][frame-diag] Camera frame: anchor=({}, {}, {}) local=({}, {}, {}) proj=({}, {}, {}) partial={}",
+             this.frameAnchorX, this.frameAnchorY, this.frameAnchorZ,
+             this.frameLocalX, this.frameLocalY, this.frameLocalZ,
+             this.position().x, this.position().y, this.position().z, this.lastFramePartialTick
+         );
+      }
       cameraState.xRot = this.xRot;
       cameraState.yRot = this.yRot;
       cameraState.blockPos = this.blockPosition();

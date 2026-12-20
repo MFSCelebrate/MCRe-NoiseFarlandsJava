@@ -36,6 +36,12 @@ import org.jspecify.annotations.Nullable;
 
 @OnlyIn(Dist.CLIENT)
 public abstract class EntityRenderer<T extends Entity, S extends EntityRenderState> {
+    // 🔧 MCRe 帧架构诊断（Player state frame——与 Camera frame 对比）
+    private static final org.slf4j.Logger STATE_DIAG_LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static long STATE_DIAG_LAST_ANCHOR_X;
+    private static long STATE_DIAG_LAST_ANCHOR_Z;
+    private static double STATE_DIAG_LAST_LOCAL_X;
+    private static double STATE_DIAG_LAST_LOCAL_Z;
     private static final float SHADOW_POWER_FALLOFF_Y = 0.5F;
     private static final float MAX_SHADOW_RADIUS = 32.0F;
     public static final float NAMETAG_SCALE = 0.025F;
@@ -177,6 +183,21 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
             state.frameLocalX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (state.frameAnchorX - precise.oldFrameAnchorX()));
             state.frameLocalY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (state.frameAnchorY - precise.oldFrameAnchorY()));
             state.frameLocalZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (state.frameAnchorZ - precise.oldFrameAnchorZ()));
+            // 🔧 MCRe 帧架构诊断：玩家实体帧（位置变化才打——与 Camera frame 对比定位两链不同步来源）
+            if (entity instanceof net.minecraft.client.player.LocalPlayer
+                && (state.frameAnchorX != STATE_DIAG_LAST_ANCHOR_X || state.frameAnchorZ != STATE_DIAG_LAST_ANCHOR_Z
+                    || Math.abs(state.frameLocalX - STATE_DIAG_LAST_LOCAL_X) > 1.0E-4 || Math.abs(state.frameLocalZ - STATE_DIAG_LAST_LOCAL_Z) > 1.0E-4)) {
+                STATE_DIAG_LAST_ANCHOR_X = state.frameAnchorX;
+                STATE_DIAG_LAST_ANCHOR_Z = state.frameAnchorZ;
+                STATE_DIAG_LAST_LOCAL_X = state.frameLocalX;
+                STATE_DIAG_LAST_LOCAL_Z = state.frameLocalZ;
+                STATE_DIAG_LOGGER.debug(
+                    "[MCRe][frame-diag] Player state frame: anchor=({}, {}, {}) local=({}, {}, {}) proj=({}, {}, {}) partial={}",
+                    state.frameAnchorX, state.frameAnchorY, state.frameAnchorZ,
+                    state.frameLocalX, state.frameLocalY, state.frameLocalZ,
+                    state.x, state.y, state.z, partialTicks
+                );
+            }
         } else {
             state.frameAnchorX = 0L;
             state.frameAnchorY = 0L;

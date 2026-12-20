@@ -353,7 +353,10 @@ public class TitleScreen extends Screen {
         if (buildTime != null) {
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z");
             sdf.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai")); // 或者用 "GMT+8"
-            buildTimeString = "Build Time: " + sdf.format(buildTime);
+            // 🔧 MCRe：追加奥历时间（岐哥世界观）——现实构建时间 CST / 奥历 OtlandCalendar
+            final com.inf.otland.cc.OtlandCalendarConverter.OtlandDateTime otland =
+                com.inf.otland.cc.OtlandCalendarConverter.fromUnixSeconds(buildTime.getTime() / 1000L);
+            buildTimeString = "Build Time: " + sdf.format(buildTime) + " / " + otland.format() + " OtlandCalendar";
         }
         graphics.text(
                 this.font,

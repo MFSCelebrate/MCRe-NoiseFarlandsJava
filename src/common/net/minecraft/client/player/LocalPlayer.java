@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.StreamSupport;
+import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -263,9 +264,20 @@ public class LocalPlayer extends AbstractClientPlayer {
    private void sendPosition() {
       this.sendIsSprintingIfNeeded();
       if (this.isControlledCamera()) {
-         double deltaX = this.getX() - this.xLast;
-         double deltaY = this.getY() - this.yLast;
-         double deltaZ = this.getZ() - this.zLast;
+         // 🔧 MCRe 帧架构：发包判定用帧内差（精确）——原投影差在 2^53 处被 ULP 吞（发包节奏阶梯化）
+         final PrecisePosition precise = this.getPrecisePosition();
+         double deltaX;
+         double deltaY;
+         double deltaZ;
+         if (precise != null) {
+            deltaX = precise.frameDelta(0);
+            deltaY = precise.frameDelta(1);
+            deltaZ = precise.frameDelta(2);
+         } else {
+            deltaX = this.getX() - this.xLast;
+            deltaY = this.getY() - this.yLast;
+            deltaZ = this.getZ() - this.zLast;
+         }
          double deltaYRot = this.getYRot() - this.yRotLast;
          double deltaXRot = this.getXRot() - this.xRotLast;
          this.positionReminder++;
