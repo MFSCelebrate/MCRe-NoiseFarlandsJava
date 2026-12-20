@@ -588,10 +588,11 @@ public class LevelRenderer implements AutoCloseable {
 
             // 锁外：分组 + 池化对象构建（零 new，除组级对象）
             long now = Util.getMillis();
-            Vec3 cameraPos = this.levelRenderState.cameraRenderState.pos;
-            long camFloorX = Mth.lfloor(cameraPos.x);
-            long camFloorY = Mth.lfloor(cameraPos.y);
-            long camFloorZ = Mth.lfloor(cameraPos.z);
+            // 🔧 MCRe 帧架构：camFloor 用帧锚点（long 精确）——投影相机的 lfloor 在 2^53+ 处随量化阶梯跳变
+            //（条纹修复的 long 差与 CameraBlockPos 同源帧锚点 → mod 2^32 自洽 + 无阶梯）
+            long camFloorX = this.levelRenderState.cameraRenderState.frameAnchorX;
+            long camFloorY = this.levelRenderState.cameraRenderState.frameAnchorY;
+            long camFloorZ = this.levelRenderState.cameraRenderState.frameAnchorZ;
             SectionRenderDispatcher.RenderSection prevSection = null;
             int sectionInfoDataIndex = -1;
 
@@ -874,15 +875,24 @@ public class LevelRenderer implements AutoCloseable {
     }
 
     private void submitBlockEntities(final PoseStack poseStack, final LevelRenderState levelRenderState, final SubmitNodeCollector submitNodeCollector) {
-        Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
-        double camX = cameraPos.x();
-        double camY = cameraPos.y();
-        double camZ = cameraPos.z();
+        // 🔧 MCRe 帧架构：相机基准统一到帧（锚点 long 精确）——原投影 camX 在 2^53 处量化阶梯
+        // → 方块实体渲染偏移（blockPos - camX 大数相减）随阶梯跳变
+        final long camAnchorX = levelRenderState.cameraRenderState.frameAnchorX;
+        final long camAnchorY = levelRenderState.cameraRenderState.frameAnchorY;
+        final long camAnchorZ = levelRenderState.cameraRenderState.frameAnchorZ;
+        final double camLocalX = levelRenderState.cameraRenderState.frameLocalX;
+        final double camLocalY = levelRenderState.cameraRenderState.frameLocalY;
+        final double camLocalZ = levelRenderState.cameraRenderState.frameLocalZ;
 
         for (BlockEntityRenderState renderState : levelRenderState.blockEntityRenderStates) {
             BlockPos blockPos = renderState.blockPos;
             poseStack.pushPose();
-            poseStack.translate(blockPos.getX() - camX, blockPos.getY() - camY, blockPos.getZ() - camZ);
+            // 🔧 MCRe 帧架构：long 精确差 - 帧局部（精确相对，替代大数相减的量化阶梯）
+            poseStack.translate(
+                (blockPos.getXAsLong() - camAnchorX) - camLocalX,
+                (blockPos.getY() - camAnchorY) - camLocalY,
+                (blockPos.getZAsLong() - camAnchorZ) - camLocalZ
+            );
             this.blockEntityRenderDispatcher.submit(renderState, poseStack, submitNodeCollector, levelRenderState.cameraRenderState);
             poseStack.popPose();
         }
