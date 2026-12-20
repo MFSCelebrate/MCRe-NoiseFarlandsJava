@@ -198,6 +198,12 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
                     state.x, state.y, state.z, partialTicks
                 );
             }
+            // 🔧 MCRe 帧架构：帧链权威——state.x/y/z 用帧和（精确插值位置的投影，一次量化）。
+            //    原投影插值链 lerp(xOld, getX()) 是两个量化投影的 lerp（2^53 处阶梯摆动），
+            //    与帧链分歧可达 2 格（阴影/名字标签/距离判定的跳变来源）——帧实体废弃投影插值链。
+            state.x = state.frameAnchorX + state.frameLocalX;
+            state.y = state.frameAnchorY + state.frameLocalY;
+            state.z = state.frameAnchorZ + state.frameLocalZ;
         } else {
             state.frameAnchorX = 0L;
             state.frameAnchorY = 0L;

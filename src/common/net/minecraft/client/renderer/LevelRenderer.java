@@ -32,6 +32,7 @@ import java.util.OptionalDouble;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Options;
 import net.minecraft.client.PrioritizeChunkUpdates;
@@ -598,16 +599,31 @@ public class LevelRenderer implements AutoCloseable {
                 SectionRenderDispatcher.RenderSection section = this.snapSections.get(i);
                 if (section != prevSection) {
                     prevSection = section;
-                    Vec3 renderOffset = section.getRenderOrigin();
-                    sectionInfoDataIndex = sectionInfos.size();
-                    sectionInfos.add(
-                        this.nextSectionInfo().set(
-                            (int)(renderOffset.x - camFloorX),
-                            (int)(renderOffset.y - camFloorY),
-                            (int)(renderOffset.z - camFloorZ),
-                            section.getVisibility(now)
-                        )
-                    );
+                    // 🔧 MCRe：区块条纹之地修复开关——2^57 处 getRenderOrigin() 的 long→double 转换
+                    // ULP=32 > 16 格 → 相邻区块渲染位置折叠（隔一个渲染一个 = 条纹）
+                    // → 开关开启时走 long 精确差（long − long 精确 → int 渲染距离内安全，不折叠）
+                    if (fixChunkStripeLands()) {
+                        sectionInfoDataIndex = sectionInfos.size();
+                        sectionInfos.add(
+                            this.nextSectionInfo().set(
+                                (int)(section.renderOriginXLong() - camFloorX),
+                                (int)(section.renderOriginYLong() - camFloorY),
+                                (int)(section.renderOriginZLong() - camFloorZ),
+                                section.getVisibility(now)
+                            )
+                        );
+                    } else {
+                        Vec3 renderOffset = section.getRenderOrigin();
+                        sectionInfoDataIndex = sectionInfos.size();
+                        sectionInfos.add(
+                            this.nextSectionInfo().set(
+                                (int)(renderOffset.x - camFloorX),
+                                (int)(renderOffset.y - camFloorY),
+                                (int)(renderOffset.z - camFloorZ),
+                                section.getVisibility(now)
+                            )
+                        );
+                    }
                 }
 
                 SectionMesh.SectionDraw draw = this.snapDraws.get(i);
@@ -665,6 +681,12 @@ public class LevelRenderer implements AutoCloseable {
         this.indexedDrawPool.add(draw);
         this.indexedDrawPoolCursor++;
         return draw;
+    }
+
+    // 🔧 MCRe：区块条纹之地修复开关判定（照 Climate.fixClimateFloatPrecision 风格）
+    private static boolean fixChunkStripeLands() {
+        WorldMainSettingScreen.FarLandsConfigData config = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
+        return config != null && config.fixChunkStripeLands;
     }
 
     /** 🔧 MCRe 2b'：ChunkSectionInfo 对象池（同上） */

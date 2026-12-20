@@ -52,6 +52,9 @@ public class WorldMainSettingScreen extends Screen {
     /** 进入界面时「基岩版 条纹之地与切片之地」的值（用于判断是否需要强制重编译区块网格） */
     private final boolean initialEnabledBedrockStripeLands;
 
+    /** 进入界面时「修复 2^57 处的区块条纹之地」的值（渲染相关开关——变化时强制重编译区块网格，同基岩版条纹之地模式） */
+    private final boolean initialFixChunkStripeLands;
+
     // ==================== 布局组件 ====================
     private final LinearLayout scrollContent = LinearLayout.vertical().spacing(6);
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
@@ -97,6 +100,7 @@ public class WorldMainSettingScreen extends Screen {
         // 🔧 MCRe：从 options.txt 同目录的 farlands_config.json 加载上次保存的全局配置
         this.configData = FarLandsConfigStorage.load(Minecraft.getInstance().gameDirectory);
         this.initialEnabledBedrockStripeLands = this.configData.enabledBedrockStripeLands;
+        this.initialFixChunkStripeLands = this.configData.fixChunkStripeLands;
     }
 
     /** 便捷构造函数：用于主菜单直接打开，无需 WorldCreationContext */
@@ -724,6 +728,11 @@ public class WorldMainSettingScreen extends Screen {
                 () -> this.configData.enabledBedrockStripeLands,
                 val -> this.configData.enabledBedrockStripeLands = val
         ).withInfo(Component.literal("根据携带版 0.6.1 的 TileRenderer 方块表面贴图渲染，逐位一致地还原由 Float 精度丢失带来的纯客户端条纹之地与切片之地"));
+        clientRenderBuilder.addSwitch(
+                Component.literal("修复 2^57 处的区块条纹之地"),
+                () -> this.configData.fixChunkStripeLands,
+                val -> this.configData.fixChunkStripeLands = val
+        ).withInfo(Component.literal("由于 Mojang 在区块渲染层的疏忽，在到达 2^57 (1.4411518807585E17) 时，区块按照基岩版条纹之地的方式渲染，只不过条纹大小是一个区块。"));
         this.scrollContent.addChild(clientRenderBuilder.build().layout(), s -> s.paddingHorizontal(10));
     }
 
@@ -875,6 +884,10 @@ public class WorldMainSettingScreen extends Screen {
         if (cfg.enabledBedrockStripeLands != this.initialEnabledBedrockStripeLands) {
             Minecraft.getInstance().levelExtractor.allChanged();
         }
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：渲染相关开关——与基岩版条纹之地同款，变化时强制重编译区块网格刷新渲染
+        if (cfg.fixChunkStripeLands != this.initialFixChunkStripeLands) {
+            Minecraft.getInstance().levelExtractor.allChanged();
+        }
         // 一次性解析为 BigDecimal（自研 DynamicAccuracy 库，无大小限制），避免运行期反复 parse 字符串
         WorldReposition.refresh(new WorldReposition.RepositionConfig(
         cfg.enabledTerrainScaler ? WorldReposition.parseOrFallback(cfg.xWorldScaler, BigDecimal.ONE) : BigDecimal.ONE,
@@ -938,6 +951,9 @@ public class WorldMainSettingScreen extends Screen {
         // 🔧 MCRe（大佬 10-07 派活）：修复 6 个气候通道的 Float 精度丢失——Climate.Sampler.sample 的 (float) 强转
         // + quantizeCoord 的 float 乘法 → 开关开启时全走 double 量化（TargetPoint 仍存 long，整数比较架构不变）
         public boolean fixClimateFloatPrecision = false;
+        // 🔧 MCRe：修复 2^57 处的区块条纹之地——区块渲染层的渲染原点 long→double 转换在 2^57 处 ULP=32 > 16 格
+        // → 相邻区块渲染位置折叠（隔一个区块渲染 = 条纹）→ 开关开启时渲染提交走 long 精确差
+        public boolean fixChunkStripeLands = false;
 
         /**
          * 🔧 MCRe「断言调试」（大佬 2026-11-16 派活，移植自 MCPE 1.0.0 的 {@code DEBUG_ASSERT_OWNER_THREAD}）。
