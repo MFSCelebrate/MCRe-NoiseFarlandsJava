@@ -1,7 +1,7 @@
 package net.minecraft.world.level.levelgen;
 
 import com.mojang.serialization.Codec;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigDecimal;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryFileCodec;

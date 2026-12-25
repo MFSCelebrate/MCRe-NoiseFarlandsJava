@@ -209,9 +209,9 @@ public class TeleportCommand {
             // 🔧 MCRe「高精度位置」：玩家走精确通道（落点精确搬进 237 位尾数，后续累加不再被 ulp 截断）
             if (sp.getPrecisePosition() != null) {
                sp.teleportToExact(source.getLevel(),
-                  net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(dx),
-                  net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(dy),
-                  net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(dz),
+                  dev._256bit.FloatRefactor256.of(dx),
+                  dev._256bit.FloatRefactor256.of(dy),
+                  dev._256bit.FloatRefactor256.of(dz),
                   java.util.Set.of(), sp.getYRot(), sp.getXRot(), true);
             } else {
                sp.teleportTo(dx, dy, dz);
@@ -257,10 +257,10 @@ public class TeleportCommand {
           mc.gameDirectory, config);
 
       // 3.5 调用 WorldReposition.refresh() 让 SCALE/SHIFT 静态数组立即生效
-      net.MinecraftTools.Math.DynamicAccuracy.BigDecimal _one =
-          net.MinecraftTools.Math.DynamicAccuracy.BigDecimal.ONE;
-      net.MinecraftTools.Math.DynamicAccuracy.BigDecimal _zero =
-          net.MinecraftTools.Math.DynamicAccuracy.BigDecimal.ZERO;
+      dev.JDKsArbitraryPrecision.BigDecimal _one =
+          dev.JDKsArbitraryPrecision.BigDecimal.ONE;
+      dev.JDKsArbitraryPrecision.BigDecimal _zero =
+          dev.JDKsArbitraryPrecision.BigDecimal.ZERO;
       config.enabledTerrainOffsets = true;
       net.minecraft.world.level.levelgen.WorldReposition.refresh(
           new net.minecraft.world.level.levelgen.WorldReposition.RepositionConfig(
@@ -439,14 +439,14 @@ public class TeleportCommand {
     * <p><b>整数走 BigInteger 精确路径</b>（完全无损：1e35 这类坐标能逐位送达）；
     * <p>带小数的值其小数部分按 double 舍入（相对误差 ~1e-17）。
     */
-   private static net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 toExact(final java.math.BigDecimal value) {
+   private static dev._256bit.FloatRefactor256 toExact(final java.math.BigDecimal value) {
       final java.math.BigDecimal stripped = value.stripTrailingZeros();
 
       if (stripped.scale() <= 0) {
-         return net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(stripped.toBigInteger());
+         return dev._256bit.FloatRefactor256.of(stripped.toBigInteger());
       }
 
-      return net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256.of(value);
+      return dev._256bit.FloatRefactor256.of(value);
    }
 
    /** 去掉「位置相对」标志（相对坐标已在解析阶段解成绝对值）。 */

@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math._256bit_Refactoring;
+package dev._256bit;
 
 import java.util.Arrays;
 

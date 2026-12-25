@@ -3,9 +3,9 @@ package test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math.DynamicAccuracy.BigInteger;
-import net.MinecraftTools.Math.DynamicAccuracy.RoundingMode;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigInteger;
+import dev.JDKsArbitraryPrecision.RoundingMode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * <p>归属：{@code src-unittest/test}（单元测试根）——类名以 {@code UnitTests} 结尾。
  * <p>与 {@code src-functest/test}（功能测试根，类名以 {@code Tests} 结尾）同包 {@code test}，
  * 靠类名后缀区分，不会撞类。
- * <p>本类只依赖 JDK + 我们自己的 {@code net.MinecraftTools.Math.DynamicAccuracy} → 秒级、无需资源，
+ * <p>本类只依赖 JDK + 我们自己的 {@code dev.JDKsArbitraryPrecision} → 秒级、无需资源，
  * 因此进<b>标准 test 源集</b>，每次 {@code gradle build} 自动跑。
  */
 class DynamicAccuracyUnitTests {

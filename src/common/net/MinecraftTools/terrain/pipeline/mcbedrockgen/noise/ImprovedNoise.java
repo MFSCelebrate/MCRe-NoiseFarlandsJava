@@ -10,7 +10,7 @@ package net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise;
  */
 
 import com.google.common.annotations.VisibleForTesting;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigDecimal;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;

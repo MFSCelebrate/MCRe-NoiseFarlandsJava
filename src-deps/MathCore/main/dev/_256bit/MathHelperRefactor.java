@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math._256bit_Refactoring;
+package dev._256bit;
 
 /**
  * 🔧 MathHelperRefactor——原版 {@code net.minecraft.util.Mth}（MathHelper）的 256bit 专用适配版。
@@ -37,8 +37,8 @@ public final class MathHelperRefactor {
         return v.signum() < 0 && !v.subtract(DynamicNumber.of(Type_LONG(), i.toBigInteger())).isZero() ? i.subtract(IntRefactor256.ONE) : i;
     }
 
-    private static net.MinecraftTools.Math._256bit_Refactoring.DynamicNumber.Type Type_LONG() {
-        return net.MinecraftTools.Math._256bit_Refactoring.DynamicNumber.Type.LONG;
+    private static dev._256bit.DynamicNumber.Type Type_LONG() {
+        return dev._256bit.DynamicNumber.Type.LONG;
     }
 
     /** ceil（向正无穷取整）。 */

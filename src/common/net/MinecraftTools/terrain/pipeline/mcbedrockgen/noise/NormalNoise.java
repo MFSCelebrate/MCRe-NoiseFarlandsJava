@@ -21,7 +21,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigDecimal;
 
 public class NormalNoise extends net.minecraft.world.level.levelgen.synth.NormalNoise {
     private static final double INPUT_FACTOR = 1.0181268882175227;

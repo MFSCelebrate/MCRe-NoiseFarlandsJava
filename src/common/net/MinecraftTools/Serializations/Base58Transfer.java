@@ -1,7 +1,7 @@
 package net.MinecraftTools.Serializations;
 
 import java.nio.charset.StandardCharsets;
-import net.MinecraftTools.Math.DynamicAccuracy.BigInteger;
+import dev.JDKsArbitraryPrecision.BigInteger;
 
 /**
  * 🔧 MCRe：Base58 文本转换（无第三方依赖）

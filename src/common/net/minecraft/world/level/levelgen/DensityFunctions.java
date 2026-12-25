@@ -34,8 +34,8 @@ import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.ExactNoiseMath;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math.DynamicAccuracy.BigInteger;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigInteger;
 import org.slf4j.Logger;
 
 public final class DensityFunctions {

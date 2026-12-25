@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
+import dev._256bit.IntRefactor256;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;

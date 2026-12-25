@@ -1,8 +1,8 @@
 package net.minecraft.world.level.levelgen.synth;
 
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math.DynamicAccuracy.MathContext;
-import net.MinecraftTools.Math.DynamicAccuracy.RoundingMode;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev.JDKsArbitraryPrecision.MathContext;
+import dev.JDKsArbitraryPrecision.RoundingMode;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 
 /**

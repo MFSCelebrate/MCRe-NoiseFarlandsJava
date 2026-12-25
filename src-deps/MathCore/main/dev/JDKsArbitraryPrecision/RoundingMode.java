@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math.DynamicAccuracy;
+package dev.JDKsArbitraryPrecision;
 
 @SuppressWarnings("deprecation")
 public enum RoundingMode {

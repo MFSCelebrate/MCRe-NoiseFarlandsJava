@@ -1,6 +1,6 @@
-package net.MinecraftTools.Math.DynamicAccuracy;
+package dev.JDKsArbitraryPrecision;
 
-import static net.MinecraftTools.Math.DynamicAccuracy.BigInteger.LONG_MASK;
+import static dev.JDKsArbitraryPrecision.BigInteger.LONG_MASK;
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;

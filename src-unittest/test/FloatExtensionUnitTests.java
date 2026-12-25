@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.MinecraftTools.Math.PointExtension.FloatExtension;
+import dev.PointDecExtension.FloatExtension;
 import java.math.BigInteger;
 import java.util.Random;
 

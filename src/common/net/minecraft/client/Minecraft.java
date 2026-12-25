@@ -108,7 +108,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.client.gui.screens.social.PlayerSocialManager;
 import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigDecimal;
 import net.minecraft.client.gui.screens.worldselection.FarLandsConfigStorage;
 import net.minecraft.world.level.levelgen.WorldReposition;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
@@ -566,9 +566,13 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
         // 🔧 MCRe：向量化后端安装（jdk.incubator.vector；未加 --add-modules 时自动退回标量 fallback）
         net.MinecraftTools.vectorization.VectorMath.installVectorBackend();
         LOGGER.info("MCRe: vectorization backend = {}", net.MinecraftTools.vectorization.VectorMath.backendName());
-        // 🔧 MCRe：向量化自测（逐位一致性 + 吞吐）——**真机数字的唯一来源**（proot 模拟环境的数字不作数）
+        // 🔧 MCRe：向量化自测（受 allowVectorAndScalarLog 开关控制——开关开启时输出向量/标量/256bit 计算速度到日志）
         try {
-            LOGGER.info(net.MinecraftTools.vectorization.VectorizationSelfTest.run());
+            final var startupConfig = net.minecraft.client.gui.screens.worldselection.FarLandsConfigStorage.load(this.gameDirectory);
+            if (startupConfig != null && startupConfig.allowVectorAndScalarLog) {
+                LOGGER.info(net.MinecraftTools.vectorization.VectorizationSelfTest.run());
+                LOGGER.info(dev._256bit.Vector.Vector256Benchmark.runReport());
+            }
         } catch (Throwable t) {
             LOGGER.warn("MCRe: vectorization self-test failed", t);
         }

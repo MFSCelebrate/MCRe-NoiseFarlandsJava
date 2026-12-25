@@ -40,7 +40,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
+import dev._256bit.IntRefactor256;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;

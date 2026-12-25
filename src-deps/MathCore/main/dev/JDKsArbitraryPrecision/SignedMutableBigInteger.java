@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math.DynamicAccuracy;
+package dev.JDKsArbitraryPrecision;
 
 class SignedMutableBigInteger extends MutableBigInteger {
 

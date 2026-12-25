@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
+import dev.JDKsArbitraryPrecision.BigDecimal;
 import org.jspecify.annotations.Nullable;
 
 public class PerlinNoise {

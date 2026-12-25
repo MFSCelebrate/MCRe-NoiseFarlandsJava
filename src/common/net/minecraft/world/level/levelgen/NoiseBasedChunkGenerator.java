@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
+import dev._256bit.IntRefactor256;
 import net.MinecraftTools.terrain.pipeline.TerrainPipeline;
 import net.MinecraftTools.terrain.pipeline.TerrainPipelineRegistry;
 import net.minecraft.SharedConstants;

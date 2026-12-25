@@ -32,7 +32,6 @@ import java.util.OptionalDouble;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Options;
 import net.minecraft.client.PrioritizeChunkUpdates;
@@ -588,11 +587,10 @@ public class LevelRenderer implements AutoCloseable {
 
             // 锁外：分组 + 池化对象构建（零 new，除组级对象）
             long now = Util.getMillis();
-            // 🔧 MCRe 帧架构：camFloor 用帧锚点（long 精确）——投影相机的 lfloor 在 2^53+ 处随量化阶梯跳变
-            //（条纹修复的 long 差与 CameraBlockPos 同源帧锚点 → mod 2^32 自洽 + 无阶梯）
-            long camFloorX = this.levelRenderState.cameraRenderState.frameAnchorX;
-            long camFloorY = this.levelRenderState.cameraRenderState.frameAnchorY;
-            long camFloorZ = this.levelRenderState.cameraRenderState.frameAnchorZ;
+            Vec3 cameraPos = this.levelRenderState.cameraRenderState.pos;
+            long camFloorX = Mth.lfloor(cameraPos.x);
+            long camFloorY = Mth.lfloor(cameraPos.y);
+            long camFloorZ = Mth.lfloor(cameraPos.z);
             SectionRenderDispatcher.RenderSection prevSection = null;
             int sectionInfoDataIndex = -1;
 
@@ -600,31 +598,16 @@ public class LevelRenderer implements AutoCloseable {
                 SectionRenderDispatcher.RenderSection section = this.snapSections.get(i);
                 if (section != prevSection) {
                     prevSection = section;
-                    // 🔧 MCRe：区块条纹之地修复开关——2^57 处 getRenderOrigin() 的 long→double 转换
-                    // ULP=32 > 16 格 → 相邻区块渲染位置折叠（隔一个渲染一个 = 条纹）
-                    // → 开关开启时走 long 精确差（long − long 精确 → int 渲染距离内安全，不折叠）
-                    if (fixChunkStripeLands()) {
-                        sectionInfoDataIndex = sectionInfos.size();
-                        sectionInfos.add(
-                            this.nextSectionInfo().set(
-                                (int)(section.renderOriginXLong() - camFloorX),
-                                (int)(section.renderOriginYLong() - camFloorY),
-                                (int)(section.renderOriginZLong() - camFloorZ),
-                                section.getVisibility(now)
-                            )
-                        );
-                    } else {
-                        Vec3 renderOffset = section.getRenderOrigin();
-                        sectionInfoDataIndex = sectionInfos.size();
-                        sectionInfos.add(
-                            this.nextSectionInfo().set(
-                                (int)(renderOffset.x - camFloorX),
-                                (int)(renderOffset.y - camFloorY),
-                                (int)(renderOffset.z - camFloorZ),
-                                section.getVisibility(now)
-                            )
-                        );
-                    }
+                    Vec3 renderOffset = section.getRenderOrigin();
+                    sectionInfoDataIndex = sectionInfos.size();
+                    sectionInfos.add(
+                        this.nextSectionInfo().set(
+                            (int)(renderOffset.x - camFloorX),
+                            (int)(renderOffset.y - camFloorY),
+                            (int)(renderOffset.z - camFloorZ),
+                            section.getVisibility(now)
+                        )
+                    );
                 }
 
                 SectionMesh.SectionDraw draw = this.snapDraws.get(i);
@@ -682,12 +665,6 @@ public class LevelRenderer implements AutoCloseable {
         this.indexedDrawPool.add(draw);
         this.indexedDrawPoolCursor++;
         return draw;
-    }
-
-    // 🔧 MCRe：区块条纹之地修复开关判定（照 Climate.fixClimateFloatPrecision 风格）
-    private static boolean fixChunkStripeLands() {
-        WorldMainSettingScreen.FarLandsConfigData config = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
-        return config != null && config.fixChunkStripeLands;
     }
 
     /** 🔧 MCRe 2b'：ChunkSectionInfo 对象池（同上） */
@@ -875,24 +852,15 @@ public class LevelRenderer implements AutoCloseable {
     }
 
     private void submitBlockEntities(final PoseStack poseStack, final LevelRenderState levelRenderState, final SubmitNodeCollector submitNodeCollector) {
-        // 🔧 MCRe 帧架构：相机基准统一到帧（锚点 long 精确）——原投影 camX 在 2^53 处量化阶梯
-        // → 方块实体渲染偏移（blockPos - camX 大数相减）随阶梯跳变
-        final long camAnchorX = levelRenderState.cameraRenderState.frameAnchorX;
-        final long camAnchorY = levelRenderState.cameraRenderState.frameAnchorY;
-        final long camAnchorZ = levelRenderState.cameraRenderState.frameAnchorZ;
-        final double camLocalX = levelRenderState.cameraRenderState.frameLocalX;
-        final double camLocalY = levelRenderState.cameraRenderState.frameLocalY;
-        final double camLocalZ = levelRenderState.cameraRenderState.frameLocalZ;
+        Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
+        double camX = cameraPos.x();
+        double camY = cameraPos.y();
+        double camZ = cameraPos.z();
 
         for (BlockEntityRenderState renderState : levelRenderState.blockEntityRenderStates) {
             BlockPos blockPos = renderState.blockPos;
             poseStack.pushPose();
-            // 🔧 MCRe 帧架构：long 精确差 - 帧局部（精确相对，替代大数相减的量化阶梯）
-            poseStack.translate(
-                (blockPos.getXAsLong() - camAnchorX) - camLocalX,
-                (blockPos.getY() - camAnchorY) - camLocalY,
-                (blockPos.getZAsLong() - camAnchorZ) - camLocalZ
-            );
+            poseStack.translate(blockPos.getX() - camX, blockPos.getY() - camY, blockPos.getZ() - camZ);
             this.blockEntityRenderDispatcher.submit(renderState, poseStack, submitNodeCollector, levelRenderState.cameraRenderState);
             poseStack.popPose();
         }

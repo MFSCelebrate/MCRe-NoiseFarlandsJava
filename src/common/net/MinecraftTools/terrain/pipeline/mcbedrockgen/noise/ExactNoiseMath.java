@@ -3,9 +3,9 @@ package net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise;
  * 🔧 MCRe MCBedrockGenPipeline 噪声底层副本（2026-10-24 快照）——主线改革前的独立语义锁定版。
  */
 
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math.DynamicAccuracy.MathContext;
-import net.MinecraftTools.Math.DynamicAccuracy.RoundingMode;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev.JDKsArbitraryPrecision.MathContext;
+import dev.JDKsArbitraryPrecision.RoundingMode;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 
 /**

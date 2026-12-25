@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math.PointExtension;
+package dev.PointDecExtension;
 
 /**
  * 🔧 FloatExtension——扩展指数的单精度格式浮点（MCRe PointExtension 包）。

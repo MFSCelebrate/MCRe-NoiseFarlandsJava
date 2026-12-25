@@ -1,7 +1,7 @@
 package net.minecraft.world.level.levelgen;
 
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math.DynamicAccuracy.MathContext;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev.JDKsArbitraryPrecision.MathContext;
 import net.minecraft.core.Direction;
 
 /**

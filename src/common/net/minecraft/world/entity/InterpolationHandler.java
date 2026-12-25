@@ -2,7 +2,7 @@ package net.minecraft.world.entity;
 
 import java.util.Objects;
 import java.util.function.Consumer;
-import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
+import dev._256bit.FloatRefactor256;
 import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;

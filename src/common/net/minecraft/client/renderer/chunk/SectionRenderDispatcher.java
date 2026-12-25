@@ -278,20 +278,6 @@ public class SectionRenderDispatcher {
             return new Vec3(this.renderOrigin[0], this.renderOrigin[1], this.renderOrigin[2]);
         }
 
-        // 🔧 MCRe：渲染原点的 long 直读（2^57 处 getRenderOrigin() 的 long→double 转换 ULP=32 > 16 格
-        // → 相邻区块位置折叠 = 区块条纹之地——条纹修复开关走 long 精确差）
-        public long renderOriginXLong() {
-            return this.renderOrigin[0];
-        }
-
-        public long renderOriginYLong() {
-            return this.renderOrigin[1];
-        }
-
-        public long renderOriginZLong() {
-            return this.renderOrigin[2];
-        }
-
         @Override
         public SectionPos getSectionNode() {
             return this.sectionNode;

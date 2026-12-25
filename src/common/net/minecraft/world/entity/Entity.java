@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
+import dev._256bit.FloatRefactor256;
 import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
@@ -3567,9 +3567,9 @@ public abstract class Entity
      */
     public boolean teleportToExact(
             final ServerLevel level,
-            final net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 x,
-            final net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 y,
-            final net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 z,
+            final dev._256bit.FloatRefactor256 x,
+            final dev._256bit.FloatRefactor256 y,
+            final dev._256bit.FloatRefactor256 z,
             final Set<Relative> relatives,
             final float newYRot,
             final float newXRot,

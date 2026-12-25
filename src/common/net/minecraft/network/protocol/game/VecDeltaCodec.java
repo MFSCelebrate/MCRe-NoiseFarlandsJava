@@ -1,7 +1,7 @@
 package net.minecraft.network.protocol.game;
 
 import com.google.common.annotations.VisibleForTesting;
-import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
+import dev._256bit.FloatRefactor256;
 import net.minecraft.world.phys.Vec3;
 
 public class VecDeltaCodec {

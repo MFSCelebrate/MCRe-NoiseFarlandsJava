@@ -1,4 +1,4 @@
-package net.MinecraftTools.Math.DynamicAccuracy;
+package dev.JDKsArbitraryPrecision;
 
 /**
  * BitSieve — 素数候选筛

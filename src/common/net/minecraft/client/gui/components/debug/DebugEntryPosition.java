@@ -1,9 +1,9 @@
 package net.minecraft.client.gui.components.debug;
 
 import java.util.Locale;
-import net.MinecraftTools.Math.DynamicAccuracy.BigDecimal;
-import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
-import net.MinecraftTools.Math.DynamicAccuracy.BigInteger;
+import dev.JDKsArbitraryPrecision.BigDecimal;
+import dev._256bit.FloatRefactor256;
+import dev.JDKsArbitraryPrecision.BigInteger;
 import net.MinecraftTools.precision.PrecisePosition;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

@@ -22,4 +22,4 @@
  * <p>路线（大佬：先做基层，一个一个加）：Int256 ✅ → Float256 ✅ → UInt256/UFloat256 →
  * DynamicNumber（可切换 Long/Int256/BigInteger 的坐标运算容器）。
  */
-package net.MinecraftTools.Math._256bit_Refactoring;
+package dev._256bit;

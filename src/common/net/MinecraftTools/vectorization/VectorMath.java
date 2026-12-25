@@ -67,6 +67,17 @@ public final class VectorMath {
      * @return true = 已装上向量化后端
      */
     public static boolean installVectorBackend() {
+        // 🔧 MCRe：优先安装底层直调后端（dev.OptimizeJDKsVectorAPI.VectorFmaOps——lanewise 直调 +
+        // fromBitsCoerced 广播 + 可选 FMA），失败退回旧 Vector API 后端，再退标量。
+        try {
+            final Class<?> impl = Class.forName("dev.OptimizeJDKsVectorAPI.VectorFmaOps");
+            final java.lang.reflect.Method factory = impl.getDeclaredMethod("create");
+            factory.setAccessible(true);
+            ops = (Ops) factory.invoke(null);
+            return true;
+        } catch (Throwable ignored) {
+            // 模块缺失或类不可用 → 走旧 Vector API 后端
+        }
         try {
             final Class<?> impl = Class.forName("net.MinecraftTools.vectorization.VectorMathJdk");
             // ⚠️ 实现类是包私有的 → getDeclaredMethod + setAccessible（unnamed module 内允许）
@@ -158,8 +169,9 @@ public final class VectorMath {
 
         @Override
         public void lerp(final float[] deltas, final float[] starts, final float[] ends, final float[] out, final int count) {
+            // 🔧 MCRe：FMA 语义（与 VectorFmaOps 逐位一致——MathCore 追求最快数学计算，单舍入融合乘加）
             for (int i = 0; i < count; i++) {
-                out[i] = starts[i] + deltas[i] * (ends[i] - starts[i]);
+                out[i] = Math.fma(deltas[i], ends[i] - starts[i], starts[i]);
             }
         }
 
@@ -170,14 +182,15 @@ public final class VectorMath {
             final float[] n001, final float[] n101, final float[] n011, final float[] n111,
             final float[] out, final int count
         ) {
+            // 🔧 MCRe：FMA 语义（与 VectorFmaOps 逐位一致）
             for (int i = 0; i < count; i++) {
-                final float v00 = n000[i] + fx[i] * (n100[i] - n000[i]);
-                final float v10 = n010[i] + fx[i] * (n110[i] - n010[i]);
-                final float v01 = n001[i] + fx[i] * (n101[i] - n001[i]);
-                final float v11 = n011[i] + fx[i] * (n111[i] - n011[i]);
-                final float v0 = v00 + fy[i] * (v10 - v00);
-                final float v1 = v01 + fy[i] * (v11 - v01);
-                out[i] = v0 + fz[i] * (v1 - v0);
+                final float v00 = Math.fma(fx[i], n100[i] - n000[i], n000[i]);
+                final float v10 = Math.fma(fx[i], n110[i] - n010[i], n010[i]);
+                final float v01 = Math.fma(fx[i], n101[i] - n001[i], n001[i]);
+                final float v11 = Math.fma(fx[i], n111[i] - n011[i], n011[i]);
+                final float v0 = Math.fma(fy[i], v10 - v00, v00);
+                final float v1 = Math.fma(fy[i], v11 - v01, v01);
+                out[i] = Math.fma(fz[i], v1 - v0, v0);
             }
         }
 

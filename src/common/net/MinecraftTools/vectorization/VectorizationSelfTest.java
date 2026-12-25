@@ -38,17 +38,17 @@ public final class VectorizationSelfTest {
             }
         }
 
-        // 标量基准（与 VectorMath.ScalarOps 同式）
+        // 标量基准（与 VectorMath.ScalarOps 同式——FMA 语义，与 VectorFmaOps 逐位一致）
         final float[] expected = new float[n];
 
         for (int i = 0; i < n; i++) {
-            final float v00 = corners[0][i] + fx[i] * (corners[1][i] - corners[0][i]);
-            final float v10 = corners[2][i] + fx[i] * (corners[3][i] - corners[2][i]);
-            final float v01 = corners[4][i] + fx[i] * (corners[5][i] - corners[4][i]);
-            final float v11 = corners[6][i] + fx[i] * (corners[7][i] - corners[6][i]);
-            final float v0 = v00 + fy[i] * (v10 - v00);
-            final float v1 = v01 + fy[i] * (v11 - v01);
-            expected[i] = v0 + fz[i] * (v1 - v0);
+            final float v00 = Math.fma(fx[i], corners[1][i] - corners[0][i], corners[0][i]);
+            final float v10 = Math.fma(fx[i], corners[3][i] - corners[2][i], corners[2][i]);
+            final float v01 = Math.fma(fx[i], corners[5][i] - corners[4][i], corners[4][i]);
+            final float v11 = Math.fma(fx[i], corners[7][i] - corners[6][i], corners[6][i]);
+            final float v0 = Math.fma(fy[i], v10 - v00, v00);
+            final float v1 = Math.fma(fy[i], v11 - v01, v01);
+            expected[i] = Math.fma(fz[i], v1 - v0, v0);
         }
 
         final float[] actual = new float[n];
@@ -69,13 +69,14 @@ public final class VectorizationSelfTest {
 
         for (int r = 0; r < rounds; r++) {
             for (int i = 0; i < n; i++) {
-                final float v00 = corners[0][i] + fx[i] * (corners[1][i] - corners[0][i]);
-                final float v10 = corners[2][i] + fx[i] * (corners[3][i] - corners[2][i]);
-                final float v01 = corners[4][i] + fx[i] * (corners[5][i] - corners[4][i]);
-                final float v11 = corners[6][i] + fx[i] * (corners[7][i] - corners[6][i]);
-                final float v0 = v00 + fy[i] * (v10 - v00);
-                final float v1 = v01 + fy[i] * (v11 - v01);
-                actual[i] = v0 + fz[i] * (v1 - v0);
+                // 🔧 MCRe：FMA 语义（与 VectorFmaOps/ScalarOps 逐位一致）
+                final float v00 = Math.fma(fx[i], corners[1][i] - corners[0][i], corners[0][i]);
+                final float v10 = Math.fma(fx[i], corners[3][i] - corners[2][i], corners[2][i]);
+                final float v01 = Math.fma(fx[i], corners[5][i] - corners[4][i], corners[4][i]);
+                final float v11 = Math.fma(fx[i], corners[7][i] - corners[6][i], corners[6][i]);
+                final float v0 = Math.fma(fy[i], v10 - v00, v00);
+                final float v1 = Math.fma(fy[i], v11 - v01, v01);
+                actual[i] = Math.fma(fz[i], v1 - v0, v0);
             }
         }
 

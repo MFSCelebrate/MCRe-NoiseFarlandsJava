@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.MinecraftTools.Math._256bit_Refactoring.DynamicNumber;
-import net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
-import net.MinecraftTools.Math._256bit_Refactoring.MathHelperRefactor;
+import dev._256bit.DynamicNumber;
+import dev._256bit.FloatRefactor256;
+import dev._256bit.IntRefactor256;
+import dev._256bit.MathHelperRefactor;
 import java.math.BigInteger;
 import java.util.Random;
 

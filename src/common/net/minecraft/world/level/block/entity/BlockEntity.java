@@ -6,7 +6,7 @@ import com.mojang.serialization.DataResult;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.LongStream;
-import net.MinecraftTools.Math._256bit_Refactoring.IntRefactor256;
+import dev._256bit.IntRefactor256;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;

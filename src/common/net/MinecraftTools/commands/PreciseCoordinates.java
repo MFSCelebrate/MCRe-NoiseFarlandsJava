@@ -103,7 +103,7 @@ public record PreciseCoordinates(
         final net.MinecraftTools.precision.PrecisePosition precise = executor.getPrecisePosition();
 
         if (precise != null) {
-            final net.MinecraftTools.Math._256bit_Refactoring.FloatRefactor256 exact = switch (axis) {
+            final dev._256bit.FloatRefactor256 exact = switch (axis) {
                 case 0 -> precise.exactX();
                 case 1 -> precise.exactY();
                 default -> precise.exactZ();
