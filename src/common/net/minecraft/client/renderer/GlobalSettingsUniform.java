@@ -60,11 +60,20 @@ public class GlobalSettingsUniform implements AutoCloseable {
         final boolean useRgss
     ) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            // far lands：相机坐标可能越过 2^31，用 long 计算方块坐标（mod 2^32 的 int 表示），
-            // 保证 CameraBlockPos 与 ChunkPosition 的 int 差值在 shader 中自洽。
+            // far lands：相机坐标可能越过 2^31，用 long 计算方块坐标（mod 2^32 的 int 表示）。
+            // 🔧 MCRe 帧架构：CameraBlockPos = 锚点 + floor(局部)（真相机方块坐标，原版语义对齐——
+            //    局部含眼高可 ≥1，Y 轴 floor ∈ {1,2}）；CameraOffset = −frac(局部) ∈ (−1, 0]（原版值域）。
+            //    shader 重建相机 = CameraBlockPos − CameraOffset = 锚点 + 局部（精确）✓
+            final double flX = Math.floor(frameLocalX);
+            final double flY = Math.floor(frameLocalY);
+            final double flZ = Math.floor(frameLocalZ);
             ByteBuffer data = Std140Builder.onStack(stack, UBO_SIZE)
-                .putIVec3((int)frameAnchorX, (int)frameAnchorY, (int)frameAnchorZ)
-                .putVec3((float)(-frameLocalX), (float)(-frameLocalY), (float)(-frameLocalZ))
+                .putIVec3(
+                    (int)(frameAnchorX + (long)flX),
+                    (int)(frameAnchorY + (long)flY),
+                    (int)(frameAnchorZ + (long)flZ)
+                )
+                .putVec3((float)(-(frameLocalX - flX)), (float)(-(frameLocalY - flY)), (float)(-(frameLocalZ - flZ)))
                 .putVec2(width, height)
                 .putFloat((float)glintAlpha)
                 .putFloat(((float)(gameTime % 24000L) + deltaTracker.getGameTimeDeltaPartialTick(false)) / 24000.0F)

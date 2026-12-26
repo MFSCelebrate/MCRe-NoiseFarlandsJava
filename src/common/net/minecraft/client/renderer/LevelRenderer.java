@@ -587,6 +587,16 @@ public class LevelRenderer implements AutoCloseable {
 
             // 锁外：分组 + 池化对象构建（零 new，除组级对象）
             long now = Util.getMillis();
+            // 🔧 MCRe 帧架构：terrain.vsh 合成 = Position + ChunkPosition + CameraOffset（无 CameraBlockPos）——
+            //    ChunkPosition 正确语义 = 区块原点 − 相机方块坐标（相对差），CameraOffset = −frac(局部)。
+            //    相机方块坐标 = 锚点 + floor(局部)（局部含眼高/第三人称偏移可超 [0,1)，floor 补回整数部分——
+            //    与 GlobalSettingsUniform 的 CameraBlockPos 同值同语义）。
+            //    ⚠️ 不可用绝对低 32 位——地形会被抬升「相机 Y」高度（区块绝对坐标进了相对合成）。
+            //    long 精确减法：2^53 处锚点不舍入、2^57 处区块原点不折叠（顺带根治区块条纹之地）。
+            final CameraRenderState camState = this.levelRenderState.cameraRenderState;
+            final long camBlockX = camState.frameAnchorX + (long)Math.floor(camState.frameLocalX);
+            final long camBlockY = camState.frameAnchorY + (long)Math.floor(camState.frameLocalY);
+            final long camBlockZ = camState.frameAnchorZ + (long)Math.floor(camState.frameLocalZ);
             SectionRenderDispatcher.RenderSection prevSection = null;
             int sectionInfoDataIndex = -1;
 
@@ -595,16 +605,14 @@ public class LevelRenderer implements AutoCloseable {
                 if (section != prevSection) {
                     prevSection = section;
                     sectionInfoDataIndex = sectionInfos.size();
-                    // 🔧 MCRe 帧架构：绝对坐标低 32 位语义（mod 2^32）——与 CameraBlockPos 同语义，
-                    //    shader 相减 (区块 − 相机) mod 2^32 = 真实相对差（渲染距离内小量级无回绕）。
-                    //    ⚠️ 不可用 (renderOffset − camFloor) 相对语义——与 CameraBlockPos（绝对）混用会多减基准。
-                    //    renderOrigin 是 long（区块原点恒 16 倍数），直接 (int) 截取低 32 位。
+                    // 🔧 MCRe 帧架构：ChunkPosition = 区块原点 − 相机方块坐标（long 精确差 → int 渲染距离内安全）。
+                    //    shader 合成：Position + (区块 − camBlock) + (−frac(局部)) = 世界方块位置 − 相机位置（精确）。
                     final long[] renderOriginLong = section.renderOriginLong();
                     sectionInfos.add(
                         this.nextSectionInfo().set(
-                            (int)renderOriginLong[0],
-                            (int)renderOriginLong[1],
-                            (int)renderOriginLong[2],
+                            (int)(renderOriginLong[0] - camBlockX),
+                            (int)(renderOriginLong[1] - camBlockY),
+                            (int)(renderOriginLong[2] - camBlockZ),
                             section.getVisibility(now)
                         )
                     );
