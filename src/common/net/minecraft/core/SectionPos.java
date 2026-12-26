@@ -268,13 +268,36 @@ public final class SectionPos implements Comparable<SectionPos> {
 
    @Override
    public boolean equals(final Object other) {
-      return this == other
-         || other instanceof SectionPos pos && this.y == pos.y && this.x == pos.x && this.z == pos.z && Objects.equals(this.wideChunk, pos.wideChunk);
+      // 🔧 全面宽化（2^59 区块 ticket 断链修复）：宽窄形态按【坐标值】等价——
+      //    旧版要求 wideChunk 也相等（Objects.equals(null, IntRefactor256) = false）
+      //    ⇒ 同一坐标的窄形态与宽形态互不相等 ⇒ ticket 追踪/playersPerChunk/LoadingChunkTracker
+      //    按 ChunkPos 查不到 ⇒ PLAYER_LOADING 落不到玩家区块 ⇒ 区块停在 FULL 以下（生成但不加载）。
+      //    统一按 long x/y/z 值比较（wideChunk 只是精度载体，坐标语义相同即等价）；
+      //    真 256bit 精确比较走 xExact().equals(other.xExact())。
+      if (this == other) {
+         return true;
+      }
+      if (!(other instanceof SectionPos pos)) {
+         return false;
+      }
+      if (this.y != pos.y || this.x != pos.x || this.z != pos.z) {
+         return false;
+      }
+      // long 值相同时才需要看 wide 载体（都在 long 域外才有区别）
+      if (this.wideChunk == null && pos.wideChunk == null) {
+         return true;
+      }
+      return this.xExact().equals(pos.xExact()) && this.zExact().equals(pos.zExact());
    }
 
    @Override
    public int hashCode() {
-      return this.wideChunk == null ? (int)((this.y + this.z * 31L) * 31 + this.x) : 31 * this.wideChunk.hashCode() + this.y;
+      // 🔧 全面宽化：hashCode 与 equals 的「按值等价」契约对齐——
+      //    窄形态与宽形态（同坐标值）必须同 hash：一律用 long 坐标计算（wideChunk 不参与）。
+      //    256bit 值超出 long 的两个不同坐标可能同 hash——equals 的 xExact 比较兜底正确性。
+      final long x = this.x();
+      final long z = this.z();
+      return (int) ((this.y + z * 31L) * 31 + x);
    }
 
    public int compareTo(final SectionPos pos) {

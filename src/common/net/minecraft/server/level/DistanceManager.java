@@ -44,7 +44,11 @@ public abstract class DistanceManager {
         this.loadingChunkTracker = new LoadingChunkTracker(this, ticketStorage);
         this.simulationChunkTracker = new SimulationChunkTracker(ticketStorage);
         TaskScheduler<Runnable> mainThreadTaskScheduler = TaskScheduler.wrapExecutor("player ticket throttler", mainThreadExecutor);
-        this.ticketDispatcher = new ThrottlingChunkTaskDispatcher(mainThreadTaskScheduler, executor, 4);
+        // 🔧 全面宽化（传送后区块加载断流修复）：原版 maxChunksInExecution=4 在传送场景下
+        //    成为吞吐瓶颈——传送后 4000+ 新区块同时请求 PLAYER_LOADING ticket，
+        //    节流器每 tick 最多 4 个 → 1000+ tick 才能处理完 → 期间 worldgen 线程 park + 零下发。
+        //    提高到 64（= renderDistance 32 的 2 倍）让传送后 ticket 传播在一个 batch 内完成。
+        this.ticketDispatcher = new ThrottlingChunkTaskDispatcher(mainThreadTaskScheduler, executor, 64);
         this.mainThreadExecutor = mainThreadExecutor;
     }
 
