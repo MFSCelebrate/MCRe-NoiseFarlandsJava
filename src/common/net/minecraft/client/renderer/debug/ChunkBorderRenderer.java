@@ -59,10 +59,12 @@ public class ChunkBorderRenderer implements DebugRenderer.SimpleDebugRenderer {
         }
 
         // 🔧 MCRe：钳制渲染范围（超高世界 minY..maxY 跨度 21 亿 → 原版会画 10 亿条线卡死）
+        // 🔧 MCRe 帧架构：Y 线同样走相机相对（原实现 yline 用世界坐标 = 混合语义——2^53 处 X/Z 相对但 Y 绝对，
+        //    渲染管线把 lineRelative 坐标全部当相机相对处理 → Y 线跟着玩家扫描窗口漂移）。
         final int borderMinY = (int)Math.max((long)this.minecraft.level.getMinY(), (long)this.minecraft.player.getBlockY() - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
         final int borderMaxY = (int)Math.min((long)this.minecraft.level.getMaxY() + 1, (long)this.minecraft.player.getBlockY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
         for (int y = borderMinY; y <= borderMaxY; y += 2) {
-            float yline = y;
+            float yline = (float)DebugRenderer.relativeY(camera, y);
             int color = y % 8 == 0 ? CELL_BORDER : YELLOW;
             Gizmos.lineRelative(new Vec3(xstart, yline, zstart), new Vec3(xstart, yline, zstart + 16.0), color, 1.0F);
             Gizmos.lineRelative(new Vec3(xstart, yline, zstart + 16.0), new Vec3(xstart + 16.0, yline, zstart + 16.0), color, 1.0F);
@@ -91,10 +93,11 @@ public class ChunkBorderRenderer implements DebugRenderer.SimpleDebugRenderer {
             .setAlwaysOnTop();
 
         for (int y = borderMinY; y <= borderMaxY; y += 16) {
-            Gizmos.lineRelative(new Vec3(xstart, y, zstart), new Vec3(xstart, y, zstart + 16.0), MAJOR_LINES, 4.0F);
-            Gizmos.lineRelative(new Vec3(xstart, y, zstart + 16.0), new Vec3(xstart + 16.0, y, zstart + 16.0), MAJOR_LINES, 4.0F);
-            Gizmos.lineRelative(new Vec3(xstart + 16.0, y, zstart + 16.0), new Vec3(xstart + 16.0, y, zstart), MAJOR_LINES, 4.0F);
-            Gizmos.lineRelative(new Vec3(xstart + 16.0, y, zstart), new Vec3(xstart, y, zstart), MAJOR_LINES, 4.0F);
+            float ylineMajor = (float)DebugRenderer.relativeY(camera, y);
+            Gizmos.lineRelative(new Vec3(xstart, ylineMajor, zstart), new Vec3(xstart, ylineMajor, zstart + 16.0), MAJOR_LINES, 4.0F);
+            Gizmos.lineRelative(new Vec3(xstart, ylineMajor, zstart + 16.0), new Vec3(xstart + 16.0, ylineMajor, zstart + 16.0), MAJOR_LINES, 4.0F);
+            Gizmos.lineRelative(new Vec3(xstart + 16.0, ylineMajor, zstart + 16.0), new Vec3(xstart + 16.0, ylineMajor, zstart), MAJOR_LINES, 4.0F);
+            Gizmos.lineRelative(new Vec3(xstart + 16.0, ylineMajor, zstart), new Vec3(xstart, ylineMajor, zstart), MAJOR_LINES, 4.0F);
         }
     }
 }

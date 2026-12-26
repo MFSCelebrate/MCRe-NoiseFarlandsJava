@@ -64,6 +64,113 @@ public interface BlockGetter extends LevelHeightAccessor {
         );
     }
 
+    /**
+     * 🔧 MCRe 帧架构：帧局部域 clip——from/to 是「以 (anchorX, anchorY, anchorZ) 为原点的帧相对坐标」（小量级精确）。
+     * <p>射线步进在帧局部域进行（数学与原版 traverseBlocks 逐位同构——平移不变性），遍历的方块坐标
+     * = 帧局部整数 + 锚点（long 精确）回世界域查询方块；命中点换算回帧相对返回。
+     * <p>2^53 处原 clip 的 from/to 是世界量级投影（5 格射线 dx 量化成 4 格、frac 恒 0）→ 准星镜像步进；
+     * 本方法消除该量化。
+     */
+    default BlockHitResult clipFramed(final ClipContext c, final long anchorX, final long anchorY, final long anchorZ) {
+        final Vec3 from = c.getFrom();
+        final Vec3 to = c.getTo();
+        // 🔧 MCRe 帧架构：遍历域 = 格相对域——射线 from/to 平移到「以当前遍历格世界原点为 0」的坐标系。
+        //    from/to 是帧局部（小量级）；当前格的世界原点 = (bx, by, bz)（锚点+步进，long 精确）；
+        //    格相对射线 = from − (bx−anchorX) 等——小量级 − 小量级精确，与 shape（格相对 [0,16)）同域求交。
+        //    命中点回世界域 = hitLocal + (bx, by, bz)。
+        final BiFunction<ClipContext, BlockPos, @Nullable BlockHitResult> hitCheck = (context, pos) -> {
+            final long bx = pos.getXAsLong();
+            final int by = pos.getY();
+            final long bz = pos.getZAsLong();
+            // 射线平移到格相对域（from/to 帧局部 → 格相对：减去格原点相对锚点的偏移）
+            final Vec3 cellFrom = new Vec3(from.x - (bx - anchorX), from.y - (by - anchorY), from.z - (bz - anchorZ));
+            final Vec3 cellTo = new Vec3(to.x - (bx - anchorX), to.y - (by - anchorY), to.z - (bz - anchorZ));
+            BlockState blockState = this.getBlockState(pos);
+            FluidState fluidState = this.getFluidState(pos);
+            VoxelShape blockShape = context.getBlockShape(blockState, this, pos);
+            BlockHitResult blockResult = this.clipWithInteractionOverride(cellFrom, cellTo, pos, blockShape, blockState);
+            VoxelShape fluidShape = context.getFluidShape(fluidState, this, pos);
+            BlockHitResult liquidResult = fluidShape.clip(cellFrom, cellTo, pos);
+            // 距离比较用格相对域（同一格内两个 hit 的距离可比性保持）
+            double blockDistanceSquared = blockResult == null ? Double.MAX_VALUE : cellFrom.distanceToSqr(blockResult.getLocation());
+            double liquidDistanceSquared = liquidResult == null ? Double.MAX_VALUE : cellFrom.distanceToSqr(liquidResult.getLocation());
+            BlockHitResult best = blockDistanceSquared <= liquidDistanceSquared ? blockResult : liquidResult;
+            if (best == null) {
+                return null;
+            }
+            // 命中点回世界域（格相对 + 格原点）——世界域命中点供消费方（选框/交互）使用
+            Vec3 hitWorld = new Vec3(best.getLocation().x + bx, best.getLocation().y + by, best.getLocation().z + bz);
+            return new BlockHitResult(hitWorld, best.getDirection(), pos, best.isInside());
+        };
+        final Function<ClipContext, BlockHitResult> missFactory = context -> {
+            Vec3 delta = context.getFrom().subtract(context.getTo());
+            // miss 点回世界域（帧局部 + 锚点）
+            Vec3 missLocal = context.getTo();
+            Vec3 missWorld = new Vec3(missLocal.x + anchorX, missLocal.y + anchorY, missLocal.z + anchorZ);
+            return BlockHitResult.miss(missLocal, Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(missWorld));
+        };
+
+        if (from.equals(to)) {
+            return missFactory.apply(c);
+        }
+
+        double toX = Mth.lerp(-1.0E-7, to.x, from.x);
+        double toY = Mth.lerp(-1.0E-7, to.y, from.y);
+        double toZ = Mth.lerp(-1.0E-7, to.z, from.z);
+        double fromX = Mth.lerp(-1.0E-7, from.x, to.x);
+        double fromY = Mth.lerp(-1.0E-7, from.y, to.y);
+        double fromZ = Mth.lerp(-1.0E-7, from.z, to.z);
+        // 帧局部域步进：遍历格 = 锚点 + 局部 floor（long 精确）；局部小量级 → floor/frac 精确
+        long currentBlockX = anchorX + Mth.lfloor(fromX);
+        int currentBlockY = anchorY > Integer.MAX_VALUE || anchorY < Integer.MIN_VALUE
+            ? Integer.MAX_VALUE : (int)(anchorY + Mth.floor(fromY)); // Y 高度域 int（与原版一致）
+        long currentBlockZ = anchorZ + Mth.lfloor(fromZ);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        pos.set(currentBlockX, currentBlockY, currentBlockZ);
+        BlockHitResult first = hitCheck.apply(c, pos);
+        if (first != null) {
+            return first;
+        }
+
+        double dx = toX - fromX;
+        double dy = toY - fromY;
+        double dz = toZ - fromZ;
+        int signX = Mth.sign(dx);
+        int signY = Mth.sign(dy);
+        int signZ = Mth.sign(dz);
+        double tDeltaX = signX == 0 ? Double.MAX_VALUE : signX / dx;
+        double tDeltaY = signY == 0 ? Double.MAX_VALUE : signY / dy;
+        double tDeltaZ = signZ == 0 ? Double.MAX_VALUE : signZ / dz;
+        double tX = tDeltaX * (signX > 0 ? 1.0 - Mth.frac(fromX) : Mth.frac(fromX));
+        double tY = tDeltaY * (signY > 0 ? 1.0 - Mth.frac(fromY) : Mth.frac(fromY));
+        double tZ = tDeltaZ * (signZ > 0 ? 1.0 - Mth.frac(fromZ) : Mth.frac(fromZ));
+
+        while (tX <= 1.0 || tY <= 1.0 || tZ <= 1.0) {
+            if (tX < tY) {
+                if (tX < tZ) {
+                    currentBlockX += signX;
+                    tX += tDeltaX;
+                } else {
+                    currentBlockZ += signZ;
+                    tZ += tDeltaZ;
+                }
+            } else if (tY < tZ) {
+                currentBlockY += signY;
+                tY += tDeltaY;
+            } else {
+                currentBlockZ += signZ;
+                tZ += tDeltaZ;
+            }
+
+            BlockHitResult result = hitCheck.apply(c, pos.set(currentBlockX, currentBlockY, currentBlockZ));
+            if (result != null) {
+                return result;
+            }
+        }
+
+        return missFactory.apply(c);
+    }
+
     default BlockHitResult clip(final ClipContext c) {
         return traverseBlocks(c.getFrom(), c.getTo(), c, (context, pos) -> {
             BlockState blockState = this.getBlockState(pos);

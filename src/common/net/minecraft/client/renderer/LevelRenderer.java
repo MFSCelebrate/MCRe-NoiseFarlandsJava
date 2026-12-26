@@ -587,13 +587,6 @@ public class LevelRenderer implements AutoCloseable {
 
             // 锁外：分组 + 池化对象构建（零 new，除组级对象）
             long now = Util.getMillis();
-            // 🔧 MCRe 帧架构：地形链基准从 lfloor(投影相机) 换成帧锚点（long 精确）——
-            //    投影相机在 2^53 处被 ULP 量化成整数 → 基准阶梯化 → 地形相对模型（帧链）错位跳变。
-            //    sectionInfo = renderOrigin − 帧锚点（long 精确差 → int 渲染距离内安全），
-            //    与 CameraBlockPos（帧锚点低 32 位）同语义（绝对 mod 2^32），shader 减法自洽。
-            long camFloorX = this.levelRenderState.cameraRenderState.frameAnchorX;
-            long camFloorY = this.levelRenderState.cameraRenderState.frameAnchorY;
-            long camFloorZ = this.levelRenderState.cameraRenderState.frameAnchorZ;
             SectionRenderDispatcher.RenderSection prevSection = null;
             int sectionInfoDataIndex = -1;
 
@@ -601,13 +594,17 @@ public class LevelRenderer implements AutoCloseable {
                 SectionRenderDispatcher.RenderSection section = this.snapSections.get(i);
                 if (section != prevSection) {
                     prevSection = section;
-                    Vec3 renderOffset = section.getRenderOrigin();
                     sectionInfoDataIndex = sectionInfos.size();
+                    // 🔧 MCRe 帧架构：绝对坐标低 32 位语义（mod 2^32）——与 CameraBlockPos 同语义，
+                    //    shader 相减 (区块 − 相机) mod 2^32 = 真实相对差（渲染距离内小量级无回绕）。
+                    //    ⚠️ 不可用 (renderOffset − camFloor) 相对语义——与 CameraBlockPos（绝对）混用会多减基准。
+                    //    renderOrigin 是 long（区块原点恒 16 倍数），直接 (int) 截取低 32 位。
+                    final long[] renderOriginLong = section.renderOriginLong();
                     sectionInfos.add(
                         this.nextSectionInfo().set(
-                            (int)(renderOffset.x - camFloorX),
-                            (int)(renderOffset.y - camFloorY),
-                            (int)(renderOffset.z - camFloorZ),
+                            (int)renderOriginLong[0],
+                            (int)renderOriginLong[1],
+                            (int)renderOriginLong[2],
                             section.getVisibility(now)
                         )
                     );
@@ -837,16 +834,16 @@ public class LevelRenderer implements AutoCloseable {
 
     private void submitEntities(final PoseStack poseStack, final LevelRenderState levelRenderState, final SubmitNodeCollector output) {
         CameraRenderState camera = levelRenderState.cameraRenderState;
-        double camAnchorX = camera.frameAnchorX;
-        double camAnchorY = camera.frameAnchorY;
-        double camAnchorZ = camera.frameAnchorZ;
-        double camLocalX = camera.frameLocalX;
-        double camLocalY = camera.frameLocalY;
-        double camLocalZ = camera.frameLocalZ;
+        // 🔧 MCRe 帧架构：锚点差保持 long 运算（精确）→ 小量级 double → 加局部差。
+        //    ⚠️ camAnchor 不可声明 double——2^53 处 long→double 舍入 ±1（奇数锚点）→ 相对差抖动。
+        final long camAnchorX = camera.frameAnchorX;
+        final long camAnchorY = camera.frameAnchorY;
+        final long camAnchorZ = camera.frameAnchorZ;
+        final double camLocalX = camera.frameLocalX;
+        final double camLocalY = camera.frameLocalY;
+        final double camLocalZ = camera.frameLocalZ;
 
         for (EntityRenderState state : levelRenderState.entityRenderStates) {
-            // 🔧 MCRe 帧架构：帧相对 = 锚点差（精确整数）+ 局部差（小数域）→ 小量级精确。
-            //    原 state.x - camX 是两个世界量级 double 相减，2^53 处被 ULP 吞 → 模型抖动。
             double relX = (state.frameAnchorX - camAnchorX) + (state.frameLocalX - camLocalX);
             double relY = (state.frameAnchorY - camAnchorY) + (state.frameLocalY - camLocalY);
             double relZ = (state.frameAnchorZ - camAnchorZ) + (state.frameLocalZ - camLocalZ);
@@ -855,17 +852,22 @@ public class LevelRenderer implements AutoCloseable {
     }
 
     private void submitBlockEntities(final PoseStack poseStack, final LevelRenderState levelRenderState, final SubmitNodeCollector submitNodeCollector) {
-        // 🔧 MCRe 帧架构：基准统一到帧相机（锚点 long 精确 + 局部 double）——
-        //    投影相机在 2^53 处量化阶梯 → 方块实体相对投影跳变；相对帧相机 = 整数差精确 + 局部差小数域。
+        // 🔧 MCRe 帧架构：帧相对 = (世界坐标 long − 相机锚点 long) − 相机局部（小数）。
+        //    ⚠️ 不可先合成 (double)anchor + local——2^53 处 ULP=2 把 local 吞掉且奇数锚点舍入 ±1。
+        //    long 相减精确（渲染距离内小量级）→ double 安全 → 再减小数。
         final CameraRenderState camera = levelRenderState.cameraRenderState;
-        final double camX = (double)camera.frameAnchorX + camera.frameLocalX;
-        final double camY = (double)camera.frameAnchorY + camera.frameLocalY;
-        final double camZ = (double)camera.frameAnchorZ + camera.frameLocalZ;
+        final double camLocalX = camera.frameLocalX;
+        final double camLocalY = camera.frameLocalY;
+        final double camLocalZ = camera.frameLocalZ;
 
         for (BlockEntityRenderState renderState : levelRenderState.blockEntityRenderStates) {
             BlockPos blockPos = renderState.blockPos;
             poseStack.pushPose();
-            poseStack.translate(blockPos.getXAsLong() - camX, blockPos.getY() - camY, blockPos.getZAsLong() - camZ);
+            poseStack.translate(
+                (double)(blockPos.getXAsLong() - camera.frameAnchorX) - camLocalX,
+                (double)(blockPos.getY() - camera.frameAnchorY) - camLocalY,
+                (double)(blockPos.getZAsLong() - camera.frameAnchorZ) - camLocalZ
+            );
             this.blockEntityRenderDispatcher.submit(renderState, poseStack, submitNodeCollector, levelRenderState.cameraRenderState);
             poseStack.popPose();
         }
@@ -873,11 +875,11 @@ public class LevelRenderer implements AutoCloseable {
 
     private void submitBlockDestroyAnimation(final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final LevelRenderState levelRenderState) {
         if (!levelRenderState.blockBreakingRenderStates.isEmpty()) {
-            // 🔧 MCRe 帧架构：基准统一到帧相机（同 submitBlockEntities）
+            // 🔧 MCRe 帧架构：帧相对 = (世界 long − 相机锚点 long) − 局部（同 submitBlockEntities）
             final CameraRenderState camera = levelRenderState.cameraRenderState;
-            final double camX = (double)camera.frameAnchorX + camera.frameLocalX;
-            final double camY = (double)camera.frameAnchorY + camera.frameLocalY;
-            final double camZ = (double)camera.frameAnchorZ + camera.frameLocalZ;
+            final double camLocalX = camera.frameLocalX;
+            final double camLocalY = camera.frameLocalY;
+            final double camLocalZ = camera.frameLocalZ;
             List<BlockStateModelPart> parts = new ArrayList<>();
             RandomSource random = RandomSource.createThreadLocalInstance();
 
@@ -885,7 +887,11 @@ public class LevelRenderer implements AutoCloseable {
                 if (state.blockState().getRenderShape() == RenderShape.MODEL) {
                     BlockPos pos = state.blockPos();
                     poseStack.pushPose();
-                    poseStack.translate(pos.getXAsLong() - camX, pos.getY() - camY, pos.getZAsLong() - camZ);
+                    poseStack.translate(
+                        (double)(pos.getXAsLong() - camera.frameAnchorX) - camLocalX,
+                        (double)(pos.getY() - camera.frameAnchorY) - camLocalY,
+                        (double)(pos.getZAsLong() - camera.frameAnchorZ) - camLocalZ
+                    );
                     poseStack.translate(state.blockState().getOffset(pos));
                     BlockStateModel model = this.modelManager.getBlockStateModelSet().get(state.blockState());
                     random.setSeed(state.blockState().getSeed(pos));
@@ -901,15 +907,15 @@ public class LevelRenderer implements AutoCloseable {
     private void submitBlockOutline(final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final LevelRenderState levelRenderState) {
         BlockOutlineRenderState state = levelRenderState.blockOutlineRenderState;
         if (state != null) {
-            // 🔧 MCRe 帧架构：基准统一到帧相机（同 submitBlockEntities）
+            // 🔧 MCRe 帧架构：帧相对 = (世界 long − 相机锚点 long) − 局部（同 submitBlockEntities）
             final CameraRenderState camera = levelRenderState.cameraRenderState;
-            final double camX = (double)camera.frameAnchorX + camera.frameLocalX;
-            final double camY = (double)camera.frameAnchorY + camera.frameLocalY;
-            final double camZ = (double)camera.frameAnchorZ + camera.frameLocalZ;
             BlockPos pos = state.pos();
             poseStack.pushPose();
-            // getX() 和 getZ() 会把越界坐标钳到 int 边界，选框平移必须先用完整坐标减去相机坐标。
-            poseStack.translate(pos.getXAsLong() - camX, pos.getY() - camY, pos.getZAsLong() - camZ);
+            poseStack.translate(
+                (double)(pos.getXAsLong() - camera.frameAnchorX) - camera.frameLocalX,
+                (double)(pos.getY() - camera.frameAnchorY) - camera.frameLocalY,
+                (double)(pos.getZAsLong() - camera.frameAnchorZ) - camera.frameLocalZ
+            );
             if (state.highContrast()) {
                 this.submitHitOutline(poseStack, submitNodeCollector, RenderTypes.secondaryBlockOutline(), state, -16777216, 7.0F, state.isTranslucent());
             }

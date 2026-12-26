@@ -278,6 +278,11 @@ public class SectionRenderDispatcher {
             return new Vec3(this.renderOrigin[0], this.renderOrigin[1], this.renderOrigin[2]);
         }
 
+        /** 🔧 MCRe 帧架构：long 精度渲染原点直读（区块原点恒 16 倍数，(int) 截取低 32 位与 CameraBlockPos mod 2^32 自洽）。 */
+        public long[] renderOriginLong() {
+            return this.renderOrigin;
+        }
+
         @Override
         public SectionPos getSectionNode() {
             return this.sectionNode;

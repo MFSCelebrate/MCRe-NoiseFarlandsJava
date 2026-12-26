@@ -2163,6 +2163,7 @@ public abstract class Entity
         // 🔧 MCRe「高精度位置」：帧内插值 —— 两端先在帧内相减（差量只有一 tick 的位移），
         //   避免「两个世界量级 double 直接相减」在该量级的 ulp 处被吞掉。
         //   锚点为 0 时（|坐标| < 1e12）局部就是世界值 → 与原版 Mth.lerp 逐位等价。
+        //   ⚠️ 保持世界域语义（消费方有 AABB 等世界域运算）——pick 链的帧化在 Entity.pick 内部做。
         final PrecisePosition precise = this.precisePosition;
 
         if (precise != null) {
@@ -2202,6 +2203,24 @@ public abstract class Entity
     }
 
     public HitResult pick(final double range, final float a, final boolean withLiquids) {
+        // 🔧 MCRe 帧架构：帧实体（玩家）的方块拾取在帧局部域射线步进——
+        //    from/to = 帧局部插值 + 眼高（小量级，2^53 处精确，frac/tDelta 不再被 ULP 吞），
+        //    clipFramed 把遍历方块坐标映射回世界域（锚点 + 局部，long 精确）。
+        //    非帧实体保持原世界投影路径（逐位原版语义）。
+        final PrecisePosition precise = this.precisePosition;
+        if (precise != null) {
+            Vec3 from = new Vec3(
+                precise.lerpLocal(0, a),
+                precise.lerpLocal(1, a) + this.getEyeHeight(),
+                precise.lerpLocal(2, a)
+            );
+            Vec3 viewVector = this.getViewVector(a);
+            Vec3 to = from.add(viewVector.x * range, viewVector.y * range, viewVector.z * range);
+            return this.level().clipFramed(
+                new ClipContext(from, to, ClipContext.Block.OUTLINE, withLiquids ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, this),
+                precise.anchor(0).toLongSaturated(), precise.anchor(1).toLongSaturated(), precise.anchor(2).toLongSaturated()
+            );
+        }
         Vec3 from = this.getEyePosition(a);
         Vec3 viewVector = this.getViewVector(a);
         Vec3 to = from.add(viewVector.x * range, viewVector.y * range, viewVector.z * range);

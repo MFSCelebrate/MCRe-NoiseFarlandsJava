@@ -183,14 +183,17 @@ public class DebugEntryPosition implements DebugScreenEntry {
                 DebugGroups.POSITION,
                 "XYZ(Camera)",
                 fact -> {
-                    // 🔧 MCRe：显示**精确的摄像机坐标** = 精确实体位置 + （摄像机 double 位置 − 实体 double 位置）的偏移
-                    //   （第一人称时偏移就是眼睛高度；第三人称拉远的偏移受 double 限制，远坐标下本就丢失 → 偏移为 0）
-                    if (precisePosition != null) {
-                        fact.value(precisePosition.exactX().add(FloatRefactor256.of(camX - entity.getX())).toFixedString(3))
+                    // 🔧 MCRe 帧架构：摄像机坐标 = 帧锚点（long 精确）+ 帧局部（小数）——
+                    //    与渲染链完全同源（渲染用的就是这对值），不再从 double 投影反推
+                    //    （投影 = (double)anchor + local 在 2^53 处被 ULP 量化 → 显示跟着跳变）。
+                    final Camera cam = minecraft.gameRenderer.mainCamera();
+                    if (precisePosition != null || cam.frameAnchorX() != 0L || cam.frameAnchorY() != 0L || cam.frameAnchorZ() != 0L) {
+                        // 帧锚点（long 精确）+ 帧局部（小数）——BigDecimal 全程精确合成显示
+                        fact.value(java.math.BigDecimal.valueOf(cam.frameAnchorX()).add(java.math.BigDecimal.valueOf(cam.frameLocalX())).toPlainString())
                                 .text(" / ")
-                                .value(precisePosition.exactY().add(FloatRefactor256.of(camY - entity.getY())).toFixedString(5))
+                                .value(java.math.BigDecimal.valueOf(cam.frameAnchorY()).add(java.math.BigDecimal.valueOf(cam.frameLocalY())).toPlainString())
                                 .text(" / ")
-                                .value(precisePosition.exactZ().add(FloatRefactor256.of(camZ - entity.getZ())).toFixedString(3));
+                                .value(java.math.BigDecimal.valueOf(cam.frameAnchorZ()).add(java.math.BigDecimal.valueOf(cam.frameLocalZ())).toPlainString());
                     } else {
                         fact.value(fmtFixed(camX, 3)).text(" / ").value(fmtFixed(camY, 5)).text(" / ").value(fmtFixed(camZ, 3));
                     }
