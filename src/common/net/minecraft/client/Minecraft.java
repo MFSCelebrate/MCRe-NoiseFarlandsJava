@@ -567,11 +567,21 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
         net.MinecraftTools.vectorization.VectorMath.installVectorBackend();
         LOGGER.info("MCRe: vectorization backend = {}", net.MinecraftTools.vectorization.VectorMath.backendName());
         // 🔧 MCRe：向量化自测（受 allowVectorAndScalarLog 开关控制——开关开启时输出向量/标量/256bit 计算速度到日志）
+        // ⚠️ 需要启动参数 --add-modules jdk.incubator.vector（JVM 参数区域）；缺失时静默跳过（不崩不刷屏）
         try {
-            final var startupConfig = net.minecraft.client.gui.screens.worldselection.FarLandsConfigStorage.load(this.gameDirectory);
-            if (startupConfig != null && startupConfig.allowVectorAndScalarLog) {
-                LOGGER.info(net.MinecraftTools.vectorization.VectorizationSelfTest.run());
-                LOGGER.info(dev._256bit.Vector.Vector256Benchmark.runReport());
+            boolean vectorApiReady = false;
+            try {
+                Class.forName("jdk.incubator.vector.LongVector");
+                vectorApiReady = true;
+            } catch (final ClassNotFoundException | NoClassDefFoundError ignored) {
+                // incubator 模块未加载——静默跳过（Zalith 启动器需在 JVM 参数加 --add-modules jdk.incubator.vector）
+            }
+            if (vectorApiReady) {
+                final var startupConfig = net.minecraft.client.gui.screens.worldselection.FarLandsConfigStorage.load(this.gameDirectory);
+                if (startupConfig != null && startupConfig.allowVectorAndScalarLog) {
+                    LOGGER.info(net.MinecraftTools.vectorization.VectorizationSelfTest.run());
+                    LOGGER.info(dev._256bit.Vector.Vector256Benchmark.runReport());
+                }
             }
         } catch (Throwable t) {
             LOGGER.warn("MCRe: vectorization self-test failed", t);

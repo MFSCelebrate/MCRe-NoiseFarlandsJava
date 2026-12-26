@@ -298,14 +298,26 @@ public class Camera implements TrackedWaypoint.Camera {
          this.setRotation(this.entity.getViewYRot(partialTicks), this.entity.getViewXRot(partialTicks));
          PrecisePosition precise = this.entity.getPrecisePosition();
          if (precise != null) {
-            // 🔧 MCRe 帧架构：帧插值（锚点差把新局部对齐到旧帧域 → 小数域插值精确）+ 眼高局部偏移。
-            //    原版 lerp(oldX, getX()) 在 2^53 处 new-old 被 ULP 吞 → 摄像机位置跳变。
-            this.frameAnchorX = precise.frameAnchorX();
-            this.frameAnchorY = precise.frameAnchorY();
-            this.frameAnchorZ = precise.frameAnchorZ();
-            this.frameLocalX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (this.frameAnchorX - precise.oldFrameAnchorX()));
-            this.frameLocalY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (this.frameAnchorY - precise.oldFrameAnchorY())) + Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight);
-            this.frameLocalZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (this.frameAnchorZ - precise.oldFrameAnchorZ()));
+            // 🔧 MCRe 帧架构：帧插值 + 跨锚点归一化。
+            //    插值在旧帧域进行（新局部加锚点差对齐旧帧域 → 小数域插值精确），
+            //    结果必须配回旧锚点：渲染位置 = 旧锚点 + lerp(旧局部, 新局部+锚点差) = 真实插值位置。
+            //    归一化：anchor = 旧锚点 + floor(li)，local = frac(li)（恒 ∈ [0,1)）——
+            //    锚点差为 0 时与原行为逐位一致；差 ±1 时修复「渲染位置偏移锚点差」的跨锚点闪跳。
+            long oldAnchorX = precise.oldFrameAnchorX();
+            long oldAnchorY = precise.oldFrameAnchorY();
+            long oldAnchorZ = precise.oldFrameAnchorZ();
+            double liX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (precise.frameAnchorX() - oldAnchorX));
+            double liY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (precise.frameAnchorY() - oldAnchorY));
+            double liZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (precise.frameAnchorZ() - oldAnchorZ));
+            double flX = Math.floor(liX);
+            double flY = Math.floor(liY);
+            double flZ = Math.floor(liZ);
+            this.frameAnchorX = oldAnchorX + (long)flX;
+            this.frameAnchorY = oldAnchorY + (long)flY;
+            this.frameAnchorZ = oldAnchorZ + (long)flZ;
+            this.frameLocalX = liX - flX;
+            this.frameLocalY = liY - flY + Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight);
+            this.frameLocalZ = liZ - flZ;
             this.setPosition(this.frameAnchorX + this.frameLocalX, this.frameAnchorY + this.frameLocalY, this.frameAnchorZ + this.frameLocalZ);
          } else {
             double oldX = precise != null ? precise.oldX() : this.entity.xo;

@@ -180,9 +180,30 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
             state.frameAnchorX = precise.frameAnchorX();
             state.frameAnchorY = precise.frameAnchorY();
             state.frameAnchorZ = precise.frameAnchorZ();
-            state.frameLocalX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (state.frameAnchorX - precise.oldFrameAnchorX()));
-            state.frameLocalY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (state.frameAnchorY - precise.oldFrameAnchorY()));
-            state.frameLocalZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (state.frameAnchorZ - precise.oldFrameAnchorZ()));
+            // 🔧 MCRe 帧架构：帧插值 + 跨锚点归一化（同 Camera——插值在旧帧域，配回旧锚点，
+            //    local 归一化到 [0,1)，锚点差 ≠ 0 的 tick 不再偏移锚点差）。
+            long oldAnchorX = precise.oldFrameAnchorX();
+            long oldAnchorY = precise.oldFrameAnchorY();
+            long oldAnchorZ = precise.oldFrameAnchorZ();
+            double liX = Mth.lerp(partialTicks, precise.oldFrameLocalX(), precise.frameLocalX() + (state.frameAnchorX - oldAnchorX));
+            double liY = Mth.lerp(partialTicks, precise.oldFrameLocalY(), precise.frameLocalY() + (state.frameAnchorY - oldAnchorY));
+            double liZ = Mth.lerp(partialTicks, precise.oldFrameLocalZ(), precise.frameLocalZ() + (state.frameAnchorZ - oldAnchorZ));
+            double flX = Math.floor(liX);
+            double flY = Math.floor(liY);
+            double flZ = Math.floor(liZ);
+            state.frameAnchorX = oldAnchorX + (long)flX;
+            state.frameAnchorY = oldAnchorY + (long)flY;
+            state.frameAnchorZ = oldAnchorZ + (long)flZ;
+            state.frameLocalX = liX - flX;
+            state.frameLocalY = liY - flY;
+            state.frameLocalZ = liZ - flZ;
+            // 🔧 MCRe 帧架构：state.x 权威化到帧链（锚点+局部一次量化）——
+            //    原投影插值链 lerp(xOld, getX()) 是两个量化投影的二次插值（2^53 处阶梯摆动），
+            //    帧和只量化一次；阴影扫描/阴影 piece 相对坐标/标签距离全部与模型同源。
+            //    正常坐标（锚点 0）帧和 = 局部 = 原插值结果，逐位不变。
+            state.x = (double)state.frameAnchorX + state.frameLocalX;
+            state.y = (double)state.frameAnchorY + state.frameLocalY;
+            state.z = (double)state.frameAnchorZ + state.frameLocalZ;
             // 🔧 MCRe 帧架构诊断：玩家实体帧（位置变化才打——与 Camera frame 对比定位两链不同步来源）
             if (entity instanceof net.minecraft.client.player.LocalPlayer
                 && (state.frameAnchorX != STATE_DIAG_LAST_ANCHOR_X || state.frameAnchorZ != STATE_DIAG_LAST_ANCHOR_Z

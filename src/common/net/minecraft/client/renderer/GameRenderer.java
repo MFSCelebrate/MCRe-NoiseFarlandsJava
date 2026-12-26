@@ -416,7 +416,14 @@ public class GameRenderer implements AutoCloseable, TrackedWaypoint.Projector {
                 this.minecraft.level == null ? 0L : this.minecraft.level.getGameTime(),
                 deltaTracker,
                 this.gameRenderState.optionsRenderState.menuBackgroundBlurriness,
-                this.gameRenderState.levelRenderState.cameraRenderState.pos,
+                // 🔧 MCRe 帧架构：GPU 相机基准统一到帧相机（锚点 + 局部）——相机小数进 GPU，
+                //    与实体链（帧相对）同基准，地形不再相对投影阶梯跳变。
+                this.gameRenderState.levelRenderState.cameraRenderState.frameAnchorX,
+                this.gameRenderState.levelRenderState.cameraRenderState.frameAnchorY,
+                this.gameRenderState.levelRenderState.cameraRenderState.frameAnchorZ,
+                this.gameRenderState.levelRenderState.cameraRenderState.frameLocalX,
+                this.gameRenderState.levelRenderState.cameraRenderState.frameLocalY,
+                this.gameRenderState.levelRenderState.cameraRenderState.frameLocalZ,
                 this.gameRenderState.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS
             );
         if (shouldRenderLevel) {

@@ -27,15 +27,44 @@ public class GlobalSettingsUniform implements AutoCloseable {
         final Vec3 cameraPos,
         final boolean useRgss
     ) {
+        this.update(
+            width, height, glintAlpha, gameTime, deltaTracker, menuBlurRadius,
+            Mth.lfloor(cameraPos.x), Mth.lfloor(cameraPos.y), Mth.lfloor(cameraPos.z),
+            cameraPos.x - Mth.lfloor(cameraPos.x),
+            cameraPos.y - Mth.lfloor(cameraPos.y),
+            cameraPos.z - Mth.lfloor(cameraPos.z),
+            useRgss
+        );
+    }
+
+    // 🔧 MCRe 帧架构：帧版 update——GPU 相机基准从「投影相机」换成「帧相机」（锚点 long + 局部 double）。
+    //    投影相机在 2^53 处被 ULP 量化成整数（CameraOffset 恒 0，相机小数进不了 GPU）→ 地形渲染位置阶梯跳变。
+    //    帧锚点 long 精确 + 帧局部 double 精确小数 → 相机小数真正进 GPU。
+    //    CameraBlockPos = 帧锚点的低 32 位（mod 2^32 int 语义，与 ChunkPosition 的绝对低 32 位同语义，
+    //    GLSL int 减法 mod 2^32 天然自洽）；CameraOffset = −帧局部。
+    //    shader 合成：pos = Position + (ChunkPosition − CameraBlockPos) + CameraOffset
+    //               = Position + (区块 − 帧相机)——精确，无阶梯。
+    public void update(
+        final int width,
+        final int height,
+        final double glintAlpha,
+        final long gameTime,
+        final DeltaTracker deltaTracker,
+        final int menuBlurRadius,
+        final long frameAnchorX,
+        final long frameAnchorY,
+        final long frameAnchorZ,
+        final double frameLocalX,
+        final double frameLocalY,
+        final double frameLocalZ,
+        final boolean useRgss
+    ) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             // far lands：相机坐标可能越过 2^31，用 long 计算方块坐标（mod 2^32 的 int 表示），
             // 保证 CameraBlockPos 与 ChunkPosition 的 int 差值在 shader 中自洽。
-            long cameraX = Mth.lfloor(cameraPos.x);
-            long cameraY = Mth.lfloor(cameraPos.y);
-            long cameraZ = Mth.lfloor(cameraPos.z);
             ByteBuffer data = Std140Builder.onStack(stack, UBO_SIZE)
-                .putIVec3((int)cameraX, (int)cameraY, (int)cameraZ)
-                .putVec3((float)(cameraX - cameraPos.x), (float)(cameraY - cameraPos.y), (float)(cameraZ - cameraPos.z))
+                .putIVec3((int)frameAnchorX, (int)frameAnchorY, (int)frameAnchorZ)
+                .putVec3((float)(-frameLocalX), (float)(-frameLocalY), (float)(-frameLocalZ))
                 .putVec2(width, height)
                 .putFloat((float)glintAlpha)
                 .putFloat(((float)(gameTime % 24000L) + deltaTracker.getGameTimeDeltaPartialTick(false)) / 24000.0F)
