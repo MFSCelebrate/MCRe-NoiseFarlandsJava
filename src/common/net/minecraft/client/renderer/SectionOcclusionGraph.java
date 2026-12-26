@@ -26,6 +26,8 @@ import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.ChunkLoadingRenderState;
 import net.minecraft.core.BlockPos;
@@ -117,7 +119,11 @@ public class SectionOcclusionGraph {
             final Frustum frustum,
             final List<SectionRenderDispatcher.RenderSection> visibleSections,
             final List<SectionRenderDispatcher.RenderSection> nearbyVisibleSection) {
-        Frustum offsetFrustum = offsetFrustum(frustum);
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：framed 模式下 frustum 用原点域（prepare(0,0,0)），
+        //    与 Octree 的相机相对 AABB 同域——2^57 处不再折叠。
+        final SectionOcclusionGraph.GraphState graphState = this.currentGraph.get();
+        final boolean framed = graphState.storage().framedCulling;
+        Frustum offsetFrustum = framed ? offsetFrustumFramed(frustum) : offsetFrustum(frustum);
         this.currentGraph.get().storage().sectionTree.visitNodes((node, fullyVisible, depth, isClose) -> {
             SectionRenderDispatcher.RenderSection renderSection = node.getSection();
             if (renderSection != null) {
@@ -211,9 +217,11 @@ public class SectionOcclusionGraph {
                 }
             }
 
-            Frustum offsetFrustum = offsetFrustum(camera.cullFrustum);
+            // 🔧 MCRe：framed 模式下判定用相机相对 AABB（零折叠）——原版用世界域 AABB（2^57 处折叠）
+            final boolean framed = state.storage().framedCulling;
+            Frustum offsetFrustum = framed ? offsetFrustumFramed(camera.cullFrustum) : offsetFrustum(camera.cullFrustum);
             Consumer<SectionRenderDispatcher.RenderSection> onSectionAdded = section -> {
-                if (offsetFrustum.isVisible(section.getBoundingBox())) {
+                if (offsetFrustum.isVisible(framed ? state.storage().framedBox(section) : section.getBoundingBox())) {
                     this.needsFrustumUpdate.set(true);
                 }
             };
@@ -392,6 +400,21 @@ public class SectionOcclusionGraph {
         return new Frustum(frustum).offsetToFullyIncludeCameraCube(8);
     }
 
+    /** 🔧 MCRe「修复 2^57 处的区块条纹之地」：相对域 frustum——planes 原点域 + cam 归零，
+     *  与 Octree 相对 AABB 同域；offset 逻辑在相对域数学精确（原版 2^57 处被 maxAbs 保护跳过）。 */
+    private static Frustum offsetFrustumFramed(final Frustum frustum) {
+        final Frustum framed = new Frustum(frustum);
+        framed.prepare(0.0, 0.0, 0.0);
+        framed.offsetToFullyIncludeCameraCube(8);
+        return framed;
+    }
+
+    /** 🔧 MCRe：开关判定（照 Climate.fixClimateFloatPrecision 模式；config 缺失默认开启修复）。 */
+    private static boolean fixChunkStripeLands() {
+        final WorldMainSettingScreen.FarLandsConfigData config = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
+        return config == null || config.fixChunkStripeLands;
+    }
+
     private boolean isInViewDistance(final SectionPos cameraSectionNode, final SectionPos sectionNode) {
         // 🔧 2^35 突破：long 区块坐标判定（int 版在 2^31 区块处镜像）
         return ChunkTrackingView.isInViewDistance(
@@ -459,11 +482,35 @@ public class SectionOcclusionGraph {
         public final SectionOcclusionGraph.SectionToNodeMap sectionToNodeMap;
         public final Octree sectionTree;
         public final Map<ChunkPos, List<SectionPos>> sectionsWaitingForChunkLoads;
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：剔除链相机相对域模式（构造时固化——开关切换经 allChanged 重建 storage）
+        public final boolean framedCulling;
+        private final long originX;
+        private final long originY;
+        private final long originZ;
 
         public GraphStorage(final ViewArea viewArea) {
             this.sectionToNodeMap = new SectionOcclusionGraph.SectionToNodeMap(viewArea.size());
-            this.sectionTree = new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minSectionY());
+            // 🔧 MCRe：相对域原点 = 相机 section 原点（long 精确）——树内 AABB ∈ 渲染距离内小量级，double 完全精确
+            this.framedCulling = fixChunkStripeLands();
+            this.originX = viewArea.getCameraSectionPos().minBlockXLong();
+            this.originY = viewArea.getCameraSectionPos().minBlockYLong();
+            this.originZ = viewArea.getCameraSectionPos().minBlockZLong();
+            this.sectionTree = this.framedCulling
+                ? new Octree(
+                    viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minSectionY(),
+                    this.originX, this.originY, this.originZ
+                )
+                : new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionCount(), viewArea.minSectionY());
             this.sectionsWaitingForChunkLoads = new HashMap<>();
+        }
+
+        /** 🔧 MCRe：区块的相机相对 AABB（renderOrigin long 精确差 → 小量级零折叠）。 */
+        public AABB framedBox(final SectionRenderDispatcher.RenderSection section) {
+            final long[] o = section.renderOriginLong();
+            final double relX = o[0] - this.originX;
+            final double relY = o[1] - this.originY;
+            final double relZ = o[2] - this.originZ;
+            return new AABB(relX, relY, relZ, relX + 16.0, relY + 16.0, relZ + 16.0);
         }
     }
 

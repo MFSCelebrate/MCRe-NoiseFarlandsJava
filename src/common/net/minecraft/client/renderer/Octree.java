@@ -16,20 +16,51 @@ public class Octree {
     private final long cameraCenterX;
     private final long cameraCenterY;
     private final long cameraCenterZ;
+    // 🔧 MCRe「修复 2^57 处的区块条纹之地」：剔除树坐标系原点（相机方块坐标，long 精确）——
+    //    非零时整棵树的 AABB 全部是「世界 − 原点」的相机相对坐标（小量级，double 精确）。
+    //    2^57 处原版世界域 AABB 的 minX 与 minX+16 折叠成同一 double（ULP=32 > 16 格区块宽）
+    //    → 零宽度盒 → 视锥体边界判定随机 → 不规则区块条纹。相对域根治。
+    private final long originX;
+    private final long originY;
+    private final long originZ;
 
     public Octree(final SectionPos cameraSection, final int renderDistance, final int sectionCountY, final int minSectionY) {
-        this.cameraCenterX = cameraSection.centerXLong();
-        this.cameraCenterY = cameraSection.centerYLong();
-        this.cameraCenterZ = cameraSection.centerZLong();
+        this(cameraSection, renderDistance, sectionCountY, minSectionY, 0L, 0L, 0L);
+    }
+
+    public Octree(
+        final SectionPos cameraSection,
+        final int renderDistance,
+        final int sectionCountY,
+        final int minSectionY,
+        final long originX,
+        final long originY,
+        final long originZ
+    ) {
+        this.originX = originX;
+        this.originY = originY;
+        this.originZ = originZ;
+        this.cameraCenterX = cameraSection.centerXLong() - originX;
+        this.cameraCenterY = cameraSection.centerYLong() - originY;
+        this.cameraCenterZ = cameraSection.centerZLong() - originZ;
         int horizontalSectionCount = renderDistance * 2 + 1;
         int rootSectionCount = Mth.smallestEncompassingPowerOfTwo(Math.max(2, Math.max(horizontalSectionCount, sectionCountY)));
         long sizeInBlocks = (long)rootSectionCount * SectionPos.SECTION_SIZE;
         long horizontalRadiusInBlocks = (long)renderDistance * SectionPos.SECTION_SIZE;
         // 以 section 原点而非中心对齐分割面，保证每个父节点的 AABB 都包住整块子 section。
-        long minX = cameraSection.minBlockXLong() - horizontalRadiusInBlocks;
-        long minY = SectionPos.sectionToBlockCoordLong(minSectionY);
-        long minZ = cameraSection.minBlockZLong() - horizontalRadiusInBlocks;
+        long minX = cameraSection.minBlockXLong() - originX - horizontalRadiusInBlocks;
+        long minY = SectionPos.sectionToBlockCoordLong(minSectionY) - originY;
+        long minZ = cameraSection.minBlockZLong() - originZ - horizontalRadiusInBlocks;
         this.root = new Octree.Branch(new AABB(minX, minY, minZ, minX + sizeInBlocks, minY + sizeInBlocks, minZ + sizeInBlocks));
+    }
+
+    /** 🔧 MCRe：区块的相机相对 AABB（renderOrigin long 精确差 → 小量级，+16 不折叠）。origin=0 时与原版 getBoundingBox 同值。 */
+    private AABB framedBox(final SectionRenderDispatcher.RenderSection section) {
+        final long[] o = section.renderOriginLong();
+        final double relX = o[0] - this.originX;
+        final double relY = o[1] - this.originY;
+        final double relZ = o[2] - this.originZ;
+        return new AABB(relX, relY, relZ, relX + 16.0, relY + 16.0, relZ + 16.0);
     }
 
     public boolean add(final SectionRenderDispatcher.RenderSection section) {
@@ -252,8 +283,9 @@ public class Octree {
             final int closeDistance,
             boolean isClose
         ) {
-            AABB boundingBox = this.section.getBoundingBox();
-            if (skipFrustumCheck || frustum.isVisible(this.getSection().getBoundingBox())) {
+            // 🔧 MCRe：framedBox = 相机相对 AABB（origin=0 时与原版 getBoundingBox 逐位同值）
+            AABB boundingBox = Octree.this.framedBox(this.section);
+            if (skipFrustumCheck || frustum.isVisible(boundingBox)) {
                 isClose = isClose
                     && Octree.this.isClose(
                         boundingBox.minX, boundingBox.minY, boundingBox.minZ, boundingBox.maxX, boundingBox.maxY, boundingBox.maxZ, closeDistance
@@ -263,13 +295,13 @@ public class Octree {
         }
 
         @Override
-        public SectionRenderDispatcher.RenderSection getSection() {
+        public SectionRenderDispatcher.@Nullable RenderSection getSection() {
             return this.section;
         }
 
         @Override
         public AABB getAABB() {
-            return this.section.getBoundingBox();
+            return Octree.this.framedBox(this.section);
         }
     }
 

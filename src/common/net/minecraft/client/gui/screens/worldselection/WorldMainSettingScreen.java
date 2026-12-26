@@ -51,6 +51,8 @@ public class WorldMainSettingScreen extends Screen {
 
     /** 进入界面时「基岩版 条纹之地与切片之地」的值（用于判断是否需要强制重编译区块网格） */
     private final boolean initialEnabledBedrockStripeLands;
+    /** 🔧 MCRe：进入界面时「修复 2^57 处的区块条纹之地」的值（切换需重建渲染窗口/遮挡图 storage） */
+    private final boolean initialFixChunkStripeLands;
 
     // ==================== 布局组件 ====================
     private final LinearLayout scrollContent = LinearLayout.vertical().spacing(6);
@@ -97,6 +99,7 @@ public class WorldMainSettingScreen extends Screen {
         // 🔧 MCRe：从 options.txt 同目录的 farlands_config.json 加载上次保存的全局配置
         this.configData = FarLandsConfigStorage.load(Minecraft.getInstance().gameDirectory);
         this.initialEnabledBedrockStripeLands = this.configData.enabledBedrockStripeLands;
+        this.initialFixChunkStripeLands = this.configData.fixChunkStripeLands;
     }
 
     /** 便捷构造函数：用于主菜单直接打开，无需 WorldCreationContext */
@@ -724,6 +727,12 @@ public class WorldMainSettingScreen extends Screen {
                 () -> this.configData.enabledBedrockStripeLands,
                 val -> this.configData.enabledBedrockStripeLands = val
         ).withInfo(Component.literal("根据携带版 0.6.1 的 TileRenderer 方块表面贴图渲染，逐位一致地还原由 Float 精度丢失带来的纯客户端条纹之地与切片之地"));
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：剔除链相机相对域（默认开启——纯修复不改变正常坐标行为）
+        clientRenderBuilder.addSwitch(
+                Component.literal("修复 2^57 处的区块条纹之地"),
+                () -> this.configData.fixChunkStripeLands,
+                val -> this.configData.fixChunkStripeLands = val
+        ).withInfo(Component.literal("这种条纹之地类似基岩版的变体，它是区块渲染在2^57精度丢失超过32导致的条纹，开启这个按钮后将会修复这种渲染错误"));
         this.scrollContent.addChild(clientRenderBuilder.build().layout(), s -> s.paddingHorizontal(10));
     }
 
@@ -890,6 +899,11 @@ public class WorldMainSettingScreen extends Screen {
         if (cfg.enabledBedrockStripeLands != this.initialEnabledBedrockStripeLands) {
             Minecraft.getInstance().levelExtractor.allChanged();
         }
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：剔除模式在遮挡图 storage 构造时固化——
+        //     切换后强制重建渲染窗口（allChanged → waitAndReset → 新 GraphStorage 读新开关值）
+        if (cfg.fixChunkStripeLands != this.initialFixChunkStripeLands) {
+            Minecraft.getInstance().levelExtractor.allChanged();
+        }
         // 一次性解析为 BigDecimal（自研 DynamicAccuracy 库，无大小限制），避免运行期反复 parse 字符串
         WorldReposition.refresh(new WorldReposition.RepositionConfig(
         cfg.enabledTerrainScaler ? WorldReposition.parseOrFallback(cfg.xWorldScaler, BigDecimal.ONE) : BigDecimal.ONE,
@@ -996,6 +1010,8 @@ public class WorldMainSettingScreen extends Screen {
          * <p>默认关闭（正常世界完全无影响）。
          */
         public boolean enabledBedrockStripeLands = false;
+        /** 🔧 MCRe「修复 2^57 处的区块条纹之地」：剔除链相机相对域（默认开启——纯修复，正常坐标行为不变） */
+        public boolean fixChunkStripeLands = true;
 
         /**
          * 🔧 MCRe「1.18.1 样条外推」（大佬 2026-11-28 派活）。
