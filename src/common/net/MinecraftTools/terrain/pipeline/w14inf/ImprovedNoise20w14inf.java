@@ -68,7 +68,11 @@ public final class ImprovedNoise20w14inf {
     }
 
     private double gradDot(final int x, final int y, final int z, final double dx, final double dy, final double dz) {
-        final int hash = this.p[(z & 255) + this.p[(y & 255) + this.p[x & 255]]];
+        // 🔧 Perlin p[] 三层索引：p 值是有符号 byte（−128..127），每层读后 & 255 转无符号再当索引
+        //    p[p[p[X]+Y]+Z]：X/Y/Z 已在调用方 & 255 过，但 p[] 读出的 byte 必须再 mask
+        final int a = this.p[x & 255] & 255;                    // 第一层：byte → 无符号
+        final int b = this.p[(a + (y & 255)) & 255] & 255;     // 第二层：a + y 可能 > 255 → & 255
+        final int hash = this.p[(b + (z & 255)) & 255] & 255;  // 第三层：b + z 可能 > 255 → & 255
         // 原版 ImprovedNoise 的 12 梯度向量（16 索引 = 12 边 × 正负）
         return switch (hash & 15) {
             case 0 -> dx + dy;
