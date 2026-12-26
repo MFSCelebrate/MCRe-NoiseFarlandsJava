@@ -752,12 +752,13 @@ public class BlockPos extends Vec3i {
 
       @Override
       public long getXAsLong() {
-         return this.wideX == null ? super.getX() : this.wideX.toLongExact();
+         // 🔧 全面宽化：宽坐标超 long 域饱和（永不抛）——精确值走 xExact()
+         return this.wideX == null ? super.getX() : this.wideX.toLongSaturated();
       }
 
       @Override
       public long getZAsLong() {
-         return this.wideZ == null ? super.getZ() : this.wideZ.toLongExact();
+         return this.wideZ == null ? super.getZ() : this.wideZ.toLongSaturated();
       }
 
       @Override
@@ -1127,12 +1128,13 @@ public class BlockPos extends Vec3i {
 
       @Override
       public long getXAsLong() {
-         return this.wideX.toLongExact();
+         // 🔧 全面宽化：宽坐标超 long 域饱和（永不抛）
+         return this.wideX.toLongSaturated();
       }
 
       @Override
       public long getZAsLong() {
-         return this.wideZ.toLongExact();
+         return this.wideZ.toLongSaturated();
       }
 
       @Override

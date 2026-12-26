@@ -73,11 +73,12 @@ public final class ChunkPos {
    }
 
    public long x() {
-      return this.wideX == null ? this.x : this.wideX.toLongExact();
+      // 🔧 全面宽化：宽坐标超 long 域饱和（永不抛）——精确值走 xExact()
+      return this.wideX == null ? this.x : this.wideX.toLongSaturated();
    }
 
    public long z() {
-      return this.wideZ == null ? this.z : this.wideZ.toLongExact();
+      return this.wideZ == null ? this.z : this.wideZ.toLongSaturated();
    }
 
    public IntRefactor256 xExact() {
@@ -195,11 +196,12 @@ public final class ChunkPos {
    }
 
    public long getRegionX() {
-      return this.wideX == null ? this.x >> 5 : this.wideX.shiftRight(5).toLongExact();
+      // 🔧 全面宽化：宽坐标超 long 域饱和（永不抛）
+      return this.wideX == null ? this.x >> 5 : this.wideX.shiftRight(5).toLongSaturated();
    }
 
    public long getRegionZ() {
-      return this.wideZ == null ? this.z >> 5 : this.wideZ.shiftRight(5).toLongExact();
+      return this.wideZ == null ? this.z >> 5 : this.wideZ.shiftRight(5).toLongSaturated();
    }
 
    public ChunkPos region() {
@@ -242,7 +244,11 @@ public final class ChunkPos {
       }
 
       IntRefactor256 targetSection = coordinate(section, wide).addExact(offset >> 4);
-      return SectionPos.sectionToBlockCoord(targetSection, (int)offset & 15).toLongExact();
+      // 🔧 全面宽化（2^63 边界崩溃修复）：toLongExact 在 256bit 值超 signed long 时抛 ArithmeticException
+      //    （玩家 X≈2^63 时区块→方块坐标压线爆栈——Render Frame 崩溃）。
+      //    返回类型 long 是接口契约，超域饱和（永不抛，三坐标类统一原则）；
+      //    精确值走 getBlockXExact（IntRefactor256），消费方可选宽路径。
+      return SectionPos.sectionToBlockCoord(targetSection, (int)offset & 15).toLongSaturated();
    }
 
    public BlockPos getMiddleBlockPosition(final int y) {
