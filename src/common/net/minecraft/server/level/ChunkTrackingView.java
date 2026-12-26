@@ -45,7 +45,18 @@ public interface ChunkTrackingView {
    }
 
    default boolean contains(final ChunkPos pos, final boolean includeNeighbors) {
-      return pos.fitsInInt() && this.contains((int)pos.x(), (int)pos.z(), includeNeighbors);
+      // 🔧 全面宽化（2^59 区块下发断流修复）：原 pos.fitsInInt() 守卫把超 int 区块**恒判 false**——
+      //    Long.MAX 附近区块生成完成但 onChunkReadyToSend 的 contains 判定失败 ⇒ 永不进下发队列
+      //    ⇒ 服务端一直生成、客户端零渲染。
+      //    宽坐标走 long 距离版（Positioned 已实现）；窄坐标走 int 快路径。
+      return pos.fitsInInt()
+         ? this.contains((int)pos.x(), (int)pos.z(), includeNeighbors)
+         : this.containsLong(pos.x(), pos.z(), includeNeighbors);
+   }
+
+   /** 🔧 全面宽化：long 区块坐标查询（宽坐标的 contains 入口——EMPTY 返回 false，Positioned 走宽距离）。 */
+   default boolean containsLong(final long chunkX, final long chunkZ, final boolean includeNeighbors) {
+      return this.contains(new ChunkPos(chunkX, chunkZ), includeNeighbors);
    }
 
    default boolean contains(final int x, final int z) {
@@ -95,9 +106,18 @@ public interface ChunkTrackingView {
 
       @Override
       public boolean contains(final int chunkX, final int chunkZ, final boolean includeNeighbors) {
+         // 🔧 全面宽化：宽 center 也走宽距离（原宽分支 new ChunkPos(int,int) 会把查询坐标窄化丢精度）
          return this.center.fitsInInt()
             ? ChunkTrackingView.isWithinDistance((int)this.center.x(), (int)this.center.z(), this.viewDistance, chunkX, chunkZ, includeNeighbors)
-            : this.contains(new ChunkPos(chunkX, chunkZ), includeNeighbors);
+            : this.contains(new ChunkPos((long)chunkX, (long)chunkZ), includeNeighbors);
+      }
+
+      /** 🔧 全面宽化：long 坐标查询覆写（宽 center 直接走宽距离——不再构造 ChunkPos 绕圈）。 */
+      @Override
+      public boolean containsLong(final long chunkX, final long chunkZ, final boolean includeNeighbors) {
+         return ChunkTrackingView.isWithinDistance(
+            Math.abs(chunkX - this.center.x()), Math.abs(chunkZ - this.center.z()), this.viewDistance, includeNeighbors
+         );
       }
 
       @Override

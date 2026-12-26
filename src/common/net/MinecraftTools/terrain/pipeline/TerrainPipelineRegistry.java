@@ -41,6 +41,7 @@ public final class TerrainPipelineRegistry {
         register(MCBedrockGenPipeline.INSTANCE);
         register(MCVanilla1_18_1Pipeline.INSTANCE);
         register(MCBedrock0601GenPipeline.INSTANCE);
+        register(MC20w14infPipeline.INSTANCE);
     }
 
     private TerrainPipelineRegistry() {

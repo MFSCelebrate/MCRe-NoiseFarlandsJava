@@ -151,18 +151,34 @@ public final class ChunkPos {
 
    @Override
    public boolean equals(final Object obj) {
-      return this == obj
-         || obj instanceof ChunkPos other
-            && this.x == other.x
-            && this.z == other.z
-            && Objects.equals(this.wideX, other.wideX)
-            && Objects.equals(this.wideZ, other.wideZ);
+      // 🔧 全面宽化（2^59 区块 ticket 断链修复）：宽/窄双形态必须按【坐标值】等价——
+      //    旧版要求 wideX/wideZ 也相等 ⇒ 同一坐标的窄形态与宽形态互不相等 ⇒
+      //    ticket 图（HashMap<ChunkPos,...>）里玩家位置查不到 ⇒ PLAYER_LOADING 落不到玩家区块
+      //    ⇒ 区块停在 FULL 以下（生成但不加载）⇒ 不下发 + /setblock 报未加载。
+      //    统一按 long 值比较（wide 载体只是 256bit 精度扩展，坐标语义相同）；
+      //    真 256bit 精确比较走 xExact().equals(other.xExact())。
+      if (this == obj) {
+         return true;
+      }
+      if (!(obj instanceof ChunkPos other)) {
+         return false;
+      }
+      if (this.x != other.x || this.z != other.z) {
+         return false;
+      }
+      // long 值相同时才需要看 wide 载体（都在 long 域外才有区别）
+      if (this.wideX == null && this.wideZ == null && other.wideX == null && other.wideZ == null) {
+         return true;
+      }
+      return this.xExact().equals(other.xExact()) && this.zExact().equals(other.zExact());
    }
 
    @Override
    public int hashCode() {
-      int lowHash = hash(this.x, this.z);
-      return this.wideX == null && this.wideZ == null ? lowHash : (31 * lowHash + Objects.hashCode(this.wideX)) * 31 + Objects.hashCode(this.wideZ);
+      // 🔧 全面宽化：hashCode 与 equals 的「按值等价」契约对齐——
+      //    窄形态与宽形态（同坐标值）必须同 hash：一律用 long 值 hash（wide 载体不参与）。
+      //    256bit 值超出 long 的两个不同坐标可能同 hash——equals 的 xExact 比较兜底正确性。
+      return hash(this.x, this.z);
    }
 
    public static int hash(final long x, final long z) {

@@ -349,7 +349,7 @@ public class WorldMainSettingScreen extends Screen {
                 },
                 this.configData.farlandsStyle
         )
-                .withInfo(Component.literal("§e控制边境之地的样式\n§fJava 1.18.1: 通过修改密度函数范围，模拟1.18.1的穿孔式边境之地\nJava 1.18.2~26.2: 类似高原地形，从溢出开始形成巨大高墙\nJava 26.3+: 从X/Z ±2812332开始，地形逐渐过渡为虚无\nBedrock 0.6.1: 逐位一致地还原 PE 0.6.1 生成器，基于泄露的携带版源码\nBedrock Edition: 模拟基岩版1.17.20之后的边境之地"))
+                .withInfo(Component.literal("§e控制边境之地的样式\n§fJava 1.18.1: 通过修改密度函数范围，模拟1.18.1的穿孔式边境之地\nJava 1.18.2~26.2: 类似高原地形，从溢出开始形成巨大高墙\nJava 26.3+: 从X/Z ±2812332开始，地形逐渐过渡为虚无\nBedrock 0.6.1: 逐位一致地还原 PE 0.6.1 生成器，基于泄露的携带版源码\nBedrock Edition: 模拟基岩版1.17.20之后的边境之地\nJava 20w14infinite: 生成愚人节版本的 2147483644 个维度，包含特殊的彩蛋维度，地形按世界种子生成"))
                 .withValues(farlandsStyleValues)
                 .create(0, 0, CONTENT_WIDTH - 20, 20,
                         Component.literal("边境之地样式"),
