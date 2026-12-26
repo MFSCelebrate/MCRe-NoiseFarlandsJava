@@ -85,10 +85,14 @@ public final class MultiNoiseBiomeSource20w14inf {
     }
 
     private float getFitness(final Object biome, final ClimateParameters target) {
-        return this.biomePoints.get(biome).stream()
-            .mapToObj(target::fitness)
-            .min(Float::compare)
-            .orElse(Float.POSITIVE_INFINITY);
+        float best = Float.POSITIVE_INFINITY;
+        for (final ClimateParameters params : this.biomePoints.get(biome)) {
+            final float fit = params.fitness(target);
+            if (fit < best) {
+                best = fit;
+            }
+        }
+        return best;
     }
 
     public List<ClimateParameters> climateParamsFor(final Object biome) {

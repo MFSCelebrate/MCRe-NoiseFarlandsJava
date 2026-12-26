@@ -1,5 +1,7 @@
 package net.MinecraftTools.terrain.pipeline.w14inf;
 
+import java.util.Random;
+
 import net.minecraft.util.Mth;
 import net.minecraft.util.KeyDispatchDataCodec;
 import com.mojang.serialization.MapCodec;
@@ -35,13 +37,11 @@ public final class TerrainDensity20w14inf implements DensityFunction.SimpleFunct
     private final PerlinNoise20w14inf mainNoise;
     private final PerlinNoise20w14inf surfaceNoise;
     private final PerlinNoise20w14inf depthNoise;
-    private final MultiNoiseBiomeSource20w14inf biomeSource;
     private final int seaLevel;
     private final W14infDimensionParams.GeneratorKind generatorKind;
 
     public TerrainDensity20w14inf(
         final long seed,
-        final MultiNoiseBiomeSource20w14inf biomeSource,
         final int seaLevel,
         final W14infDimensionParams.GeneratorKind generatorKind
     ) {
@@ -51,16 +51,15 @@ public final class TerrainDensity20w14inf implements DensityFunction.SimpleFunct
         this.mainNoise = new PerlinNoise20w14inf(random, java.util.stream.IntStream.rangeClosed(-7, 0).boxed().toList());
         this.surfaceNoise = new PerlinNoise20w14inf(random, java.util.stream.IntStream.rangeClosed(-3, 0).boxed().toList());
         this.depthNoise = new PerlinNoise20w14inf(random, java.util.stream.IntStream.rangeClosed(-15, 0).boxed().toList());
-        this.biomeSource = biomeSource;
         this.seaLevel = seaLevel;
         this.generatorKind = generatorKind;
     }
 
     @Override
     public double compute(final DensityFunction.FunctionContext ctx) {
-        final int blockX = ctx.blockX();
-        final int blockY = ctx.blockY();
-        final int blockZ = ctx.blockZ();
+        final int blockX = (int) ctx.blockX();
+        final int blockY = (int) ctx.blockY();
+        final int blockZ = (int) ctx.blockZ();
 
         // 1.15 采样域：noiseX/Z = quart（块坐标/4），noiseY = blockY / 8（chunkHeight=8）
         final int noiseX = Math.floorDiv(blockX, 4);

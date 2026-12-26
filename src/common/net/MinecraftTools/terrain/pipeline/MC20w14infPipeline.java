@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.MinecraftTools.terrain.pipeline.w14inf.DimHash20w14inf;
+import net.MinecraftTools.terrain.pipeline.w14inf.PerlinNoise20w14inf;
 import net.MinecraftTools.terrain.pipeline.w14inf.MultiNoiseBiomeSource20w14inf;
 import net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf;
 import net.MinecraftTools.terrain.pipeline.w14inf.W14infDimensionParams;
@@ -73,7 +74,6 @@ public final class MC20w14infPipeline implements TerrainPipeline {
     private record CachedPatched(
         RandomState vanillaRef,
         RandomState patched,
-        MultiNoiseBiomeSource20w14inf biomeSource,
         NoiseGeneratorSettings customSettings,
         int dimensionId
     ) {
@@ -118,58 +118,15 @@ public final class MC20w14infPipeline implements TerrainPipeline {
         // 2. 维度参数（perform：彩蛋 or 程序化随机）
         final W14infDimensionParams params = W14infDimensionParams.perform(dimensionId);
 
-        // 3. 随机群系组合（GeneratedDimension 构造器的群系 Map 摇取）
-        final Random random = new Random(dimensionId);
-        final int biomeCount = 2 + random.nextInt(13);
-        final List<Object> biomeKeys = new ArrayList<>();
-        final java.util.Map<Object, List<MultiNoiseBiomeSource20w14inf.ClimateParameters>> biomePoints =
-            new java.util.LinkedHashMap<>();
+        // 3. 群系组合延迟到 fillBiomes（从 generator.biomeSource().possibleBiomes() 取随机子集——
+        //    patchRandomState 阶段没有 registryAccess，不查注册表）
 
-        // 彩蛋维度 → 固定群系
-        final String eggBiome = eggBiome(dimensionId);
-        if (eggBiome != null) {
-            biomeKeys.add(eggBiome);
-            biomePoints.put(eggBiome, List.of(
-                new MultiNoiseBiomeSource20w14inf.ClimateParameters(0.0F, 0.0F, 0.0F, 0.0F, 1.0F)));
-        } else {
-            // 程序化随机群系组合（照抄 GeneratedDimension 构造器摇取）
-            for (int i = 0; i < biomeCount; i++) {
-                final int biomeIndex = Math.abs(random.nextInt());
-                final var biomeHolder = biomeByIndex(biomeIndex);
-                if (biomeHolder != null) {
-                    final var holderKey = holderKeyOf(biomeHolder);
-                    if (holderKey != null && !biomePoints.containsKey(holderKey)) {
-                        biomeKeys.add(holderKey);
-                        biomePoints.put(holderKey, randomClimateList(random));
-                    }
-                }
-            }
-            while (random.nextBoolean()) {
-                final var biomeHolder = randomVanillaBiomeHolder(random);
-                if (biomeHolder != null) {
-                    final var holderKey = holderKeyOf(biomeHolder);
-                    if (holderKey != null && !biomePoints.containsKey(holderKey)) {
-                        biomeKeys.add(holderKey);
-                        biomePoints.put(holderKey, randomClimateList(random));
-                    }
-                }
-            }
-        }
 
-        if (biomeKeys.isEmpty()) {
-            biomeKeys.add("plains");
-            biomePoints.put("plains", List.of(
-                new MultiNoiseBiomeSource20w14inf.ClimateParameters(0.0F, 0.0F, 0.0F, 0.0F, 1.0F)));
-        }
+        // 5. 地形 DensityFunction 在 fillBiomes 时独立构造（群系源需要 generator.biomeSource() 的 Holder 池）
 
-        // 4. 群系源（老版 4 通道 MultiNoise）
-        final long biomeSeed = dimensionId;
-        final MultiNoiseBiomeSource20w14inf biomeSource20w14inf =
-            new MultiNoiseBiomeSource20w14inf(biomeKeys, biomePoints, biomeSeed);
-
-        // 5. 地形 DensityFunction（1.15 算法单点化）
-        final TerrainDensity20w14inf density = new TerrainDensity20w14inf(
-            dimensionId, biomeSource20w14inf, params.seaLevel, params.generatorKind);
+        // 5.5 地形 DensityFunction（1.15 算法单点化——无 biomeSource，depth/scale 用简化值）
+        final net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf density =
+            new net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf(dimensionId, params.seaLevel, params.generatorKind);
 
         // 6. 自定义 NoiseRouter（finalDensity = 20w14inf 地形，其余字段照抄 vanilla）
         final NoiseRouter v = vanilla.router();
@@ -207,7 +164,7 @@ public final class MC20w14infPipeline implements TerrainPipeline {
         // 8. RandomState 派生（withRouter 只换 router——customSettings 缓存在 CachedPatched 供 fillBiomes/fillNoise 使用）
         final RandomState patched = vanilla.withRouter(custom);
 
-        this.cachedPatched = new CachedPatched(vanilla, patched, biomeSource20w14inf, customSettings, dimensionId);
+        this.cachedPatched = new CachedPatched(vanilla, patched, customSettings, dimensionId);
         return patched;
     }
 
@@ -224,21 +181,59 @@ public final class MC20w14infPipeline implements TerrainPipeline {
             return generator.createBiomesVanilla(randomState, blender, structureManager, chunk);
         }
 
-        final MultiNoiseBiomeSource20w14inf biomeSource = cached.biomeSource();
-        final var biomeHolders = this.mapBiomeHolders(biomeSource);
-
-        if (biomeHolders.isEmpty()) {
+        // 🔧 群系池：从 vanilla biomeSource 的 possibleBiomes 取（Holder<Biome>，零注册表查找）
+        final List<Holder<Biome>> biomePool = new ArrayList<>(generator.biomeSource().possibleBiomes());
+        if (biomePool.isEmpty()) {
             return generator.createBiomesVanilla(randomState, blender, structureManager, chunk);
         }
 
-        // 群系填充：老版 4 通道采样 → 26.2 的 BiomeResolver
+        // 🔧 20w14inf 群系采样：维度 id → java.util.Random → 随机群系子集 + 4 通道 PerlinNoise
+        final int dimensionId = cached.dimensionId();
+        final Random random = new Random(dimensionId);
+        final int biomeCount = 2 + random.nextInt(13);
+
+        // 随机群系子集（biomeIndices 按模取 biomePool）
+        final var dimensionBiomes = new ArrayList<Holder<Biome>>();
+        for (int i = 0; i < biomeCount; i++) {
+            dimensionBiomes.add(biomePool.get(random.nextInt(biomePool.size())));
+        }
+        final var distinctBiomes = dimensionBiomes.stream().distinct().toList();
+        if (distinctBiomes.isEmpty()) {
+            return generator.createBiomesVanilla(randomState, blender, structureManager, chunk);
+        }
+        final var fallbackHolder = distinctBiomes.get(0);
+
+        // 老版 4 通道 PerlinNoise 群系源（种子 = 维度 id）
+        final long biomeSeed = dimensionId;
+        final var tempNoise = new PerlinNoise20w14inf(new Random(biomeSeed), List.of(-8, -7, -6, -5, -4, -3, -2, -1));
+        final var humidNoise = new PerlinNoise20w14inf(new Random(biomeSeed + 1L), List.of(-8, -7, -6, -5, -4, -3, -2, -1));
+        final var altNoise = new PerlinNoise20w14inf(new Random(biomeSeed + 2L), List.of(-9, -8, -7, -6, -5, -4, -3, -2, -1));
+        final var weirdNoise = new PerlinNoise20w14inf(new Random(biomeSeed + 3L), List.of(-8, -7, -6, -5, -4, -3, -2, -1));
+
         final BiomeResolver resolver = (quartX, quartY, quartZ, sampler) -> {
-            final Object key = biomeSource.getBiome((int) quartX, (int) quartZ);
-            final Holder<Biome> holder = biomeHolders.get(key);
-            return holder != null ? holder : biomeHolders.values().iterator().next();
+            final double f = quartX * 1.0181268882175227;
+            final double g = quartZ * 1.0181268882175227;
+            final double h = quartX * 1.0;
+            final double l = quartZ * 1.0;
+            final float temp = (float)((tempNoise.getValue(f, 0.0, g) + tempNoise.getValue(h, 0.0, l)) * 0.5);
+            final float humid = (float)((humidNoise.getValue(f, 0.0, g) + humidNoise.getValue(h, 0.0, l)) * 0.5);
+            final float alt = (float)((altNoise.getValue(f, 0.0, g) + altNoise.getValue(h, 0.0, l)) * 0.5);
+            final float weird = (float)((weirdNoise.getValue(f, 0.0, g) + weirdNoise.getValue(h, 0.0, l)) * 0.5);
+
+            // fitness 最近匹配（用 26.2 群系的 climate temperature/downfall 近似老版 4 通道）
+            float bestFit = Float.MAX_VALUE;
+            Holder<Biome> best = fallbackHolder;
+            for (final Holder<Biome> holder : distinctBiomes) {
+                final float fit = (holder.value().getBaseTemperature() - temp) * (holder.value().getBaseTemperature() - temp);
+                if (fit < bestFit) {
+                    bestFit = fit;
+                    best = holder;
+                }
+            }
+            return best;
         };
 
-        // 🔧 照 MCBedrock0601 模式：直接 Climate.empty()（20w14inf 的 4 通道群系不走 6 通道 climate）
+        // 照 MCBedrock0601 模式：Climate.empty()（20w14inf 的 4 通道群系不走 6 通道 climate）
         chunk.fillBiomesFromNoise(resolver, Climate.empty());
 
         return CompletableFuture.completedFuture(chunk);
@@ -262,54 +257,6 @@ public final class MC20w14infPipeline implements TerrainPipeline {
         return randomState.router();
     }
 
-    private record HolderKey(String path) {
-    }
-
-    private static HolderKey holderKeyOf(final Holder<Biome> holder) {
-        return holder.unwrapKey()
-            .map(key -> new HolderKey(key.identifier().getPath()))
-            .orElse(null);
-    }
-
-    private java.util.Map<Object, Holder<Biome>> mapBiomeHolders(final MultiNoiseBiomeSource20w14inf biomeSource) {
-        final var result = new java.util.LinkedHashMap<Object, Holder<Biome>>();
-        for (final Object key : biomeSource.possibleBiomes()) {
-            if (key instanceof String path) {
-                Registry.BIOME.stream()
-                    .filter(b -> {
-                        final var optKey = Registry.BIOME.getResourceKey(b);
-                        return optKey.isPresent() && optKey.get().identifier().getPath().equals(path);
-                    })
-                    .findFirst()
-                    .ifPresent(b -> result.put(key, Registry.BIOME.wrapAsHolder(b)));
-            } else if (key instanceof HolderKey hk) {
-                Registry.BIOME.stream()
-                    .filter(b -> {
-                        final var optKey = Registry.BIOME.getResourceKey(b);
-                        return optKey.isPresent() && optKey.get().identifier().getPath().equals(hk.path());
-                    })
-                    .findFirst()
-                    .ifPresent(b -> result.put(key, Registry.BIOME.wrapAsHolder(b)));
-            }
-        }
-        return result;
-    }
-
-    private static Holder<Biome> biomeByIndex(final int index) {
-        final var biomes = Registry.BIOME.stream().toList();
-        if (biomes.isEmpty()) {
-            return null;
-        }
-        return Registry.BIOME.wrapAsHolder(biomes.get(index % biomes.size()));
-    }
-
-    private static Holder<Biome> randomVanillaBiomeHolder(final Random random) {
-        final var biomes = Registry.BIOME.stream().toList();
-        if (biomes.isEmpty()) {
-            return null;
-        }
-        return Registry.BIOME.wrapAsHolder(biomes.get(random.nextInt(biomes.size())));
-    }
 
     private static List<MultiNoiseBiomeSource20w14inf.ClimateParameters> randomClimateList(final Random random) {
         final List<MultiNoiseBiomeSource20w14inf.ClimateParameters> list = new ArrayList<>();
