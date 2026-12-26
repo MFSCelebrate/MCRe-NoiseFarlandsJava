@@ -88,18 +88,24 @@ public final class SectionPos implements Comparable<SectionPos> {
    }
 
    public static SectionPos of(final EntityAccess entity) {
-      // 🔧 256bit 坐标链：宽坐标实体的 section——原走 blockPosition()（getX() 饱和 int 构造的
-      //    「假窄 BlockPos」）⇒ ticket 中心镜像到 2^31 格附近 ⇒ 生成调度/下发全在饱和位置。
-      //    改走 Entity 的 double 坐标（2^34 的 double 精度足够）——区块坐标在 int 内走 narrow 即可。
+      // 🔧 全面宽化（2^59 区块 far chunk 修复）：**禁止经 double**——
+      //    旧实现「Mth.lfloor(entityImpl.getX())」在 [2^62, 2^63) 的 double ULP=1024，
+      //    量化误差最高 ±512 格 ⇒ 区块中心偏 −9 区块（writeRadius=8 之外）⇒
+      //    feature 写入（long 精确 origin）全部落入 far chunk ⇒ 4096 次拒绝/矿脉刷爆日志 + 卡线程。
+      //    精确路径：precise 256 位坐标 → blockToSectionCoord（shiftRight 4）→ 宽 ChunkPos 载体；
+      //    无 precise 的实体走 blockPosition()（缓存 BlockPos，世界域 long 精确）。
       if (entity instanceof final Entity entityImpl) {
-         final long blockX = Mth.lfloor(entityImpl.getX());
-         final long blockZ = Mth.lfloor(entityImpl.getZ());
-         if (blockX < -2147483648L || blockX > 2147483647L || blockZ < -2147483648L || blockZ > 2147483647L) {
-            // 区块坐标超 int 域（>±2^35 格）：走 wideChunk 载体
-            return of(ChunkPos.containing(BlockPos.of(blockX, (int) entityImpl.getY(), blockZ)),
-                SectionPos.blockToSectionCoord((int) entityImpl.getY()));
+         final net.MinecraftTools.precision.PrecisePosition precise = entityImpl.getPrecisePosition();
+         if (precise != null) {
+            // toBigInteger 返回自研库类型——toByteArray(补码) 桥接 java.math 后进 IntRefactor256
+            final IntRefactor256 blockX256 = IntRefactor256.of(new java.math.BigInteger(precise.exactX().toBigInteger().toByteArray()));
+            final IntRefactor256 blockZ256 = IntRefactor256.of(new java.math.BigInteger(precise.exactZ().toBigInteger().toByteArray()));
+            final IntRefactor256 sectionX = SectionPos.blockToSectionCoord(blockX256);
+            final IntRefactor256 sectionZ = SectionPos.blockToSectionCoord(blockZ256);
+            final int sectionY = SectionPos.blockToSectionCoord((int) entityImpl.getY());
+            return of(ChunkPos.containing(sectionX, sectionZ), sectionY);
          }
-         return new SectionPos((int) (blockX >> 4), SectionPos.blockToSectionCoord((int) entityImpl.getY()), (int) (blockZ >> 4));
+         return of(entityImpl.blockPosition());
       }
       return of(entity.blockPosition());
    }
