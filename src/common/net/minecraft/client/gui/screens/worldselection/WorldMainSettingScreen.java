@@ -339,6 +339,7 @@ public class WorldMainSettingScreen extends Screen {
                     case "Java-1.18.2+" -> Component.literal("Java Edition 1.18.2~26.2");
                     case "Java-1.18.1" -> Component.literal("Java Edition 1.18.1");
                     case "Java-26.3+" -> Component.literal("Java Edition 26.3+");
+                    case "Java-20w14inf" -> Component.literal("Java Edition 20w14infinite");
                     case "Bedrock-0.6.1" -> Component.literal("Bedrock Edition 0.6.1");
                     case "Bedrock-Edition" -> Component.literal("Bedrock Edition 1.17.20+");
                     // 🔧 新注册管线：自动显示 displayName()（注册表查不到再显示原文）
