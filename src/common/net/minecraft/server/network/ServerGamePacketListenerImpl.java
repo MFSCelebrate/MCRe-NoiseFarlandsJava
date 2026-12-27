@@ -548,6 +548,13 @@ public class ServerGamePacketListenerImpl
     @Override
     public void handleAcceptTeleportPacket(final ServerboundAcceptTeleportationPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        // 🔧 诊断（临时）：客户端传送确认到达情况
+        LOGGER.info(
+            "[MCRe-diag] acceptTeleport: pkgId={} awaitingTeleport={} awaitingPosSet={}",
+            packet.getId(),
+            this.awaitingTeleport,
+            this.awaitingPositionFromClient != null
+        );
         if (packet.getId() == this.awaitingTeleport) {
             if (this.awaitingPositionFromClient == null) {
                 this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"));
@@ -1313,6 +1320,15 @@ public class ServerGamePacketListenerImpl
     @Override
     public void handlePlayerAction(final ServerboundPlayerActionPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        // 🔧 诊断（临时）：挖掘/交互动作包到达情况
+        LOGGER.info(
+            "[MCRe-diag] playerAction: action={} pos={} awaitingTeleport={} clientLoaded={} timer={}",
+            packet.getAction(),
+            packet.getPos(),
+            this.awaitingPositionFromClient != null,
+            this.hasClientLoaded(),
+            this.clientLoadedTimeoutTimer
+        );
         if (this.hasClientLoaded()) {
             BlockPos pos = packet.getPos();
             this.player.resetLastActionTime();
@@ -1383,6 +1399,23 @@ public class ServerGamePacketListenerImpl
     @Override
     public void handleUseItemOn(final ServerboundUseItemOnPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        // 🔧 诊断（临时）：交互包到达 + 全部门状态
+        {
+            final BlockPos diagPos = packet.getHitResult().getBlockPos();
+            LOGGER.info(
+                "[MCRe-diag] useItemOn: pos={} awaitingTeleport={} clientLoaded={} timer={} range={} mayInteract={} spawnProt={} player=({},{},{})",
+                diagPos,
+                this.awaitingPositionFromClient != null,
+                this.hasClientLoaded(),
+                this.clientLoadedTimeoutTimer,
+                this.player.isWithinBlockInteractionRange(diagPos, 1.0),
+                this.player.level().mayInteract(this.player, diagPos),
+                this.server.isUnderSpawnProtection(this.player.level(), diagPos, this.player),
+                (long) this.player.getX(),
+                (long) this.player.getY(),
+                (long) this.player.getZ()
+            );
+        }
         if (this.hasClientLoaded()) {
             this.ackBlockChangesUpTo(packet.getSequence());
             ServerLevel level = this.player.level();
