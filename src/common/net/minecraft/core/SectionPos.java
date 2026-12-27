@@ -100,10 +100,13 @@ public final class SectionPos implements Comparable<SectionPos> {
             // toBigInteger 返回自研库类型——toByteArray(补码) 桥接 java.math 后进 IntRefactor256
             final IntRefactor256 blockX256 = IntRefactor256.of(new java.math.BigInteger(precise.exactX().toBigInteger().toByteArray()));
             final IntRefactor256 blockZ256 = IntRefactor256.of(new java.math.BigInteger(precise.exactZ().toBigInteger().toByteArray()));
-            final IntRefactor256 sectionX = SectionPos.blockToSectionCoord(blockX256);
-            final IntRefactor256 sectionZ = SectionPos.blockToSectionCoord(blockZ256);
+            // 🔧 双重除修复（2026-12-27 ticket 中心错位破案）：containing(256,256) 内部就是
+            //    blockToSectionCoord（方块→区块），必须传【方块坐标】——旧版先手动除成区块坐标
+            //    再传 ⇒ containing 再除一次 ⇒ 玩家 section 从 (-38,4,-18) 缩到 (-3,4,-2) ⇒
+            //    玩家 ticket/tracking view 中心错位（生成围绕错误中心 + 玩家周围区块降级无法交互）。
+            //    ⚠ 2^59 far chunk 场景当时未暴露：大坐标双重除后仍是大数，feature 写入宽化目的"看似"达成。
             final int sectionY = SectionPos.blockToSectionCoord((int) entityImpl.getY());
-            return of(ChunkPos.containing(sectionX, sectionZ), sectionY);
+            return of(ChunkPos.containing(blockX256, blockZ256), sectionY);
          }
          return of(entityImpl.blockPosition());
       }
