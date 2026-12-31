@@ -36,9 +36,9 @@ public final class BedrockOverworldBackend {
     public final BedrockCarvers carvers;
 
     private final BedrockBiomeTree biomeTree = BedrockBiomeTree.overworld();
-    private final Map<Long, BedrockCornerColumns.CornerColumns> cornersCache = new HashMap<>();
-    private final Map<Long, int[]> biomeSamplesCache = new HashMap<>();
-    private final Map<Long, int[]> surfaceTileCache = new HashMap<>();
+    private final Map<Long, BedrockCornerColumns.CornerColumns> cornersCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Long, int[]> biomeSamplesCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Long, int[]> surfaceTileCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BedrockOverworldBackend(final long seed) {
         this.seed = seed;

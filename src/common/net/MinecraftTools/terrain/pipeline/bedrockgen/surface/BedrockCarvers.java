@@ -116,8 +116,8 @@ public final class BedrockCarvers {
     private final int[] flags = new int[65536];
     private final int sandstone;
     private final int grass;
-    private final Map<Long, Plan> planCache = new HashMap<>();
-    private final Map<Long, Plan[]> tileCache = new HashMap<>();
+    private final Map<Long, Plan> planCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Long, Plan[]> tileCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static float sin(final float a) {
         return (float) Math.sin(a);

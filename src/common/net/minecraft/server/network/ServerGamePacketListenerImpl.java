@@ -455,6 +455,13 @@ public class ServerGamePacketListenerImpl
         // 🔧 256bit 坐标链：玩家所在区块未加载 ⇒ 忽略载具移动包（与 handleMovePlayer 同款冻结）
         // 🔧 死锁破案修复（2026-12-12）：同 handleMovePlayer——冻结内保留区块加载中心同步
         if (this.player.touchingUnloadedChunk()) {
+            if ((this.player.tickCount & 0xFF) == 0) {
+                LOGGER.warn("[MCRe-diag] moveFrozen: player=({},{},{}) chunk=({},{}) chunkNow={} lastSection={} section={}",
+                    (long) this.player.getX(), (long) this.player.getY(), (long) this.player.getZ(),
+                    this.player.chunkPosition().x(), this.player.chunkPosition().z(),
+                    this.player.level().getChunkSource().getChunkNow(this.player.chunkPosition()) != null,
+                    this.player.getLastSectionPos(), SectionPos.of(this.player));
+            }
             if (!SectionPos.of(this.player).equals(this.player.getLastSectionPos())) {
                 this.player.level().getChunkSource().move(this.player);
             }
@@ -549,7 +556,7 @@ public class ServerGamePacketListenerImpl
     public void handleAcceptTeleportPacket(final ServerboundAcceptTeleportationPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         // 🔧 诊断（临时）：客户端传送确认到达情况
-        LOGGER.info(
+        LOGGER.warn(
             "[MCRe-diag] acceptTeleport: pkgId={} awaitingTeleport={} awaitingPosSet={}",
             packet.getId(),
             this.awaitingTeleport,
@@ -1099,6 +1106,13 @@ public class ServerGamePacketListenerImpl
         //    move() 用服务端当前位置更新中心（ChunkMap.move 内部自带 positionChanged diff）；
         //    这里仅在玩家 section 变化时调用，避免每个移动包都做 O(实体数) 遍历。
         if (this.player.touchingUnloadedChunk()) {
+            if ((this.player.tickCount & 0xFF) == 0) {
+                LOGGER.warn("[MCRe-diag] moveFrozen: player=({},{},{}) chunk=({},{}) chunkNow={} lastSection={} section={}",
+                    (long) this.player.getX(), (long) this.player.getY(), (long) this.player.getZ(),
+                    this.player.chunkPosition().x(), this.player.chunkPosition().z(),
+                    this.player.level().getChunkSource().getChunkNow(this.player.chunkPosition()) != null,
+                    this.player.getLastSectionPos(), SectionPos.of(this.player));
+            }
             if (!SectionPos.of(this.player).equals(this.player.getLastSectionPos())) {
                 this.player.level().getChunkSource().move(this.player);
             }
@@ -1321,7 +1335,7 @@ public class ServerGamePacketListenerImpl
     public void handlePlayerAction(final ServerboundPlayerActionPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         // 🔧 诊断（临时）：挖掘/交互动作包到达情况
-        LOGGER.info(
+        LOGGER.warn(
             "[MCRe-diag] playerAction: action={} pos={} awaitingTeleport={} clientLoaded={} timer={}",
             packet.getAction(),
             packet.getPos(),
@@ -1402,7 +1416,7 @@ public class ServerGamePacketListenerImpl
         // 🔧 诊断（临时）：交互包到达 + 全部门状态
         {
             final BlockPos diagPos = packet.getHitResult().getBlockPos();
-            LOGGER.info(
+            LOGGER.warn(
                 "[MCRe-diag] useItemOn: pos={} awaitingTeleport={} clientLoaded={} timer={} range={} mayInteract={} spawnProt={} player=({},{},{})",
                 diagPos,
                 this.awaitingPositionFromClient != null,

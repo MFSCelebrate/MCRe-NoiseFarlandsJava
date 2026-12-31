@@ -48,7 +48,7 @@ public final class BedrockBlocks {
     public static final int SUPPORT_PLACED = 19;
 
     private static final Map<String, Integer> IDS = new HashMap<>();
-    private static final List<String> NAMES = new ArrayList<>();
+    private static final List<String> NAMES = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final Map<String, Integer> STATE_IDS = new HashMap<>();
     private static int nextId = 1;
 
@@ -63,7 +63,7 @@ public final class BedrockBlocks {
     private static final List<List<String>> DENIED_NAMES = new ArrayList<>();
 
     private static final Map<String, int[]> TAGS = new HashMap<>(); // name → tags 位
-    private static final Map<Integer, int[]> ENTRY_CACHE = new HashMap<>();
+    private static final Map<Integer, int[]> ENTRY_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
         NAMES.add("minecraft:air"); // id 0
