@@ -47,15 +47,15 @@ public final class BedrockPerlinSimplex {
         return sum;
     }
 
-    public float[] region(final int chunkX, final int chunkZ) {
+    public float[] region(final long chunkX, final long chunkZ) {
         return this.region(chunkX, chunkZ, 0.125f);
     }
 
-    public float[] region(final int chunkX, final int chunkZ, final float scale) {
+    public float[] region(final long chunkX, final long chunkZ, final float scale) {
         final float[] buffer = new float[256];
         float frequency = 1.0f;
         for (final BedrockSurfaceSimplex l : this.levels) {
-            l.addRegion(buffer, (float) (chunkX * 16), (float) (chunkZ * 16), frequency * scale, 0.55f / frequency);
+            l.addRegion(buffer, (float) (chunkX * 16L), (float) (chunkZ * 16L), frequency * scale, 0.55f / frequency);
             frequency *= 0.5f;
         }
         return buffer;

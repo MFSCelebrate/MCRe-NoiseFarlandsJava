@@ -3,6 +3,7 @@ package net.MinecraftTools.terrain.pipeline.bedrockgen.terrain;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockAquiferSampler;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockCornerColumns;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
@@ -36,9 +37,9 @@ public final class BedrockOverworldBackend {
     public final BedrockCarvers carvers;
 
     private final BedrockBiomeTree biomeTree = BedrockBiomeTree.overworld();
-    private final Map<Long, BedrockCornerColumns.CornerColumns> cornersCache = new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<Long, int[]> biomeSamplesCache = new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<Long, int[]> surfaceTileCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ChunkKey, BedrockCornerColumns.CornerColumns> cornersCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ChunkKey, int[]> biomeSamplesCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ChunkKey, int[]> surfaceTileCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BedrockOverworldBackend(final long seed) {
         this.seed = seed;
@@ -57,21 +58,21 @@ public final class BedrockOverworldBackend {
         }
     }
 
-    private static long key(final int x, final int z) {
-        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    private static ChunkKey key(final long x, final long z) {
+        return new ChunkKey(x, z);
     }
 
-    private BedrockCornerColumns.CornerColumns corners(final int cx, final int cz) {
+    private BedrockCornerColumns.CornerColumns corners(final long cx, final long cz) {
         return this.cornersCache.computeIfAbsent(key(cx, cz), k -> BedrockCornerColumns.makeCornerColumns(this.terrain, this.cornerNoises, cx, cz));
     }
 
     /** SamplesAt(x8, z8)：4x4 采样列（每 8 格，minY-8 起）。 */
-    private int[] samplesAt(final int x8, final int z8) {
+    private int[] samplesAt(final long x8, final long z8) {
         return this.biomeSamplesCache.computeIfAbsent(key(x8, z8), k -> {
             final BedrockTerrain.DimensionDefinition def = this.terrain.definition();
             final int levels = BedrockBiomeVolume.sampleLevels(def.height);
             final int[] out = new int[levels];
-            final BedrockTerrain.ClimateColumn column = this.terrain.column((long) x8 * BedrockBiomeVolume.K_SAMPLE_SPACING, (long) z8 * BedrockBiomeVolume.K_SAMPLE_SPACING);
+            final BedrockTerrain.ClimateColumn column = this.terrain.column(x8 * BedrockBiomeVolume.K_SAMPLE_SPACING, z8 * BedrockBiomeVolume.K_SAMPLE_SPACING);
             BedrockBiomeTree.Nearest nearest = null;
             for (int i = 0; i < levels; i++) {
                 final int y = def.minY + (i - 1) * BedrockBiomeVolume.K_SAMPLE_SPACING;
@@ -83,7 +84,7 @@ public final class BedrockOverworldBackend {
     }
 
     /** Biomes(cx, cz)：4x4 采样列（cx*2-1+x）→ Resolve。 */
-    public BedrockBiomeVolume biomes(final int cx, final int cz) {
+    public BedrockBiomeVolume biomes(final long cx, final long cz) {
         final BedrockTerrain.DimensionDefinition def = this.terrain.definition();
         final int levels = BedrockBiomeVolume.sampleLevels(def.height);
         final int[] samples = new int[BedrockBiomeVolume.K_SAMPLE_COLUMNS * BedrockBiomeVolume.K_SAMPLE_COLUMNS * levels];
@@ -97,39 +98,39 @@ public final class BedrockOverworldBackend {
     }
 
     /** BiomeAt(x, y, z)：ResolvePoint + y 钳制 + 采样回调。 */
-    public int biomeAt(final int x, final int y, final int z) {
+    public int biomeAt(final long x, final int y, final long z) {
         final BedrockTerrain.DimensionDefinition def = this.terrain.definition();
         final int yy = Math.max(def.minY, Math.min(y, def.top() - 1));
         return BedrockBiomeVolume.resolvePoint((int) this.seed, x, yy, z, (sx, sy, sz) -> {
-            final int[] samples = this.samplesAt(sx >> 3, sz >> 3);
+            final int[] samples = this.samplesAt((int) (sx >> 3), (int) (sz >> 3));
             return samples[(sy - def.minY) / BedrockBiomeVolume.K_SAMPLE_SPACING + 1];
         });
     }
 
     /** SurfaceTile(cx, cz)：PreliminarySurface 的 4x4。 */
-    private int[] surfaceTile(final int cx, final int cz) {
+    private int[] surfaceTile(final long cx, final long cz) {
         return this.surfaceTileCache.computeIfAbsent(key(cx, cz), k -> {
             final int[] tile = new int[16];
             for (int x = 0; x < 4; x++) {
                 for (int z = 0; z < 4; z++) {
-                    tile[x * 4 + z] = this.terrain.preliminarySurface((long) cx * 4 + x, (long) cz * 4 + z);
+                    tile[x * 4 + z] = this.terrain.preliminarySurface(cx * 4L + x, cz * 4L + z);
                 }
             }
             return tile;
         });
     }
 
-    private BedrockSurfaceWindow surfaces(final int cx, final int cz) {
+    private BedrockSurfaceWindow surfaces(final long cx, final long cz) {
         return new BedrockSurfaceWindow(cx, cz, this::surfaceTile);
     }
 
     // 🔧 性能：Build 结果 LRU 缓存（applyDecorate 的 5x5 区域相邻 chunk 共享——每 chunk 只新建 1 行/列）
-    private final Map<Long, Built> buildCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ChunkKey, Built> buildCache = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int BUILD_CACHE_LIMIT = 256;
 
     /** Build：biomes → surfaces → aquifer → noise → fill → surface → carvers（带 LRU 缓存）。 */
-    public Built build(final int cx, final int cz) {
-        final long cacheKey = key(cx, cz);
+    public Built build(final long cx, final long cz) {
+        final ChunkKey cacheKey = key(cx, cz);
         final Built cached = this.buildCache.get(cacheKey);
         if (cached != null) {
             return cached;

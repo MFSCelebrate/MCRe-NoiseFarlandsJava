@@ -447,20 +447,20 @@ public final class BedrockTerrain {
      * DensityCorners：chunk 的 4x4 列 × noiseLevels 角点密度（底向上），写入 out。
      * out 布局 = (cx * 4 + cz) * levels + cy（照抄）。
      */
-    public void densityCorners(final int chunkX, final int chunkZ, final BedrockLegacyBlendedNoise.TerrainBuffers buffers, final float[] out) {
+    public void densityCorners(final long chunkX, final long chunkZ, final BedrockLegacyBlendedNoise.TerrainBuffers buffers, final float[] out) {
         final int minY = this.definition.minY;
         final int levels = noiseLevels();
         final int divY = minY >= 0 ? minY / K_CELL_HEIGHT : -((-minY + K_CELL_HEIGHT - 1) / K_CELL_HEIGHT);
-        final float[] position = {(float) (chunkX * K_CELL_WIDTH), (float) divY, (float) (chunkZ * K_CELL_WIDTH)};
+        final float[] position = {(float) (chunkX * (long) K_CELL_WIDTH), (float) divY, (float) (chunkZ * (long) K_CELL_WIDTH)};
         this.blended.fill(buffers, position, levels);
         final CaveColumn caveColumn = new CaveColumn(this.caves);
         int index = 0;
         for (int cx = 0; cx < K_CELL_WIDTH; cx++) {
             for (int cz = 0; cz < K_CELL_WIDTH; cz++) {
-                final int quartX = chunkX * K_CELL_WIDTH + cx;
-                final int quartZ = chunkZ * K_CELL_WIDTH + cz;
+                final long quartX = chunkX * (long) K_CELL_WIDTH + cx;
+                final long quartZ = chunkZ * (long) K_CELL_WIDTH + cz;
                 final Shape shape = columnShape(quartX, quartZ);
-                caveColumn.moveTo((float) ((long) quartX * 4L), (float) ((long) quartZ * 4L));
+                caveColumn.moveTo((float) (quartX * 4L), (float) (quartZ * 4L));
                 for (int cy = 0; cy < levels; cy++) {
                     final int y = minY + K_CELL_HEIGHT * cy;
                     final float minimum = buffers.minLimit[index] * 0.001953125f;

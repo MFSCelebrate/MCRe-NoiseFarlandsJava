@@ -10,18 +10,18 @@ public final class BedrockSurfaceWindow {
     public static final int K_REACH = 5;
     public static final int K_SIDE = (2 * K_REACH + 1) * 4;
 
-    private final int originX;
-    private final int originZ;
+    private final long originX;
+    private final long originZ;
     private final int[] heights = new int[K_SIDE * K_SIDE];
 
     /** TileAt 回调：按 chunk 坐标取 16 项 tile（缺块时调用方负责）。 */
     public interface TileAt {
-        int[] tileAt(int chunkX, int chunkZ);
+        int[] tileAt(long chunkX, long chunkZ);
     }
 
-    public BedrockSurfaceWindow(final int chunkX, final int chunkZ, final TileAt tileAt) {
-        this.originX = (chunkX - K_REACH) * 4;
-        this.originZ = (chunkZ - K_REACH) * 4;
+    public BedrockSurfaceWindow(final long chunkX, final long chunkZ, final TileAt tileAt) {
+        this.originX = (chunkX - K_REACH) * 4L;
+        this.originZ = (chunkZ - K_REACH) * 4L;
         for (int tx = 0; tx <= 2 * K_REACH; ++tx) {
             for (int tz = 0; tz <= 2 * K_REACH; ++tz) {
                 final int[] tile = tileAt.tileAt(chunkX - K_REACH + tx, chunkZ - K_REACH + tz);

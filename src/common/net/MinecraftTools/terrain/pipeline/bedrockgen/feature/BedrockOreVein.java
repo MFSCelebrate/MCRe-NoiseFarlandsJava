@@ -35,7 +35,7 @@ public final class BedrockOreVein {
     private final float[] sphereRadius = new float[K_MAX_SIZE];
     private final int size;
 
-    public BedrockOreVein(final BedrockMersenneTwister random, final int x, final int y, final int z, final int veinSize) {
+    public BedrockOreVein(final BedrockMersenneTwister random, final long x, final int y, final long z, final int veinSize) {
         this.size = veinSize;
         final float angle = random.nextFloat() * K_PI * K_ANGLE_SCALE;
         final float spread = (float) veinSize * 0.125f;
@@ -57,12 +57,18 @@ public final class BedrockOreVein {
         }
     }
 
-    /** 访问回调：与 C++ 模板 ForEach(visit) 的调用顺序一致（球 → x → y → z）。 */
+    /** 访问回调：与 C++ 模板 ForEach(visit) 的调用顺序一致（球 → x → y → z）。x/z 宽化为 long（2^31 域）。 */
     public interface Visit {
-        void at(int x, int y, int z);
+        void at(long x, int y, long z);
     }
 
-    /** ForEach：按球、x、y、z 顺序遍历球内方块（a*a+b*b+c*c < squared）。 */
+    /**
+     * ForEach：按球、x、y、z 顺序遍历球内方块（a*a+b*b+c*c < squared）。
+     *
+     * <p>🔧 宽化：原 `for (int x = (int) Math.floor(cx - radius); x <= cx + radius; ++x)` 在
+     * cx ~ 2^31 时 int 溢出死循环（(int)floor 饱和 MAX，float 比较恒 true，x++ 回绕 MIN）——
+     * 改用 long 循环 + long 域上下限（floor(cx ± radius)）。
+     */
     public void forEach(final Visit visit) {
         for (int i = 0; i < this.size; ++i) {
             final float cx = this.sphereX[i];
@@ -70,11 +76,17 @@ public final class BedrockOreVein {
             final float cz = this.sphereZ[i];
             final float radius = this.sphereRadius[i];
             final float squared = radius * radius;
-            for (int x = (int) Math.floor(cx - radius); x <= cx + radius; ++x) {
+            final long xLo = (long) Math.floor(cx - radius);
+            final long xHi = (long) Math.floor(cx + radius);
+            final int yLo = (int) Math.floor(cy - radius);
+            final int yHi = (int) Math.floor(cy + radius);
+            final long zLo = (long) Math.floor(cz - radius);
+            final long zHi = (long) Math.floor(cz + radius);
+            for (long x = xLo; x <= xHi; ++x) {
                 final float a = (float) x + 0.5f - cx;
-                for (int y = (int) Math.floor(cy - radius); y <= cy + radius; ++y) {
+                for (int y = yLo; y <= yHi; ++y) {
                     final float b = (float) y + 0.5f - cy;
-                    for (int z = (int) Math.floor(cz - radius); z <= cz + radius; ++z) {
+                    for (long z = zLo; z <= zHi; ++z) {
                         final float c = (float) z + 0.5f - cz;
                         if (a * a + b * b + c * c < squared) {
                             visit.at(x, y, z);

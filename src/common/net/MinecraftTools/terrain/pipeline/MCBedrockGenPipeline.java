@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView;
@@ -108,8 +109,8 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
     ) {
         syncConfig();
         final ChunkPos pos = chunk.getPos();
-        final int cx = (int) pos.x();
-        final int cz = (int) pos.z();
+        final long cx = pos.x();
+        final long cz = pos.z();
         final long worldSeed = randomState.seed();
         final BedrockOverworldBackend backend = this.backend(worldSeed);
         final BedrockRegionView.Column[] cols = new BedrockRegionView.Column[25];
@@ -146,11 +147,11 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
     }
 
     // 🔧 性能：Column 缓存（applyDecorate 的 5x5 toColumn 拷贝 → 缓存复用；只读，decorate 写 out 副本）
-    private final java.util.Map<Long, BedrockRegionView.Column> columnCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<ChunkKey, BedrockRegionView.Column> columnCache = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int COLUMN_CACHE_LIMIT = 256;
 
-    private BedrockRegionView.Column columnOf(final BedrockOverworldBackend.Built built, final int cx, final int cz) {
-        final long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+    private BedrockRegionView.Column columnOf(final BedrockOverworldBackend.Built built, final long cx, final long cz) {
+        final ChunkKey key = new ChunkKey(cx, cz);
         final BedrockRegionView.Column cached = this.columnCache.get(key);
         if (cached != null) {
             return cached;
@@ -228,8 +229,8 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         syncConfig();
         final long seed = randomState.seed();
         final ChunkPos pos = chunk.getPos();
-        final int cx = (int) pos.x();
-        final int cz = (int) pos.z();
+        final long cx = pos.x();
+        final long cz = pos.z();
         final BedrockOverworldBackend.Built built = this.backend(seed).build(cx, cz);
         final BedrockProtoChunk proto = built.blocks();
         final long minBlockX = pos.getMinBlockX();

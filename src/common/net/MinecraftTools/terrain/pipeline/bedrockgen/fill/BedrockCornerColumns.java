@@ -142,7 +142,7 @@ public final class BedrockCornerColumns {
     }
 
     /** MakeCornerColumns：DensityCorners + BufferColumn 组装（thread_local 缓冲在 Java 用局部）。 */
-    public static CornerColumns makeCornerColumns(final BedrockTerrain terrain, final BufferNoises noises, final int chunkX, final int chunkZ) {
+    public static CornerColumns makeCornerColumns(final BedrockTerrain terrain, final BufferNoises noises, final long chunkX, final long chunkZ) {
         final BedrockLegacyBlendedNoise.TerrainBuffers buffers = new BedrockLegacyBlendedNoise.TerrainBuffers();
         final int levels = terrain.cornerLevels();
         final int noiseLevels = terrain.noiseLevels();
@@ -160,7 +160,7 @@ public final class BedrockCornerColumns {
             for (int cx = 0; cx < 4; cx++) {
                 final int columnBase = (cz * 4 + cx) * levels;
                 final int source = (cx * BedrockLegacyBlendedNoise.K_GRID_COLUMNS + cz) * noiseLevels;
-                noiseColumn.moveTo((float) (chunkX * 16 + cx * BedrockTerrain.K_CELL_WIDTH), (float) (chunkZ * 16 + cz * BedrockTerrain.K_CELL_WIDTH));
+                noiseColumn.moveTo((float) (chunkX * 16L + cx * BedrockTerrain.K_CELL_WIDTH), (float) (chunkZ * 16L + cz * BedrockTerrain.K_CELL_WIDTH));
                 for (int cy = 0; cy < noiseLevels; cy++) {
                     final float y = (float) (minY + cy * BedrockTerrain.K_CELL_HEIGHT);
                     out.corners[columnBase + cy] = noiseColumn.at(densities[source + cy], y);

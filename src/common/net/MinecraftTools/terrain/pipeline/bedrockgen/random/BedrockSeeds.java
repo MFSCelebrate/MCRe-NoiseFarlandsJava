@@ -83,7 +83,7 @@ public final class BedrockSeeds {
     }
 
     /** ChunkSeed：区块坐标 → uint32 种子。 */
-    public static int chunkSeed(final int chunkX, final int chunkZ) {
+    public static int chunkSeed(final long chunkX, final long chunkZ) {
         return BedrockWrap.wrapAdd32(BedrockWrap.wrapMul32(chunkX, 341872712), BedrockWrap.wrapMul32(chunkZ, 132899541));
     }
 
@@ -106,7 +106,7 @@ public final class BedrockSeeds {
     }
 
     /** DecorationSeed：levelSeed ^ (chunkZ * m2 + chunkX * m1)（uint32 回绕）。 */
-    public static int decorationSeed(final int levelSeed, final long[] multipliers, final int chunkX, final int chunkZ) {
+    public static int decorationSeed(final int levelSeed, final long[] multipliers, final long chunkX, final long chunkZ) {
         return levelSeed ^ (int) (chunkZ * multipliers[1] + chunkX * multipliers[0]);
     }
 

@@ -28,12 +28,12 @@ public final class BedrockBiomeVolume {
     }
 
     /** Jitter：cell 坐标 → 三个 [-0.45, 0.45] 域的抖动（48 位 LCG 三抽，位型照抄）。 */
-    public static float[] jitter(final int levelSeed, final int x, final int y, final int z) {
-        final int x8 = x >> 3;
+    public static float[] jitter(final int levelSeed, final long x, final int y, final long z) {
+        final long x8 = x >> 3;
         final int y8 = y >> 3;
-        final int z8 = z >> 3;
-        final int mixedLo = (x8 * 3129871) ^ y8;
-        final long mixed = (long) mixedLo ^ (z8 * 116129781L);
+        final long z8 = z >> 3;
+        final long mixedLo = (x8 * 3129871L) ^ (long) y8;
+        final long mixed = mixedLo ^ (z8 * 116129781L);
         final long hashed = ((mixed * 42317861L + 11L) * mixed) >> 16;
         long state = hashed ^ (levelSeed & 0xFFFFFFFFL) ^ 0x5DEECE66DL;
         final float[] out = new float[3];
@@ -117,29 +117,29 @@ public final class BedrockBiomeVolume {
     }
 
     /** ResolvePoint：单点解析（sample 回调按 (sx, sy, sz) 取气候采样）。 */
-    public static int resolvePoint(final int levelSeed, final int x, final int y, final int z, final Sample sample) {
-        final int ox = (x >> 3) * 8;
+    public static int resolvePoint(final int levelSeed, final long x, final int y, final long z, final Sample sample) {
+        final long ox = (x >> 3) * 8L;
         final int oy = (y >> 3) * 8;
-        final int oz = (z >> 3) * 8;
+        final long oz = (z >> 3) * 8L;
         final Cell c = new Cell();
         for (int i = 0; i < 8; i++) {
-            final int sx = ox + K_STEPS[i][0] * 8;
+            final long sx = ox + K_STEPS[i][0] * 8L;
             final int sy = oy + K_STEPS[i][1] * 8;
-            final int sz = oz + K_STEPS[i][2] * 8;
+            final long sz = oz + K_STEPS[i][2] * 8L;
             c.corners[i] = sample.at(sx, sy, sz);
         }
         if (allSame(c.corners)) {
             return c.corners[0];
         }
         for (int i = 0; i < 8; i++) {
-            c.jitters[i] = jitter(levelSeed, ox + K_STEPS[i][0] * 8, oy + K_STEPS[i][1] * 8, oz + K_STEPS[i][2] * 8);
+            c.jitters[i] = jitter(levelSeed, ox + K_STEPS[i][0] * 8L, oy + K_STEPS[i][1] * 8, oz + K_STEPS[i][2] * 8L);
         }
-        return nearest(c, (x - ox) * 0.125f, (y - oy) * 0.125f, (z - oz) * 0.125f);
+        return nearest(c, (float) (x - ox) * 0.125f, (float) (y - oy) * 0.125f, (float) (z - oz) * 0.125f);
     }
 
-    /** 气候采样回调。 */
+    /** 气候采样回调（🔧 宽化：x/z long）。 */
     public interface Sample {
-        int at(int x, int y, int z);
+        int at(long x, int y, long z);
     }
 
     /** Section：uniform 单 id 或 4096 混合单元。 */
@@ -159,11 +159,11 @@ public final class BedrockBiomeVolume {
     /**
      * Resolve：4x4 采样列（起点为区块西/北 8 格、minY 下 8 格，每 8 格一个）→ 区块生物群系体素。
      */
-    public static BedrockBiomeVolume resolve(final int[] samples, final int levelSeed, final int chunkX, final int chunkZ, final int minY, final int height) {
+    public static BedrockBiomeVolume resolve(final int[] samples, final int levelSeed, final long chunkX, final long chunkZ, final int minY, final int height) {
         final int levels = sampleLevels(height);
-        final int ox = (chunkX << 4) - 8;
+        final long ox = (chunkX << 4) - 8L;
         final int oy = minY - 8;
-        final int oz = (chunkZ << 4) - 8;
+        final long oz = (chunkZ << 4) - 8L;
         final BedrockBiomeVolume v = new BedrockBiomeVolume(minY);
         for (int section = 0; section < height / 16; section++) {
             final Cell[] cells = new Cell[8];
@@ -208,7 +208,7 @@ public final class BedrockBiomeVolume {
         return v;
     }
 
-    private static Cell cellOf(final int[] samples, final int levels, final int levelSeed, final int ox, final int oy, final int oz, final int xc, final int zc, final int yc) {
+    private static Cell cellOf(final int[] samples, final int levels, final int levelSeed, final long ox, final int oy, final long oz, final int xc, final int zc, final int yc) {
         final Cell c = new Cell();
         for (int i = 0; i < 8; i++) {
             c.corners[i] = samples[sampleIndex(xc + K_STEPS[i][0], zc + K_STEPS[i][2], yc + K_STEPS[i][1], levels)];

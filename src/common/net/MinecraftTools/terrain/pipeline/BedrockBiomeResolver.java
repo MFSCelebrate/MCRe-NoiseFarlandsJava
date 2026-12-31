@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
@@ -23,7 +24,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBa
 public final class BedrockBiomeResolver implements BiomeResolver {
     private final BedrockOverworldBackend backend;
     private final Set<Holder<Biome>> possibleBiomes;
-    private final Map<Long, BedrockBiomeVolume> volumes = new ConcurrentHashMap<>();
+    private final Map<ChunkKey, BedrockBiomeVolume> volumes = new ConcurrentHashMap<>();
     private final Map<String, Holder<Biome>> byName = new ConcurrentHashMap<>();
 
     public BedrockBiomeResolver(final BedrockOverworldBackend backend, final BiomeSource source) {
@@ -33,9 +34,9 @@ public final class BedrockBiomeResolver implements BiomeResolver {
 
     @Override
     public Holder<Biome> getNoiseBiome(final long quartX, final long quartY, final long quartZ, final Climate.Sampler sampler) {
-        final int cx = (int) (quartX >> 2);
-        final int cz = (int) (quartZ >> 2);
-        final long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        final long cx = quartX >> 2;
+        final long cz = quartZ >> 2;
+        final ChunkKey key = new ChunkKey(cx, cz);
         final BedrockBiomeVolume volume = this.volumes.computeIfAbsent(key, k -> this.backend.biomes(cx, cz));
         final int x = (int) (quartX & 3L) * 4;
         final int y = (int) (quartY * 4L);

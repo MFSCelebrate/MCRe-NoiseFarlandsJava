@@ -35,6 +35,10 @@ public final class BedrockWrap {
     public static int wrapMul32(final int a, final int b) {
         return a * b;
     }
+    /** 🔧 宽化：chunk 坐标 long 版 wrapMul32（低 32 位，同语义）。 */
+    public static int wrapMul32(final long a, final int b) {
+        return (int) (a * (long) b);
+    }
 
     /** WrapAdd32(int32,int32)：uint32 加法回绕。 */
     public static int wrapAdd32(final int a, final int b) {

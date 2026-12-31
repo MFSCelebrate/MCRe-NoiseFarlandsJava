@@ -7,14 +7,14 @@ package net.MinecraftTools.terrain.pipeline.bedrockgen.fill;
  * <p>blocks 布局 = (y - minY) * 256 + (lz << 4 | lx)；tops 初始 = minY（int16 域语义）。
  */
 public final class BedrockProtoChunk {
-    public final int x;
-    public final int z;
+    public final long x;
+    public final long z;
     public final int minY;
     public final int height;
     public final int[] blocks; // uint16 值域，int 承载
     public final int[] tops;   // 256 项
 
-    public BedrockProtoChunk(final int x, final int z, final int minY, final int height) {
+    public BedrockProtoChunk(final long x, final long z, final int minY, final int height) {
         this.x = x;
         this.z = z;
         this.minY = minY;
@@ -40,10 +40,10 @@ public final class BedrockProtoChunk {
 
     /** 🔧 宽化：chunkX * 16 在 2^27 区块处 int 溢出（2^31）→ long 返回。 */
     public long minX() {
-        return (long) this.x * 16L;
+        return this.x * 16L;
     }
 
     public long minZ() {
-        return (long) this.z * 16L;
+        return this.z * 16L;
     }
 }

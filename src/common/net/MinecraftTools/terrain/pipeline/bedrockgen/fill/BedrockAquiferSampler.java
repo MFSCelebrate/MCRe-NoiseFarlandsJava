@@ -85,8 +85,8 @@ public final class BedrockAquiferSampler {
     private final AquiferNoises noises;
     private final BedrockTerrain terrain;
     private final BedrockSurfaceWindow surface;
-    private final int chunkX;
-    private final int chunkZ;
+    private final long chunkX;
+    private final long chunkZ;
     private final List<GridPoint> points = new ArrayList<>();
     private final List<Status> statuses = new ArrayList<>();
     private int dryAbove;
@@ -100,7 +100,7 @@ public final class BedrockAquiferSampler {
     private long nearbyColumnX = Long.MIN_VALUE;
     private long nearbyColumnZ = Long.MIN_VALUE;
 
-    public BedrockAquiferSampler(final AquiferNoises noises, final BedrockTerrain terrain, final BedrockSurfaceWindow surface, final int chunkX, final int chunkZ) {
+    public BedrockAquiferSampler(final AquiferNoises noises, final BedrockTerrain terrain, final BedrockSurfaceWindow surface, final long chunkX, final long chunkZ) {
         this.noises = noises;
         this.terrain = terrain;
         this.surface = surface;
@@ -116,8 +116,8 @@ public final class BedrockAquiferSampler {
             this.statuses.add(null);
         }
         int ceiling = terrain.seaLevel();
-        for (int qx = chunkX * 4 - 20; qx <= chunkX * 4 + 20; qx++) {
-            for (int qz = chunkZ * 4 - 20; qz <= chunkZ * 4 + 20; qz++) {
+        for (long qx = chunkX * 4 - 20; qx <= chunkX * 4 + 20; qx++) {
+            for (long qz = chunkZ * 4 - 20; qz <= chunkZ * 4 + 20; qz++) {
                 ceiling = Math.max(ceiling, surface.at(qx, qz));
             }
         }

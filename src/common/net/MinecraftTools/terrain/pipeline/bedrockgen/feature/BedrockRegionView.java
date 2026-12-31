@@ -19,8 +19,8 @@ public final class BedrockRegionView {
     private static final int K_MIN_Y = -64;
     private static final int K_HEIGHT = 384;
 
-    /** IVec3。 */
-    public record Vec3i(int x, int y, int z) {
+    /** IVec3（🔧 宽化：x/z long——world 坐标 2^31 域；y 保持 int——高度域）。 */
+    public record Vec3i(long x, int y, long z) {
         public Vec3i up(final int n) {
             return new Vec3i(this.x, this.y + n, this.z);
         }
@@ -81,12 +81,12 @@ public final class BedrockRegionView {
     /** RawSurface：中心 chunk 周围 ±32 的最高 ground 缓存。 */
     public static final class RawSurface {
         private static final int K_SIDE_RAW = 80;
-        private final int centerX;
-        private final int centerZ;
+        private final long centerX;
+        private final long centerZ;
         private final Column[] region;
         private final int[] heights = new int[K_SIDE_RAW * K_SIDE_RAW];
 
-        public RawSurface(final int centerX, final int centerZ, final Column[] region) {
+        public RawSurface(final long centerX, final long centerZ, final Column[] region) {
             this.centerX = centerX;
             this.centerZ = centerZ;
             this.region = region;
@@ -98,22 +98,22 @@ public final class BedrockRegionView {
             return e[0] != 0 && e[3] == 0 && !BedrockBlocks.isAir(block);
         }
 
-        private static Column columnAt(final int centerX, final int centerZ, final Column[] region, final int x, final int z) {
-            final int dx = (x >> 4) - centerX;
-            final int dz = (z >> 4) - centerZ;
+        private static Column columnAt(final long centerX, final long centerZ, final Column[] region, final long x, final long z) {
+            final int dx = (int) ((x >> 4) - centerX);
+            final int dz = (int) ((z >> 4) - centerZ);
             return region[(dz + 2) * 5 + dx + 2];
         }
 
-        public int at(final int x, final int z) {
+        public int at(final long x, final long z) {
             final int reach = 2 * 16;
-            final int idx = (z - this.centerZ * 16 + reach) * K_SIDE_RAW + (x - this.centerX * 16 + reach);
+            final int idx = (int) (z - this.centerZ * 16L + reach) * K_SIDE_RAW + (int) (x - this.centerX * 16L + reach);
             if (this.heights[idx] != K_UNKNOWN) {
                 return this.heights[idx];
             }
             final Column column = columnAt(this.centerX, this.centerZ, this.region, x, z);
             int y = K_MIN_Y + K_HEIGHT - 1;
             while (y >= K_MIN_Y) {
-                if (isGround(column.get(x & 15, y, z & 15))) {
+                if (isGround(column.get((int) (x & 15), y, (int) (z & 15)))) {
                     break;
                 }
                 y--;
@@ -159,10 +159,10 @@ public final class BedrockRegionView {
 
     /** RegionView：以 source chunk 为中心的装饰视图。 */
     public static final class View {
-        private final int centerX;
-        private final int centerZ;
-        private final int sourceX;
-        private final int sourceZ;
+        private final long centerX;
+        private final long centerZ;
+        private final long sourceX;
+        private final long sourceZ;
         private final Column[] region;
         private final RawSurface rawSurface;
         private final SourceBlocks written = new SourceBlocks();
@@ -170,7 +170,7 @@ public final class BedrockRegionView {
         private final int[] changedTop = new int[K_SIDE * K_SIDE];
         private final int bedrock;
 
-        public View(final int centerX, final int centerZ, final int sourceX, final int sourceZ, final Column[] region, final RawSurface rawSurface) {
+        public View(final long centerX, final long centerZ, final long sourceX, final long sourceZ, final Column[] region, final RawSurface rawSurface) {
             this.centerX = centerX;
             this.centerZ = centerZ;
             this.sourceX = sourceX;
@@ -181,11 +181,11 @@ public final class BedrockRegionView {
             java.util.Arrays.fill(this.changedTop, K_UNKNOWN);
         }
 
-        private int column(final int x, final int z) {
-            return (z - this.sourceZ * 16 + K_REACH) * K_SIDE + (x - this.sourceX * 16 + K_REACH);
+        private int column(final long x, final long z) {
+            return (int) (z - this.sourceZ * 16L + K_REACH) * K_SIDE + (int) (x - this.sourceX * 16L + K_REACH);
         }
 
-        private long key(final int x, final int y, final int z) {
+        private long key(final long x, final int y, final long z) {
             return (long) this.column(x, z) * K_HEIGHT + (y - K_MIN_Y);
         }
 
@@ -193,9 +193,9 @@ public final class BedrockRegionView {
             return p.y >= K_MIN_Y && p.y < K_MIN_Y + K_HEIGHT;
         }
 
-        public Column raw(final int x, final int z) {
-            final int dx = (x >> 4) - this.centerX;
-            final int dz = (z >> 4) - this.centerZ;
+        public Column raw(final long x, final long z) {
+            final int dx = (int) ((x >> 4) - this.centerX);
+            final int dz = (int) ((z >> 4) - this.centerZ);
             return this.region[(dz + 2) * 5 + dx + 2];
         }
 
@@ -210,7 +210,7 @@ public final class BedrockRegionView {
                 }
             }
             final Column col = this.raw(p.x, p.z);
-            return col.get(p.x & 15, p.y, p.z & 15);
+            return col.get((int) (p.x & 15), p.y, (int) (p.z & 15));
         }
 
         public void set(final Vec3i p, final int block) {
@@ -220,10 +220,10 @@ public final class BedrockRegionView {
             this.changed.put(this.key(p.x, p.y, p.z), block);
             final int c = this.column(p.x, p.z);
             this.changedTop[c] = Math.max(this.changedTop[c], p.y + 1);
-            final int dx = (p.x >> 4) - this.sourceX;
-            final int dz = (p.z >> 4) - this.sourceZ;
+            final int dx = (int) ((p.x >> 4) - this.sourceX);
+            final int dz = (int) ((p.z >> 4) - this.sourceZ);
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
-                this.written.chunks.get(SourceBlocks.slot(dx, dz)).add(new SourceBlocks.Write(p.y, p.x & 15, p.z & 15, block));
+                this.written.chunks.get(SourceBlocks.slot(dx, dz)).add(new SourceBlocks.Write(p.y, (int) (p.x & 15), (int) (p.z & 15), block));
             }
         }
 
@@ -231,7 +231,7 @@ public final class BedrockRegionView {
             return this.written;
         }
 
-        public int surface(final int x, final int z) {
+        public int surface(final long x, final long z) {
             final int top = this.changedTop[this.column(x, z)];
             final int raw = this.rawSurface.at(x, z);
             if (top == K_UNKNOWN) {

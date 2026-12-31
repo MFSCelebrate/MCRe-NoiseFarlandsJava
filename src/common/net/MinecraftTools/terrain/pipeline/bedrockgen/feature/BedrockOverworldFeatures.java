@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockFeatures.Feature;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView.Column;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView.RawSurface;
@@ -47,7 +48,7 @@ public final class BedrockOverworldFeatures {
     private final long[] multipliers;
     private final List<Rule> rules = new ArrayList<>();
     private final int[] passEnds = new int[3];
-    private final Map<Long, SourceBlocks> sources = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ChunkKey, SourceBlocks> sources = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BedrockOverworldFeatures(final long worldSeed) {
         this.seed = (int) worldSeed;
@@ -181,11 +182,11 @@ public final class BedrockOverworldFeatures {
     /** SourcePass（匿名结构体的 Java 化）。 */
     private final class SourcePass {
         final View view;
-        final int sourceX;
-        final int sourceZ;
+        final long sourceX;
+        final long sourceZ;
         final int seed;
 
-        SourcePass(final View view, final int sourceX, final int sourceZ, final int seed) {
+        SourcePass(final View view, final long sourceX, final long sourceZ, final int seed) {
             this.view = view;
             this.sourceX = sourceX;
             this.sourceZ = sourceZ;
@@ -194,7 +195,7 @@ public final class BedrockOverworldFeatures {
 
         int biomeAt(final Rule rule, final Vec3i p) {
             final Column column = this.view.raw(p.x(), p.z());
-            return rule.heights != null ? column.blockNetBiome(p.x() & 15, p.y(), p.z() & 15) : column.netBiome(p.x() & 15, p.z() & 15);
+            return rule.heights != null ? column.blockNetBiome((int) (p.x() & 15), p.y(), (int) (p.z() & 15)) : column.netBiome((int) (p.x() & 15), (int) (p.z() & 15));
         }
 
         void run(final Rule rule, final int biome) {
@@ -205,8 +206,8 @@ public final class BedrockOverworldFeatures {
             }
             BedrockMersenneTwister shape = null;
             for (int i = 0; i < rule.count; ++i) {
-                final int px = this.sourceX * 16 + scatter.nextInt(16);
-                final int pz = this.sourceZ * 16 + scatter.nextInt(16);
+                final long px = this.sourceX * 16L + scatter.nextInt(16);
+                final long pz = this.sourceZ * 16L + scatter.nextInt(16);
                 final int py = rule.heights != null ? rule.heights[0] + scatter.nextInt(rule.heights[1] - rule.heights[0]) : this.view.surface(px, pz);
                 final Vec3i p = new Vec3i(px, py, pz);
                 if (this.biomeAt(rule, p) != biome) {
@@ -221,10 +222,10 @@ public final class BedrockOverworldFeatures {
     }
 
     /** BlocksOf：一个 source chunk 的装饰写入。 */
-    private SourceBlocks blocksOf(final int sourceX, final int sourceZ, final int centerX, final int centerZ, final Column[] region, final RawSurface surface) {
+    private SourceBlocks blocksOf(final long sourceX, final long sourceZ, final long centerX, final long centerZ, final Column[] region, final RawSurface surface) {
         final View view = new View(centerX, centerZ, sourceX, sourceZ, region, surface);
         final SourcePass pass = new SourcePass(view, sourceX, sourceZ, BedrockSeeds.decorationSeed(this.seed, this.multipliers, sourceX, sourceZ));
-        final int[] biomes = region[(sourceZ - centerZ + 2) * 5 + (sourceX - centerX) + 2].decorationBiomes();
+        final int[] biomes = region[(int) ((sourceZ - centerZ + 2) * 5 + (sourceX - centerX) + 2)].decorationBiomes();
         int first = 0;
         for (final int end : this.passEnds) {
             for (final int biome : biomes) {
@@ -240,13 +241,13 @@ public final class BedrockOverworldFeatures {
     }
 
     /** Decorate：3x3 source 循环 + PlaceIn(out, -dx, -dz)。 */
-    public void decorate(final int posX, final int posZ, final Column[] region, final Column out) {
+    public void decorate(final long posX, final long posZ, final Column[] region, final Column out) {
         final RawSurface surface = new RawSurface(posX, posZ, region);
         for (int dz = -1; dz <= 1; ++dz) {
             for (int dx = -1; dx <= 1; ++dx) {
-                final int sx = posX + dx;
-                final int sz = posZ + dz;
-                final long key = ((long) sx << 32) ^ (sz & 0xFFFFFFFFL);
+                final long sx = posX + dx;
+                final long sz = posZ + dz;
+                final ChunkKey key = new ChunkKey(sx, sz);
                 SourceBlocks written = this.sources.get(key);
                 if (written == null) {
                     written = this.blocksOf(sx, sz, posX, posZ, region, surface);

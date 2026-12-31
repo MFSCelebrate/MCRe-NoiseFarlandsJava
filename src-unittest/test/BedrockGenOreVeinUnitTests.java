@@ -13,7 +13,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwis
  */
 public class BedrockGenOreVeinUnitTests {
 
-    private static long fnv(final long h, final int v) {
+    private static long fnv(final long h, final long v) {
         return (h ^ (v & 0xFFFFFFFFL)) * 0x100000001b3L;
     }
 
