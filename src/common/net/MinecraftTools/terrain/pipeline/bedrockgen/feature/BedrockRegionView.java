@@ -105,6 +105,12 @@ public final class BedrockRegionView {
         }
 
         public int at(final long x, final long z) {
+            // 🔧 宽化越界防护：chunk 与 center 差超 ±2（float 量化偏出 5x5 region）→ 返回最低（无 ground）
+            final long cdx = (x >> 4) - this.centerX;
+            final long cdz = (z >> 4) - this.centerZ;
+            if (cdx < -2 || cdx > 2 || cdz < -2 || cdz > 2) {
+                return K_MIN_Y;
+            }
             final int reach = 2 * 16;
             final int idx = (int) (z - this.centerZ * 16L + reach) * K_SIDE_RAW + (int) (x - this.centerX * 16L + reach);
             if (this.heights[idx] != K_UNKNOWN) {
@@ -181,6 +187,13 @@ public final class BedrockRegionView {
             java.util.Arrays.fill(this.changedTop, K_UNKNOWN);
         }
 
+        /** 🔧 宽化越界防护：chunk 与 center 差超 ±2 → region 数组外（float 量化偏出）。 */
+        private boolean inBounds(final long x, final long z) {
+            final long dx = (x >> 4) - this.centerX;
+            final long dz = (z >> 4) - this.centerZ;
+            return dx >= -2 && dx <= 2 && dz >= -2 && dz <= 2;
+        }
+
         private int column(final long x, final long z) {
             return (int) (z - this.sourceZ * 16L + K_REACH) * K_SIDE + (int) (x - this.sourceX * 16L + K_REACH);
         }
@@ -203,6 +216,9 @@ public final class BedrockRegionView {
             if (!contains(p)) {
                 return p.y < K_MIN_Y ? this.bedrock : 0;
             }
+            if (!this.inBounds(p.x, p.z)) {
+                return 0;
+            }
             if (p.y < this.changedTop[this.column(p.x, p.z)]) {
                 final Integer v = this.changed.get(this.key(p.x, p.y, p.z));
                 if (v != null) {
@@ -214,7 +230,7 @@ public final class BedrockRegionView {
         }
 
         public void set(final Vec3i p, final int block) {
-            if (!contains(p)) {
+            if (!contains(p) || !this.inBounds(p.x, p.z)) {
                 return;
             }
             this.changed.put(this.key(p.x, p.y, p.z), block);
@@ -232,6 +248,9 @@ public final class BedrockRegionView {
         }
 
         public int surface(final long x, final long z) {
+            if (!this.inBounds(x, z)) {
+                return this.rawSurface.at(x, z);
+            }
             final int top = this.changedTop[this.column(x, z)];
             final int raw = this.rawSurface.at(x, z);
             if (top == K_UNKNOWN) {
