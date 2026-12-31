@@ -39,7 +39,7 @@ public final class BedrockMultiOctaveNoise {
             final int octave = firstOctave + i;
             final float valueFactor = (float) (1L << (count - 1 - i)) / denominator;
             final BedrockXoroshiro r = factory.hashOf("octave_" + octave);
-            built[size++] = new Octave(new BedrockImprovedNoise(r), (float) Math.pow(2.0, octave), valueFactor * (float) amplitude);
+            built[size++] = new Octave(new BedrockImprovedNoise(r), (float) StrictMath.pow(2.0, octave), valueFactor * (float) amplitude);
         }
         // 收紧为实际八度数（0 振幅跳过后）
         if (size == count) {

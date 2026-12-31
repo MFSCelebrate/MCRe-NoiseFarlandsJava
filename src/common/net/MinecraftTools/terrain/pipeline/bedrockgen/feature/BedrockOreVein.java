@@ -21,7 +21,7 @@ public final class BedrockOreVein {
 
     static {
         for (int i = 0; i < SINE_TABLE.length; i++) {
-            SINE_TABLE[i] = (float) Math.sin(i * (6.28318530717958647692 / 65536.0));
+            SINE_TABLE[i] = (float) StrictMath.sin(i * (6.28318530717958647692 / 65536.0));
         }
     }
 

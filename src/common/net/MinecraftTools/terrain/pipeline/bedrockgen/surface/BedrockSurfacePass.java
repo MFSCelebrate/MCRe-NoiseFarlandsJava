@@ -416,7 +416,7 @@ public final class BedrockSurfacePass {
         }
         final float depthThird = site.depth / 3.0f;
         final float randomValue = random.nextFloat();
-        final float cosine = (float) Math.cos(3.14159274101257324f * depthThird);
+        final float cosine = (float) StrictMath.cos(3.14159274101257324f * depthThird);
         final int height = chunk.height;
         final int lower = site.lowerBound - minY;
         final int sea = site.seaLevel - minY;

@@ -188,7 +188,7 @@ public final class BedrockBiomeTree {
 
     private static List<List<Integer>> buckets(final List<Integer> ids) {
         final double n = ids.size();
-        final int perBucket = (int) Math.pow(K_BRANCHING, Math.floor(Math.log(n - 0.01) / Math.log(K_BRANCHING)));
+        final int perBucket = (int) StrictMath.pow(K_BRANCHING, Math.floor(StrictMath.log(n - 0.01) / StrictMath.log(K_BRANCHING)));
         final List<List<Integer>> out = new ArrayList<>();
         List<Integer> current = new ArrayList<>();
         for (final int id : ids) {
