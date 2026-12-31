@@ -259,7 +259,7 @@ public final class BedrockTerrain {
 
         private float pillar(final float y) {
             final float rareness = halfShift(this.pillarRareness.value(y)) * 2.0f + 0.0f;
-            final float thickness = (float) StrictMath.pow(halfShift(this.pillarThickness.value(y)) * 1.1f + 0.0f, 3.0);
+            final float thickness = (float) Math.pow(halfShift(this.pillarThickness.value(y)) * 1.1f + 0.0f, 3.0);
             final float value = (this.pillar.value(y * 0.3f) * 2.0f - rareness) * thickness;
             return value > 0.03f ? value : Float.NEGATIVE_INFINITY;
         }

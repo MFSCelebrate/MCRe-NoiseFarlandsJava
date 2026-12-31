@@ -120,11 +120,11 @@ public final class BedrockCarvers {
     private final Map<Long, Plan[]> tileCache = new HashMap<>();
 
     private static float sin(final float a) {
-        return (float) StrictMath.sin(a);
+        return (float) Math.sin(a);
     }
 
     private static float cos(final float a) {
-        return (float) StrictMath.cos(a);
+        return (float) Math.cos(a);
     }
 
     private static boolean notLess(final float a, final float b) {

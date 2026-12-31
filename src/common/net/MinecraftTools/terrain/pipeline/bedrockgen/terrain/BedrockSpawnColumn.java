@@ -63,8 +63,8 @@ public final class BedrockSpawnColumn {
         float angle = 0.0f;
         while (radius <= limit) {
             final float reach = (float) radius;
-            final int x = BedrockWrap.satCast((float) StrictMath.sin((double) angle) * reach) + centreX;
-            final int z = BedrockWrap.satCast((float) StrictMath.cos((double) angle) * reach) + centreZ;
+            final int x = BedrockWrap.satCast((float) Math.sin((double) angle) * reach) + centreX;
+            final int z = BedrockWrap.satCast((float) Math.cos((double) angle) * reach) + centreZ;
             final long score = score(terrain, x, z);
             if (score < best.score) {
                 best.x = x;

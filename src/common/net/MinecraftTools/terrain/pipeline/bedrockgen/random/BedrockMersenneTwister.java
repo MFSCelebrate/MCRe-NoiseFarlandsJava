@@ -142,7 +142,7 @@ public final class BedrockMersenneTwister {
             // ⚠️ 逐位：C++ 是 logf → float 乘 -2.0f → float 除 square → sqrtf 的【分步 float 域】，
             //    不能合并成 double 域连续运算（中间舍入不同 → 差 ULP，实测 bec80f24 vs bec80f26）。
             //    log/sqrt 本体用 double 正确舍入后降 float（等价 glibc logf/sqrtf）。
-            final float logV = (float) StrictMath.log((double) square);
+            final float logV = (float) Math.log((double) square);
             final float quotient = logV * -2.0f / square;
             final float multiplier = (float) Math.sqrt((double) quotient);
             this.spareGaussian = second * multiplier;

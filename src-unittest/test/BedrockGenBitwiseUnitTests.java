@@ -56,6 +56,11 @@ public class BedrockGenBitwiseUnitTests {
         assertEquals(tag, row[0], "tag mismatch");
         assertEquals("f", row[1], "type mismatch at " + tag);
         final int expectedBits = Integer.parseUnsignedInt(row[2], 16);
+        // NaN 归一化：NaN 的 raw bits 平台相关（x64 SSE 产生 0xFFC00000，ARM64 产生 0x7FC00000）——
+        // 只比 isNaN（NaN 语义等值），非 NaN 仍逐位比较。
+        if (Float.isNaN(Float.intBitsToFloat(expectedBits)) && Float.isNaN(actual)) {
+            return;
+        }
         final int actualBits = Float.floatToRawIntBits(actual);
         assertEquals(expectedBits, actualBits, () -> tag + " float bits differ: expected " + Integer.toHexString(expectedBits) + " got " + Integer.toHexString(actualBits) + " (" + actual + ")");
     }
@@ -66,6 +71,9 @@ public class BedrockGenBitwiseUnitTests {
         assertEquals(tag, row[0], "tag mismatch");
         assertEquals("d", row[1], "type mismatch at " + tag);
         final long expectedBits = Long.parseUnsignedLong(row[2], 16);
+        if (Double.isNaN(Double.longBitsToDouble(expectedBits)) && Double.isNaN(actual)) {
+            return;
+        }
         final long actualBits = Double.doubleToRawLongBits(actual);
         assertEquals(expectedBits, actualBits, () -> tag + " double bits differ: expected " + Long.toHexString(expectedBits) + " got " + Long.toHexString(actualBits) + " (" + actual + ")");
     }
