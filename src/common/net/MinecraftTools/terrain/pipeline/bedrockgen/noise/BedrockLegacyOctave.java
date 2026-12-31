@@ -1,5 +1,7 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.noise;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
+
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwister;
 
 /**
@@ -51,9 +53,9 @@ public final class BedrockLegacyOctave {
         final int xi = (int) (fx % 256.0f) & 255;
         final int yi = (int) (fy % 256.0f) & 255;
         final int zi = (int) (fz % 256.0f) & 255;
-        x -= fx;
-        y -= fy;
-        z -= fz;
+        x -= BedrockWrap.remainderFloor(fx);
+        y -= BedrockWrap.remainderFloor(fy);
+        z -= BedrockWrap.remainderFloor(fz);
         final int a = this.perm[xi] + yi;
         final int b = this.perm[xi + 1] + yi;
         final float u = BedrockImprovedNoise.fade(x);
@@ -94,8 +96,8 @@ public final class BedrockLegacyOctave {
                 final float fz0 = (float) Math.floor(pz);
                 final int ix = (int) (fx0 % 256.0f) & 255;
                 final int iz = (int) (fz0 % 256.0f) & 255;
-                final float fx = px - fx0;
-                final float fz = pz - fz0;
+                final float fx = px - BedrockWrap.remainderFloor(fx0);
+                final float fz = pz - BedrockWrap.remainderFloor(fz0);
                 final float u = BedrockImprovedNoise.fade(fx);
                 final float w = BedrockImprovedNoise.fade(fz);
                 int previous = -1;
@@ -103,7 +105,7 @@ public final class BedrockLegacyOctave {
                 for (int y = 0; y < height; ++y) {
                     final float py = (float) y * ys + this.origin[1];
                     final float floorY = (float) Math.floor(py);
-                    final float fy = py - floorY;
+                    final float fy = py - BedrockWrap.remainderFloor(floorY);
                     final int iy = (int) floorY & 255;
                     final float gy = fy;
                     if (y == 0 || iy != previous) {

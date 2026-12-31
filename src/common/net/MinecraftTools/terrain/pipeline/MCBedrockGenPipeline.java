@@ -2,6 +2,7 @@ package net.MinecraftTools.terrain.pipeline;
 
 import java.util.concurrent.CompletableFuture;
 
+import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 
 
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
@@ -51,6 +53,24 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         return this.backend;
     }
 
+    // 🔧 性能：features 实例缓存（规则表 49 条构造一次；sources 已 ConcurrentHashMap 并发安全）
+    private volatile BedrockOverworldFeatures features;
+    private volatile long featuresSeed = Long.MIN_VALUE;
+
+    private BedrockOverworldFeatures features(final long seed) {
+        if (this.features == null || this.featuresSeed != seed) {
+            this.features = new BedrockOverworldFeatures(seed);
+            this.featuresSeed = seed;
+        }
+        return this.features;
+    }
+
+    /** 🔧 restoreMCBEFarlands：从 config 同步开关到 bedrockgen（BedrockWrap 静态 volatile；bedrockgen 保持纯 Java 无 MC 依赖）。 */
+    private static void syncConfig() {
+        final WorldMainSettingScreen.FarLandsConfigData cfg = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
+        BedrockWrap.restoreMCBEFarlands = cfg != null && cfg.restoreMCBEFarlands;
+    }
+
     @Override
     public String id() {
         return "Bedrock-Edition";
@@ -86,6 +106,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final StructureManager structureManager,
         final ChunkAccess chunk
     ) {
+        syncConfig();
         final ChunkPos pos = chunk.getPos();
         final int cx = (int) pos.x();
         final int cz = (int) pos.z();
@@ -98,7 +119,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
             }
         }
         final BedrockRegionView.Column out = copyOf(cols[12]);
-        new BedrockOverworldFeatures(worldSeed).decorate(cx, cz, cols, out);
+        this.features(worldSeed).decorate(cx, cz, cols, out);
         final long minBlockX = pos.getMinBlockX();
         final long minBlockZ = pos.getMinBlockZ();
         final boolean genWrite = !chunk.isGenerationWrite();
@@ -106,14 +127,15 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
             chunk.beginGenerationWrite();
         }
         try {
-            for (int y = -64; y < 320; y++) {
-                for (int lz = 0; lz < 16; lz++) {
-                    for (int lx = 0; lx < 16; lx++) {
-                        final int b = out.blocks[(y + 64) * 256 + ((lz << 4) | lx)];
-                        if (b != 0) {
-                            chunk.setBlockState(BlockPos.of(minBlockX + lx, y, minBlockZ + lz), BedrockBlockStateMapper.stateFor(b), 3);
-                        }
-                    }
+            // 🔧 性能：差异写——只写 decorate 改动的方块（out vs cols[12] 的 Build 结果），
+            // 不再全量 98304 遍历 setBlockState（decorate 改动通常只有几百个方块）
+            final int[] midBlocks = cols[12].blocks;
+            for (int i = 0; i < out.blocks.length; i++) {
+                final int b = out.blocks[i];
+                if (b != midBlocks[i]) {
+                    final int y = i / 256 - 64;
+                    final int col = i % 256;
+                    chunk.setBlockState(BlockPos.of(minBlockX + (col & 15), y, minBlockZ + (col >> 4)), BedrockBlockStateMapper.stateFor(b), 3);
                 }
             }
         } finally {
@@ -171,6 +193,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final ChunkAccess chunk
     ) {
         // 🔧 阶段 5：BiomeVolume 接管（Perlite 的 BiomeTree 群系）——fillBiomesFromNoise 按 quart 查 resolver
+        syncConfig();
         final BedrockBiomeResolver resolver = new BedrockBiomeResolver(this.backend(randomState.seed()), generator.getBiomeSource());
         chunk.fillBiomesFromNoise(resolver, randomState.sampler());
         return CompletableFuture.completedFuture(chunk);
@@ -184,6 +207,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final StructureManager structureManager,
         final ChunkAccess chunk
     ) {
+        syncConfig();
         final long seed = randomState.seed();
         final ChunkPos pos = chunk.getPos();
         final int cx = (int) pos.x();

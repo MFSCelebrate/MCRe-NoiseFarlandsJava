@@ -1,5 +1,7 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.noise;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
+
 /**
  * 🔧 Perlite 逐位转译：bedrock/OverworldNoise 的 NoiseColumn（「A normal noise at one x and z」）。
  *
@@ -50,8 +52,8 @@ public final class BedrockNoiseColumn {
             final float fz = z * o.source.inputFactor + noise.origin[2];
             final float floorX = (float) Math.floor(fx);
             final float floorZ = (float) Math.floor(fz);
-            o.x = fx - floorX;
-            o.z = fz - floorZ;
+            o.x = fx - BedrockWrap.remainderFloor(floorX);
+            o.z = fz - BedrockWrap.remainderFloor(floorZ);
             o.fadeX = BedrockImprovedNoise.fade(o.x);
             o.fadeZ = BedrockImprovedNoise.fade(o.z);
             o.cellX = BedrockImprovedNoise.satCast(floorX);
@@ -77,7 +79,7 @@ public final class BedrockNoiseColumn {
                 o.cell = noise.cellAt(o.x, o.z, o.cellX, BedrockImprovedNoise.satCast(floorY), o.cellZ);
                 o.floorY = floorY;
             }
-            final float low = fy - floorY;
+            final float low = fy - BedrockWrap.remainderFloor(floorY);
             final float high = low - 1.0f;
             final float[] heights = {low, low, high, high};
             final BedrockImprovedNoise.Cell.Side west = o.cell.west;

@@ -47,7 +47,7 @@ public final class BedrockOverworldFeatures {
     private final long[] multipliers;
     private final List<Rule> rules = new ArrayList<>();
     private final int[] passEnds = new int[3];
-    private final Map<Long, SourceBlocks> sources = new HashMap<>();
+    private final Map<Long, SourceBlocks> sources = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BedrockOverworldFeatures(final long worldSeed) {
         this.seed = (int) worldSeed;

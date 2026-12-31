@@ -45,6 +45,19 @@ public final class BedrockWrap {
      * SatCast&lt;int32_t&gt;(float)：「Float to integer conversion as the game's generator code performs
      * it: saturating, NaN to 0.」——饱和转换，NaN 归零。边界用 float 化的 int 极值比较（照抄 C++）。
      */
+    /**
+     * 🔧 restoreMCBEFarlands 开关（WorldMainSettingScreen「恢复 基岩版边境之地」）：
+     * 基岩原版噪声核用 float floor 余数（x - floorf(x)，恒在 [0,1)）抹平溢出；
+     * 开启后余数改用 int 饱和 floor（x - (float)(int)floorf(x)，cave_floor 等价）→ 还原边境之地。
+     * 由 MCBedrockGenPipeline 在生成入口从 config 同步（bedrockgen 保持纯 Java 无 Minecraft 依赖）。
+     */
+    public static volatile boolean restoreMCBEFarlands = false;
+
+    /** 余数用的 floor 值：默认 float floor（基岩原版）；开关开启 → int 饱和 floor（经典溢出）。 */
+    public static float remainderFloor(final float floor) {
+        return restoreMCBEFarlands ? (float) satCast(floor) : floor;
+    }
+
     public static int satCast(final float v) {
         if (v != v) {
             return 0;

@@ -1,5 +1,7 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.noise;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
+
 import java.util.ArrayList;
 
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
@@ -64,14 +66,14 @@ public final class BedrockLegacyBlendedNoise {
                 final float fx = ((float) i + position[0]) * scale[0] + this.origin[0];
                 final float floorX = (float) Math.floor(fx);
                 final int x = BedrockImprovedNoise.satCast(floorX) & 255;
-                final float u = fx - floorX;
+                final float u = fx - BedrockWrap.remainderFloor(floorX);
                 final float fu = BedrockImprovedNoise.fade(u);
                 rowsMeta.clear();
                 for (int j = 0; j < gridLevels; j++) {
                     final float fy = ((float) j + position[1]) * scale[1] + this.origin[1];
                     final float floorY = (float) Math.floor(fy);
                     final int y = BedrockImprovedNoise.satCast(floorY) & 255;
-                    final float t = fy - floorY;
+                    final float t = fy - BedrockWrap.remainderFloor(floorY);
                     final boolean special = BedrockImprovedNoise.satCast(yStart) == BedrockImprovedNoise.satCast(fy);
                     final float gy = special ? yStart - (float) BedrockImprovedNoise.satCast(yStart) : t - (float) Math.floor(t / scale[1]) * scale[1];
                     final int a = this.perm[x] + y;
@@ -82,7 +84,7 @@ public final class BedrockLegacyBlendedNoise {
                     final float fz = ((float) k + position[2]) * scale[2] + this.origin[2];
                     final float floorZ = (float) Math.floor(fz);
                     final int z = BedrockImprovedNoise.satCast(floorZ) & 255;
-                    final float w = fz - floorZ;
+                    final float w = fz - BedrockWrap.remainderFloor(floorZ);
                     final float fadeW = BedrockImprovedNoise.fade(w);
                     for (final float[] row : rowsMeta) {
                         final boolean special = row[2] != 0.0f;

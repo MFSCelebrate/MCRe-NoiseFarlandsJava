@@ -123,8 +123,17 @@ public final class BedrockOverworldBackend {
         return new BedrockSurfaceWindow(cx, cz, this::surfaceTile);
     }
 
-    /** Build：biomes → surfaces → aquifer → noise → fill → surface → carvers。 */
+    // 🔧 性能：Build 结果 LRU 缓存（applyDecorate 的 5x5 区域相邻 chunk 共享——每 chunk 只新建 1 行/列）
+    private final Map<Long, Built> buildCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int BUILD_CACHE_LIMIT = 64;
+
+    /** Build：biomes → surfaces → aquifer → noise → fill → surface → carvers（带 LRU 缓存）。 */
     public Built build(final int cx, final int cz) {
+        final long cacheKey = key(cx, cz);
+        final Built cached = this.buildCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
         final BedrockTerrain.DimensionDefinition def = this.terrain.definition();
         final BedrockProtoChunk proto = new BedrockProtoChunk(cx, cz, def.minY, def.height);
         final BedrockBiomeVolume biomes = this.biomes(cx, cz);
@@ -134,7 +143,12 @@ public final class BedrockOverworldBackend {
         this.fill.run(this.terrain, noise, aquifer, proto);
         this.surface.build(this.terrain, proto, biomes, heights);
         this.carvers.carve(aquifer, proto);
-        return new Built(proto, biomes);
+        final Built built = new Built(proto, biomes);
+        this.buildCache.put(cacheKey, built);
+        if (this.buildCache.size() > BUILD_CACHE_LIMIT) {
+            this.buildCache.clear();
+        }
+        return built;
     }
 
     /** FindSpawn：SpawnColumn → Build 该 chunk → 顶实心 + 1。 */

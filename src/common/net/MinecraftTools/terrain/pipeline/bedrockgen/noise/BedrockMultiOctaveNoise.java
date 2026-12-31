@@ -1,5 +1,7 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.noise;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
+
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
 
 /**
@@ -61,7 +63,7 @@ public final class BedrockMultiOctaveNoise {
             final float floorX = (float) Math.floor(fx);
             final float floorY = (float) Math.floor(fy);
             final float floorZ = (float) Math.floor(fz);
-            sum += o.noise.sampleCell(fx - floorX, fy - floorY, fz - floorZ, BedrockImprovedNoise.satCast(floorX), BedrockImprovedNoise.satCast(floorY), BedrockImprovedNoise.satCast(floorZ)) * o.valueFactor;
+            sum += o.noise.sampleCell(fx - BedrockWrap.remainderFloor(floorX), fy - BedrockWrap.remainderFloor(floorY), fz - BedrockWrap.remainderFloor(floorZ), BedrockImprovedNoise.satCast(floorX), BedrockImprovedNoise.satCast(floorY), BedrockImprovedNoise.satCast(floorZ)) * o.valueFactor;
         }
         return sum;
     }
