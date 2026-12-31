@@ -1,0 +1,1491 @@
+#AZALEA|up:minecraft:clay,minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:farmland,minecraft:grass_block,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:pale_moss_block,minecraft:podzol
+#DRY_VEGETATION|up:minecraft:black_terracotta,minecraft:blue_terracotta,minecraft:brown_terracotta,minecraft:coarse_dirt,minecraft:cyan_terracotta,minecraft:dirt,minecraft:dirt_with_roots,minecraft:farmland,minecraft:grass_block,minecraft:gray_terracotta,minecraft:green_terracotta,minecraft:hardened_clay,minecraft:light_blue_terracotta,minecraft:light_gray_terracotta,minecraft:lime_terracotta,minecraft:magenta_terracotta,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:orange_terracotta,minecraft:pale_moss_block,minecraft:pink_terracotta,minecraft:podzol,minecraft:purple_terracotta,minecraft:red_sand,minecraft:red_terracotta,minecraft:sand,minecraft:suspicious_sand,minecraft:white_terracotta,minecraft:yellow_terracotta
+#BAMBOO|up:minecraft:bamboo,minecraft:bamboo_sapling,minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:grass_block,minecraft:gravel,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:pale_moss_block,minecraft:podzol,minecraft:red_sand,minecraft:sand,minecraft:suspicious_gravel,minecraft:suspicious_sand
+#SMALL_DRIPLEAF|up:minecraft:clay,minecraft:moss_block
+#BIG_DRIPLEAF|up:minecraft:clay,minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:farmland,minecraft:grass_block,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:podzol
+#MANGROVE_PROPAGULE|up:minecraft:clay,minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:farmland,minecraft:grass_block,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:pale_moss_block,minecraft:podzol;down:minecraft:mangrove_leaves
+#CACTUS|up:minecraft:red_sand,minecraft:sand,minecraft:suspicious_sand
+#SUGAR_CANE|up:minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:grass_block,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:pale_moss_block,minecraft:podzol,minecraft:red_sand,minecraft:sand,minecraft:suspicious_sand
+#VEGETATION|up:minecraft:coarse_dirt,minecraft:dirt,minecraft:dirt_with_roots,minecraft:farmland,minecraft:grass_block,minecraft:moss_block,minecraft:mud,minecraft:muddy_mangrove_roots,minecraft:mycelium,minecraft:pale_moss_block,minecraft:podzol
+#WATERLILY|up:minecraft:frosted_ice,minecraft:ice,minecraft:water
+#SNOW_LAYER|up:minecraft:honey_block,minecraft:mud,minecraft:soul_sand
+#!KELP_DENIED|minecraft:magma
+#!SEAGRASS_DENIED|minecraft:magma
+#!SNOW_LAYER_DENIED|minecraft:barrier,minecraft:ice,minecraft:packed_ice
+minecraft:acacia_button|T1 C0
+minecraft:acacia_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:acacia_double_slab|U2
+minecraft:acacia_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:acacia_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25 Lcw;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:acacia_hanging_sign|T1 C0
+minecraft:acacia_leaves|T1 U2
+minecraft:acacia_log|U2
+minecraft:acacia_planks|U2
+minecraft:acacia_pressure_plate|T1 Lcw
+minecraft:acacia_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:acacia_shelf|
+minecraft:acacia_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:acacia_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:acacia_standing_sign|T1 C0
+minecraft:acacia_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:acacia_wall_sign|T1 C0
+minecraft:acacia_wood|U2
+minecraft:activator_rail|S0 T1 Lbwbl
+minecraft:air|S0 T1 R1 Lbwbl
+minecraft:allium|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:allow|U2
+minecraft:amethyst_block|U2
+minecraft:amethyst_cluster|T1
+minecraft:ancient_debris|U2
+minecraft:andesite|U2
+minecraft:andesite_double_slab|U2
+minecraft:andesite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:andesite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:andesite_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:anvil|T1 B0.125,0.0,0.0,0.75,1.0,1.0;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.0,0.0,0.125,1.0,1.0,0.75
+minecraft:azalea|Lbwbl B0.0,0.5,0.0,1.0,0.5,1.0 PAZALEA
+minecraft:azalea_leaves|T1 U2
+minecraft:azalea_leaves_flowered|T1 Lbl U2
+minecraft:azure_bluet|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:bamboo|T1 B0.375,0.0,0.375,0.25,1.0,0.25 PBAMBOO
+minecraft:bamboo_block|U2
+minecraft:bamboo_button|T1 C0
+minecraft:bamboo_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:bamboo_double_slab|U2
+minecraft:bamboo_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:bamboo_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:bamboo_hanging_sign|T1 C0
+minecraft:bamboo_mosaic|U2
+minecraft:bamboo_mosaic_double_slab|U2
+minecraft:bamboo_mosaic_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:bamboo_mosaic_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:bamboo_planks|U2
+minecraft:bamboo_pressure_plate|T1
+minecraft:bamboo_sapling|S0 T1 C0 Lbw PBAMBOO
+minecraft:bamboo_shelf|
+minecraft:bamboo_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:bamboo_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:bamboo_standing_sign|T1 C0
+minecraft:bamboo_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:bamboo_wall_sign|T1 C0
+minecraft:barrel|U2
+minecraft:barrier|U2
+minecraft:basalt|U2
+minecraft:beacon|T1 U2
+minecraft:bed|T1 B0.0,0.0,0.0,1.0,0.5625,1.0 Lcw
+minecraft:bedrock|U2
+minecraft:bee_nest|U2
+minecraft:beehive|U2
+minecraft:beetroot|S0 T1 C0 Lbw
+minecraft:bell|T1 B0.25,0.25,0.25,0.5,0.75,0.5 Lcw;attachment==multiple=>B0.25,0.25,0.0,0.5,0.5,1.0;!(attachment!=multiple||direction!=1&&direction!=3)=>B0.0,0.25,0.25,1.0,0.5,0.5;attachment==side=>B0.25,0.25,0.0,0.5,0.5,0.75;attachment==side&&direction==1=>B0.25,0.25,0.25,0.75,0.5,0.5;attachment==side&&direction==2=>B0.25,0.25,0.25,0.5,0.5,0.75;attachment==side&&direction==3=>B0.0,0.25,0.25,0.75,0.5,0.5;attachment==standing=>B0.0,0.0,0.25,1.0,0.75,0.5;!(attachment!=standing||direction!=1&&direction!=3)=>B0.25,0.0,0.0,0.5,0.75,1.0
+minecraft:big_dripleaf|S0 T1 Lbwbl PBIG_DRIPLEAF;big_dripleaf_head==false=>C0
+minecraft:birch_button|T1 C0
+minecraft:birch_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:birch_double_slab|U2
+minecraft:birch_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:birch_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:birch_hanging_sign|T1 C0
+minecraft:birch_leaves|T1 U2
+minecraft:birch_log|U2
+minecraft:birch_planks|U2
+minecraft:birch_pressure_plate|T1
+minecraft:birch_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:birch_shelf|
+minecraft:birch_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:birch_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:birch_standing_sign|T1 C0
+minecraft:birch_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:birch_wall_sign|T1 C0
+minecraft:birch_wood|U2
+minecraft:black_candle|S0 T1 C0
+minecraft:black_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:black_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lbw
+minecraft:black_concrete|U2
+minecraft:black_concrete_double_slab|U2
+minecraft:black_concrete_powder|U2
+minecraft:black_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:black_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:black_glazed_terracotta|U2
+minecraft:black_shulker_box|T1
+minecraft:black_stained_glass|T1 U2
+minecraft:black_stained_glass_pane|T1
+minecraft:black_terracotta|U2
+minecraft:black_wool|U2
+minecraft:black_wool_double_slab|U2
+minecraft:black_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:black_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:blackstone|U2
+minecraft:blackstone_double_slab|U2
+minecraft:blackstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:blackstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:blackstone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:blast_furnace|U2
+minecraft:blue_candle|S0 T1 C0
+minecraft:blue_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:blue_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:blue_concrete|U2
+minecraft:blue_concrete_double_slab|U2
+minecraft:blue_concrete_powder|U2
+minecraft:blue_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:blue_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:blue_glazed_terracotta|U2
+minecraft:blue_ice|U2
+minecraft:blue_orchid|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:blue_shulker_box|T1
+minecraft:blue_stained_glass|T1 U2
+minecraft:blue_stained_glass_pane|T1
+minecraft:blue_terracotta|U2
+minecraft:blue_wool|U2
+minecraft:blue_wool_double_slab|U2
+minecraft:blue_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:blue_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:bone_block|U2
+minecraft:bookshelf|U2
+minecraft:border_block|T1 B0.0,5e-324,0.0,1.0,3.4e+38,1.0
+minecraft:brain_coral|T1 C0 Lbwbl
+minecraft:brain_coral_block|U2
+minecraft:brain_coral_fan|T1 C0 Lbwbl
+minecraft:brain_coral_wall_fan|T1 C0 Lbwbl
+minecraft:brewing_stand|T1 B0.4375,0.0,0.4375,0.125,0.875,0.125 Lcw
+minecraft:brick_block|U2
+minecraft:brick_double_slab|U2
+minecraft:brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:brown_candle|S0 T1 C0
+minecraft:brown_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:brown_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lbw
+minecraft:brown_concrete|U2
+minecraft:brown_concrete_double_slab|U2
+minecraft:brown_concrete_powder|U2
+minecraft:brown_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:brown_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:brown_glazed_terracotta|U2
+minecraft:brown_mushroom|S0 T1 C0 Lbwbl
+minecraft:brown_mushroom_block|U2
+minecraft:brown_shulker_box|T1
+minecraft:brown_stained_glass|T1 U2
+minecraft:brown_stained_glass_pane|T1
+minecraft:brown_terracotta|U2
+minecraft:brown_wool|U2
+minecraft:brown_wool_double_slab|U2
+minecraft:brown_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:brown_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:bubble_column|S0 T1 R1 Lbwbl
+minecraft:bubble_coral|T1 C0 Lbwbl
+minecraft:bubble_coral_block|U2
+minecraft:bubble_coral_fan|T1 C0 Lbwbl
+minecraft:bubble_coral_wall_fan|T1 C0 Lbwbl
+minecraft:budding_amethyst|U2
+minecraft:bush|S0 T1 R1 C0 Lbwbl PVEGETATION
+minecraft:cactus|T1 B0.0625,0.0,0.0625,0.875,0.9375,0.875 Lcw PCACTUS
+minecraft:cactus_flower|S0 T1 C0 Lbwbl
+minecraft:cake|T1 B0.0,0.0,0.0625,0.9375,0.5,0.875
+minecraft:calcite|U2
+minecraft:calibrated_sculk_sensor|T1
+minecraft:camera|
+minecraft:campfire|T1 B0.0,0.0,0.0,1.0,0.4375,1.0 Lcw S0
+minecraft:candle|S0 T1 C0 S0 T1 C0 Lcw
+minecraft:candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875 T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:carrots|S0 T1 C0 Lbw
+minecraft:cartography_table|U2
+minecraft:carved_pumpkin|U2
+minecraft:cauldron|T1 B0.3,0.3,0.3,0.4,0.4,0.4
+minecraft:cave_vines|S0 T1 Lbwbl
+minecraft:cave_vines_body_with_berries|S0 T1 Lbwbl
+minecraft:cave_vines_head_with_berries|S0 T1 Lbwbl
+minecraft:chain_command_block|U2
+minecraft:chalkboard|
+minecraft:chemical_heat|U2
+minecraft:cherry_button|T1 C0
+minecraft:cherry_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:cherry_double_slab|U2
+minecraft:cherry_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:cherry_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:cherry_hanging_sign|T1 C0
+minecraft:cherry_leaves|T1 Lbl U2
+minecraft:cherry_log|U2
+minecraft:cherry_planks|U2
+minecraft:cherry_pressure_plate|T1
+minecraft:cherry_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:cherry_shelf|
+minecraft:cherry_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cherry_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cherry_standing_sign|T1 C0
+minecraft:cherry_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:cherry_wall_sign|T1 C0
+minecraft:cherry_wood|U2
+minecraft:chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875 Lcw
+minecraft:chipped_anvil|T1 B0.125,0.0,0.0,0.75,1.0,1.0;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.0,0.0,0.125,1.0,1.0,0.75
+minecraft:chiseled_bookshelf|U2
+minecraft:chiseled_cinnabar|U2
+minecraft:chiseled_copper|U2
+minecraft:chiseled_deepslate|U2
+minecraft:chiseled_nether_bricks|U2
+minecraft:chiseled_polished_blackstone|U2
+minecraft:chiseled_quartz_block|U2
+minecraft:chiseled_red_sandstone|U2
+minecraft:chiseled_resin_bricks|U2
+minecraft:chiseled_sandstone|U2
+minecraft:chiseled_stone_bricks|U2
+minecraft:chiseled_sulfur|U2
+minecraft:chiseled_tuff|U2
+minecraft:chiseled_tuff_bricks|U2
+minecraft:chorus_flower|T1 Lbwbl U2
+minecraft:chorus_plant|T1 Lbwbl U2
+minecraft:cinnabar|U2
+minecraft:cinnabar_brick_double_slab|U2
+minecraft:cinnabar_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cinnabar_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cinnabar_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:cinnabar_bricks|U2
+minecraft:cinnabar_double_slab|U2
+minecraft:cinnabar_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cinnabar_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cinnabar_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:clay|U2
+minecraft:client_request_placeholder_block|S0 U2
+minecraft:closed_eyeblossom|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:coal_block|U2
+minecraft:coal_ore|U2
+minecraft:coarse_dirt|U2
+minecraft:cobbled_deepslate|U2
+minecraft:cobbled_deepslate_double_slab|U2
+minecraft:cobbled_deepslate_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cobbled_deepslate_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cobbled_deepslate_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:cobblestone|U2
+minecraft:cobblestone_double_slab|U2
+minecraft:cobblestone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cobblestone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:cocoa|T1 B0.375,0.4375,0.6875,0.25,0.3125,0.25 Lbw S0;direction==1=>B0.0625,0.4375,0.375,0.25,0.3125,0.25;direction==2=>B0.375,0.4375,0.0625,0.25,0.3125,0.25;direction==3=>B0.6875,0.4375,0.375,0.25,0.3125,0.25;(age==1)||(age==2)=>B0.3125,0.3125,0.5625,0.375,0.4375,0.375;!(direction!=1||age!=1&&age!=2)=>B0.0625,0.3125,0.3125,0.375,0.4375,0.375;!(direction!=2||age!=1&&age!=2)=>B0.3125,0.3125,0.0625,0.375,0.4375,0.375;!(direction!=3||age!=1&&age!=2)=>B0.5625,0.3125,0.3125,0.375,0.4375,0.375
+minecraft:colored_torch_blue|S0 T1 C0 Lbw
+minecraft:colored_torch_green|S0 T1 C0 Lbw
+minecraft:colored_torch_purple|S0 T1 C0 Lbw
+minecraft:colored_torch_red|S0 T1 C0 Lbw
+minecraft:command_block|U2
+minecraft:composter|Lcw
+minecraft:compound_creator|Lbw U2
+minecraft:conduit|T1 B0.3125,0.3125,0.3125,0.375,0.375,0.375 S0
+minecraft:copper_bars|T1
+minecraft:copper_block|U2
+minecraft:copper_bulb|U2
+minecraft:copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:copper_grate|S1 T1 C1 U2
+minecraft:copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:copper_ore|U2
+minecraft:copper_torch|S0 T1 C0 Lbwbl
+minecraft:copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:cornflower|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:cracked_deepslate_bricks|U2
+minecraft:cracked_deepslate_tiles|U2
+minecraft:cracked_nether_bricks|U2
+minecraft:cracked_polished_blackstone_bricks|U2
+minecraft:cracked_stone_bricks|U2
+minecraft:crafter|U2
+minecraft:crafting_table|U2
+minecraft:creaking_heart|U2
+minecraft:creeper_head|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:crimson_button|T1 C0
+minecraft:crimson_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:crimson_double_slab|U2
+minecraft:crimson_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:crimson_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:crimson_fungus|S0 T1 C0 Lbw
+minecraft:crimson_hanging_sign|T1 C0
+minecraft:crimson_hyphae|U2
+minecraft:crimson_nylium|U2
+minecraft:crimson_planks|U2
+minecraft:crimson_pressure_plate|T1
+minecraft:crimson_roots|S0 T1 C0 Lbwbl
+minecraft:crimson_shelf|
+minecraft:crimson_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:crimson_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:crimson_standing_sign|T1 C0
+minecraft:crimson_stem|U2
+minecraft:crimson_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:crimson_wall_sign|T1 C0
+minecraft:crying_obsidian|U2
+minecraft:cut_copper|U2
+minecraft:cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cut_red_sandstone|U2
+minecraft:cut_red_sandstone_double_slab|U2
+minecraft:cut_red_sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cut_sandstone|U2
+minecraft:cut_sandstone_double_slab|U2
+minecraft:cut_sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cyan_candle|S0 T1 C0
+minecraft:cyan_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:cyan_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:cyan_concrete|U2
+minecraft:cyan_concrete_double_slab|U2
+minecraft:cyan_concrete_powder|U2
+minecraft:cyan_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cyan_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:cyan_glazed_terracotta|U2
+minecraft:cyan_shulker_box|T1
+minecraft:cyan_stained_glass|T1 U2
+minecraft:cyan_stained_glass_pane|T1
+minecraft:cyan_terracotta|U2
+minecraft:cyan_wool|U2
+minecraft:cyan_wool_double_slab|U2
+minecraft:cyan_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:cyan_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:damaged_anvil|T1 B0.125,0.0,0.0,0.75,1.0,1.0 Lcw;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.0,0.0,0.125,1.0,1.0,0.75
+minecraft:dandelion|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:dark_oak_button|T1 C0
+minecraft:dark_oak_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:dark_oak_double_slab|U2
+minecraft:dark_oak_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:dark_oak_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:dark_oak_hanging_sign|T1 C0
+minecraft:dark_oak_leaves|T1 U2
+minecraft:dark_oak_log|U2
+minecraft:dark_oak_planks|U2
+minecraft:dark_oak_pressure_plate|T1
+minecraft:dark_oak_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:dark_oak_shelf|
+minecraft:dark_oak_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:dark_oak_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:dark_oak_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:dark_oak_wood|U2
+minecraft:dark_prismarine|U2
+minecraft:dark_prismarine_double_slab|U2
+minecraft:dark_prismarine_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:dark_prismarine_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:darkoak_standing_sign|T1 C0
+minecraft:darkoak_wall_sign|T1 C0
+minecraft:daylight_detector|T1 B0.0,0.0,0.0,1.0,0.625,1.0
+minecraft:daylight_detector_inverted|T1 B0.0,0.0,0.0,1.0,0.625,1.0
+minecraft:dead_brain_coral|T1 C0 Lbwbl
+minecraft:dead_brain_coral_block|U2
+minecraft:dead_brain_coral_fan|T1 C0 Lbwbl
+minecraft:dead_brain_coral_wall_fan|T1 C0 Lbwbl
+minecraft:dead_bubble_coral|T1 C0 Lbwbl
+minecraft:dead_bubble_coral_block|U2
+minecraft:dead_bubble_coral_fan|T1 C0 Lbwbl
+minecraft:dead_bubble_coral_wall_fan|T1 C0 Lbwbl
+minecraft:dead_fire_coral|T1 C0 Lbwbl
+minecraft:dead_fire_coral_block|U2
+minecraft:dead_fire_coral_fan|T1 C0 Lbwbl
+minecraft:dead_fire_coral_wall_fan|T1 C0 Lbwbl
+minecraft:dead_horn_coral|T1 C0 Lbwbl
+minecraft:dead_horn_coral_block|U2
+minecraft:dead_horn_coral_fan|T1 C0 Lbwbl
+minecraft:dead_horn_coral_wall_fan|T1 C0 Lbwbl
+minecraft:dead_tube_coral|T1 C0 Lbwbl
+minecraft:dead_tube_coral_block|U2
+minecraft:dead_tube_coral_fan|T1 C0 Lbwbl
+minecraft:dead_tube_coral_wall_fan|T1 C0 Lbwbl
+minecraft:deadbush|S0 T1 R1 C0 Lcbwbl PDRY_VEGETATION
+minecraft:decorated_pot|S0 T1 Lcw U2
+minecraft:deepslate|U2
+minecraft:deepslate_brick_double_slab|U2
+minecraft:deepslate_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:deepslate_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:deepslate_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:deepslate_bricks|U2
+minecraft:deepslate_coal_ore|U2
+minecraft:deepslate_copper_ore|U2
+minecraft:deepslate_diamond_ore|U2
+minecraft:deepslate_emerald_ore|U2
+minecraft:deepslate_gold_ore|U2
+minecraft:deepslate_iron_ore|U2
+minecraft:deepslate_lapis_ore|U2
+minecraft:deepslate_redstone_ore|U2
+minecraft:deepslate_tile_double_slab|U2
+minecraft:deepslate_tile_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:deepslate_tile_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:deepslate_tile_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:deepslate_tiles|U2
+minecraft:deny|U2
+minecraft:deprecated_anvil|T1 B0.125,0.0,0.0,0.75,1.0,1.0;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.0,0.0,0.125,1.0,1.0,0.75
+minecraft:deprecated_purpur_block_1|U2
+minecraft:deprecated_purpur_block_2|U2
+minecraft:detector_rail|S0 T1 Lbwbl
+minecraft:diamond_block|U2
+minecraft:diamond_ore|U2
+minecraft:diorite|U2
+minecraft:diorite_double_slab|U2
+minecraft:diorite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:diorite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:diorite_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:dirt|U2
+minecraft:dirt_with_roots|U2
+minecraft:dispenser|U2
+minecraft:double_cut_copper_slab|U2
+minecraft:dragon_egg|T1 B0.0625,0.0,0.0625,0.875,1.0,0.875
+minecraft:dragon_head|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:dried_ghast|T1 B0.1875,0.0,0.1875,0.625,0.625,0.625
+minecraft:dried_kelp_block|U2
+minecraft:dripstone_block|U2
+minecraft:dropper|U2
+minecraft:element_0|T1 T1 U2
+minecraft:element_1|T1 T1 U2
+minecraft:element_10|T1 T1 U2
+minecraft:element_100|T1 T1 U2
+minecraft:element_101|T1 T1 U2
+minecraft:element_102|T1 T1 U2
+minecraft:element_103|T1 T1 U2
+minecraft:element_104|T1 T1 U2
+minecraft:element_105|T1 T1 U2
+minecraft:element_106|T1 T1 U2
+minecraft:element_107|T1 T1 U2
+minecraft:element_108|T1 T1 U2
+minecraft:element_109|T1 T1 U2
+minecraft:element_11|T1 T1 U2
+minecraft:element_110|T1 T1 U2
+minecraft:element_111|T1 T1 U2
+minecraft:element_112|T1 T1 U2
+minecraft:element_113|T1 T1 U2
+minecraft:element_114|T1 T1 U2
+minecraft:element_115|T1 T1 U2
+minecraft:element_116|T1 T1 U2
+minecraft:element_117|T1 T1 U2
+minecraft:element_118|T1 T1 U2
+minecraft:element_12|T1 T1 U2
+minecraft:element_13|T1 T1 U2
+minecraft:element_14|T1 T1 U2
+minecraft:element_15|T1 T1 U2
+minecraft:element_16|T1 T1 U2
+minecraft:element_17|T1 T1 U2
+minecraft:element_18|T1 T1 U2
+minecraft:element_19|T1 T1 U2
+minecraft:element_2|T1 T1 U2
+minecraft:element_20|T1 T1 U2
+minecraft:element_21|T1 T1 U2
+minecraft:element_22|T1 T1 U2
+minecraft:element_23|T1 T1 U2
+minecraft:element_24|T1 T1 U2
+minecraft:element_25|T1 T1 U2
+minecraft:element_26|T1 T1 U2
+minecraft:element_27|T1 T1 U2
+minecraft:element_28|T1 T1 U2
+minecraft:element_29|T1 T1 U2
+minecraft:element_3|T1 T1 U2
+minecraft:element_30|T1 T1 U2
+minecraft:element_31|T1 T1 U2
+minecraft:element_32|T1 T1 U2
+minecraft:element_33|T1 T1 U2
+minecraft:element_34|T1 T1 U2
+minecraft:element_35|T1 T1 U2
+minecraft:element_36|T1 T1 U2
+minecraft:element_37|T1 T1 U2
+minecraft:element_38|T1 T1 U2
+minecraft:element_39|T1 T1 U2
+minecraft:element_4|T1 T1 U2
+minecraft:element_40|T1 T1 U2
+minecraft:element_41|T1 T1 U2
+minecraft:element_42|T1 T1 U2
+minecraft:element_43|T1 T1 U2
+minecraft:element_44|T1 T1 U2
+minecraft:element_45|T1 T1 U2
+minecraft:element_46|T1 T1 U2
+minecraft:element_47|T1 T1 U2
+minecraft:element_48|T1 T1 U2
+minecraft:element_49|T1 T1 U2
+minecraft:element_5|T1 T1 U2
+minecraft:element_50|T1 T1 U2
+minecraft:element_51|T1 T1 U2
+minecraft:element_52|T1 T1 U2
+minecraft:element_53|T1 T1 U2
+minecraft:element_54|T1 T1 U2
+minecraft:element_55|T1 T1 U2
+minecraft:element_56|T1 T1 U2
+minecraft:element_57|T1 T1 U2
+minecraft:element_58|T1 T1 U2
+minecraft:element_59|T1 T1 U2
+minecraft:element_6|T1 T1 U2
+minecraft:element_60|T1 T1 U2
+minecraft:element_61|T1 T1 U2
+minecraft:element_62|T1 T1 U2
+minecraft:element_63|T1 T1 U2
+minecraft:element_64|T1 T1 U2
+minecraft:element_65|T1 T1 U2
+minecraft:element_66|T1 T1 U2
+minecraft:element_67|T1 T1 U2
+minecraft:element_68|T1 T1 U2
+minecraft:element_69|T1 T1 U2
+minecraft:element_7|T1 T1 U2
+minecraft:element_70|T1 T1 U2
+minecraft:element_71|T1 T1 U2
+minecraft:element_72|T1 T1 U2
+minecraft:element_73|T1 T1 U2
+minecraft:element_74|T1 T1 U2
+minecraft:element_75|T1 T1 U2
+minecraft:element_76|T1 T1 U2
+minecraft:element_77|T1 T1 U2
+minecraft:element_78|T1 T1 U2
+minecraft:element_79|T1 T1 U2
+minecraft:element_8|T1 T1 U2
+minecraft:element_80|T1 T1 U2
+minecraft:element_81|T1 T1 U2
+minecraft:element_82|T1 T1 U2
+minecraft:element_83|T1 T1 U2
+minecraft:element_84|T1 T1 U2
+minecraft:element_85|T1 T1 U2
+minecraft:element_86|T1 T1 U2
+minecraft:element_87|T1 T1 U2
+minecraft:element_88|T1 T1 U2
+minecraft:element_89|T1 T1 U2
+minecraft:element_9|T1 T1 U2
+minecraft:element_90|T1 T1 U2
+minecraft:element_91|T1 T1 U2
+minecraft:element_92|T1 T1 U2
+minecraft:element_93|T1 T1 U2
+minecraft:element_94|T1 T1 U2
+minecraft:element_95|T1 T1 U2
+minecraft:element_96|T1 T1 U2
+minecraft:element_97|T1 T1 U2
+minecraft:element_98|T1 T1 U2
+minecraft:element_99|T1 T1 U2
+minecraft:element_constructor|Lbw U2
+minecraft:emerald_block|U2
+minecraft:emerald_ore|U2
+minecraft:enchanting_table|T1 B0.0,0.0,0.0,1.0,0.75,1.0
+minecraft:end_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:end_bricks|U2
+minecraft:end_gateway|C0 S0
+minecraft:end_portal|S0 T1 B0.0,0.0,0.0,1.0,0.75,1.0
+minecraft:end_portal_frame|T1;end_portal_eye_bit==false=>B0.0,0.0,0.0,1.0,0.8125,1.0
+minecraft:end_rod|T1 B0.4,0.0,0.4,0.2,1.0,0.2 Lbw S0
+minecraft:end_stone|U2
+minecraft:end_stone_brick_double_slab|U2
+minecraft:end_stone_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:end_stone_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:ender_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:exposed_chiseled_copper|U2
+minecraft:exposed_copper|U2
+minecraft:exposed_copper_bars|T1
+minecraft:exposed_copper_bulb|U2
+minecraft:exposed_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:exposed_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:exposed_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:exposed_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:exposed_copper_grate|S1 T1 C1 U2
+minecraft:exposed_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:exposed_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:exposed_cut_copper|U2
+minecraft:exposed_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:exposed_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:exposed_double_cut_copper_slab|U2
+minecraft:exposed_lightning_rod|T1
+minecraft:farmland|B0.0,0.0,0.0,1.0,0.9375,1.0 T1 U2
+minecraft:fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25 T1 B0.0,0.0,0.375,1.0,1.0,0.25 Lcw;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:fern|S0 T1 R1 C0 Lbwbl PVEGETATION
+minecraft:fire|S0 T1 R1 Lbwbl
+minecraft:fire_coral|T1 C0 Lbwbl
+minecraft:fire_coral_block|U2
+minecraft:fire_coral_fan|T1 C0 Lbwbl
+minecraft:fire_coral_wall_fan|T1 C0 Lbwbl
+minecraft:firefly_bush|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:fletching_table|U2
+minecraft:flower_pot|S0 T1 B0.3125,0.0,0.3125,0.375,0.375,0.375 Lcbw
+minecraft:flowering_azalea|Lbwbl B0.0,0.5,0.0,1.0,0.5,1.0 PAZALEA
+minecraft:flowing_lava|S0 T1 R1
+minecraft:flowing_water|S0 T1 R1
+minecraft:frame|T1 S0
+minecraft:frog_spawn|S0 T1 C0 Lbw
+minecraft:frosted_ice|T1 U2
+minecraft:furnace|U2
+minecraft:gilded_blackstone|U2
+minecraft:glass|T1 T1 U2
+minecraft:glass_pane|T1 S0 T1 Lcw
+minecraft:glow_frame|T1 S0
+minecraft:glow_lichen|S0 T1 R1
+minecraft:glowingobsidian|U2
+minecraft:glowstone|T1 U2
+minecraft:gold_block|U2
+minecraft:gold_ore|U2
+minecraft:golden_dandelion|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:golden_rail|S0 T1 Lbwbl
+minecraft:granite|U2
+minecraft:granite_double_slab|U2
+minecraft:granite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:granite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:granite_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:grass_block|U2
+minecraft:grass_path|B0.0,0.0,0.0,1.0,0.9375,1.0 T1 U2
+minecraft:gravel|U2
+minecraft:gray_candle|S0 T1 C0
+minecraft:gray_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:gray_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:gray_concrete|U2
+minecraft:gray_concrete_double_slab|U2
+minecraft:gray_concrete_powder|U2
+minecraft:gray_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:gray_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:gray_glazed_terracotta|U2
+minecraft:gray_shulker_box|T1
+minecraft:gray_stained_glass|T1 U2
+minecraft:gray_stained_glass_pane|T1
+minecraft:gray_terracotta|U2
+minecraft:gray_wool|U2
+minecraft:gray_wool_double_slab|U2
+minecraft:gray_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:gray_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:green_candle|S0 T1 C0
+minecraft:green_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:green_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:green_concrete|U2
+minecraft:green_concrete_double_slab|U2
+minecraft:green_concrete_powder|U2
+minecraft:green_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:green_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:green_glazed_terracotta|U2
+minecraft:green_shulker_box|T1
+minecraft:green_stained_glass|T1 U2
+minecraft:green_stained_glass_pane|T1
+minecraft:green_terracotta|U2
+minecraft:green_wool|U2
+minecraft:green_wool_double_slab|U2
+minecraft:green_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:green_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:grindstone|T1 B0.125,0.125,0.125,0.75,0.875,0.75 Lcw;(attachment==multiple)||(attachment==side)=>B0.125,0.125,0.0,0.75,0.75,0.875;!(direction!=1||attachment!=multiple&&attachment!=side)=>B0.125,0.125,0.125,0.875,0.75,0.75;!(direction!=2||attachment!=multiple&&attachment!=side)=>B0.125,0.125,0.125,0.75,0.75,0.875;!(direction!=3||attachment!=multiple&&attachment!=side)=>B0.0,0.125,0.125,0.875,0.75,0.75;attachment==standing=>B0.125,0.0,0.125,0.75,0.875,0.75
+minecraft:hanging_roots|S0 T1 C0 Lbl
+minecraft:hard_black_stained_glass|T1 U2
+minecraft:hard_black_stained_glass_pane|T1
+minecraft:hard_blue_stained_glass|T1 U2
+minecraft:hard_blue_stained_glass_pane|T1
+minecraft:hard_brown_stained_glass|T1 U2
+minecraft:hard_brown_stained_glass_pane|T1
+minecraft:hard_cyan_stained_glass|T1 U2
+minecraft:hard_cyan_stained_glass_pane|T1
+minecraft:hard_glass|T1 T1 U2
+minecraft:hard_glass_pane|T1 S0 T1
+minecraft:hard_gray_stained_glass|T1 U2
+minecraft:hard_gray_stained_glass_pane|T1
+minecraft:hard_green_stained_glass|T1 U2
+minecraft:hard_green_stained_glass_pane|T1
+minecraft:hard_light_blue_stained_glass|T1 U2
+minecraft:hard_light_blue_stained_glass_pane|T1
+minecraft:hard_light_gray_stained_glass|U2
+minecraft:hard_light_gray_stained_glass_pane|T1
+minecraft:hard_lime_stained_glass|T1 U2
+minecraft:hard_lime_stained_glass_pane|T1
+minecraft:hard_magenta_stained_glass|T1 U2
+minecraft:hard_magenta_stained_glass_pane|T1
+minecraft:hard_orange_stained_glass|T1 U2
+minecraft:hard_orange_stained_glass_pane|T1
+minecraft:hard_pink_stained_glass|T1 U2
+minecraft:hard_pink_stained_glass_pane|T1
+minecraft:hard_purple_stained_glass|T1 U2
+minecraft:hard_purple_stained_glass_pane|T1
+minecraft:hard_red_stained_glass|T1 U2
+minecraft:hard_red_stained_glass_pane|T1
+minecraft:hard_white_stained_glass|T1 U2
+minecraft:hard_white_stained_glass_pane|T1
+minecraft:hard_yellow_stained_glass|T1 U2
+minecraft:hard_yellow_stained_glass_pane|T1
+minecraft:hardened_clay|U2
+minecraft:hay_block|U2
+minecraft:heavy_core|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:heavy_weighted_pressure_plate|T1
+minecraft:honey_block|B0.0625,0.0,0.0625,0.875,0.9375,0.875 U1
+minecraft:honeycomb_block|U2
+minecraft:hopper|T1 B0.0,0.25,0.0,1.0,0.75,1.0 Lcw U1
+minecraft:horn_coral|T1 C0 Lbwbl
+minecraft:horn_coral_block|U2
+minecraft:horn_coral_fan|T1 C0 Lbwbl
+minecraft:horn_coral_wall_fan|T1 C0 Lbwbl
+minecraft:ice|T1 U2
+minecraft:infested_chiseled_stone_bricks|U2
+minecraft:infested_cobblestone|U2
+minecraft:infested_cracked_stone_bricks|U2
+minecraft:infested_deepslate|U2
+minecraft:infested_mossy_stone_bricks|U2
+minecraft:infested_stone|U2
+minecraft:infested_stone_bricks|U2
+minecraft:info_update|U2
+minecraft:info_update2|U2
+minecraft:invisible_bedrock|U2
+minecraft:iron_bars|T1 Lcw
+minecraft:iron_block|U2
+minecraft:iron_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125 Lcw
+minecraft:iron_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:iron_ore|U2
+minecraft:iron_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:jigsaw|
+minecraft:jukebox|U2
+minecraft:jungle_button|T1 C0 Lcw
+minecraft:jungle_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:jungle_double_slab|U2
+minecraft:jungle_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:jungle_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25 Lcw;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:jungle_hanging_sign|T1 C0
+minecraft:jungle_leaves|T1 U2
+minecraft:jungle_log|U2
+minecraft:jungle_planks|U2
+minecraft:jungle_pressure_plate|T1
+minecraft:jungle_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:jungle_shelf|
+minecraft:jungle_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:jungle_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:jungle_standing_sign|T1 C0
+minecraft:jungle_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:jungle_wall_sign|T1 C0
+minecraft:jungle_wood|U2
+minecraft:kelp|S0 T1 C0 Lcbwbl P/KELP_DENIED
+minecraft:lab_table|Lbw U2
+minecraft:ladder|S0 T1 B0.0,0.0,1.0,1.0,1.0,0.0 Lcw;facing_direction==2=>B0.0,0.0,0.8125,1.0,1.0,0.1875;facing_direction==3=>B0.0,0.0,0.0,1.0,1.0,0.1875;facing_direction==4=>B0.8125,0.0,0.0,0.1875,1.0,1.0;facing_direction==5=>B0.0,0.0,0.0,0.1875,1.0,1.0
+minecraft:lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375 Lcw;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:lapis_block|U2
+minecraft:lapis_ore|U2
+minecraft:large_amethyst_bud|T1
+minecraft:large_fern|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:lava|S0 T1 R1
+minecraft:leaf_litter|S0 T1 C0 Lbwbl
+minecraft:lectern|T1 B0.0,0.0,0.0,1.0,0.89999,1.0 Lcw
+minecraft:lever|S0 T1 C0 Lcbwbl
+minecraft:light_block_0|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_1|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_10|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_11|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_12|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_13|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_14|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_15|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_2|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_3|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_4|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_5|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_6|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_7|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_8|T1 R1 C0 Lbw U2 S0
+minecraft:light_block_9|T1 R1 C0 Lbw U2 S0
+minecraft:light_blue_candle|S0 T1 C0
+minecraft:light_blue_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:light_blue_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:light_blue_concrete|U2
+minecraft:light_blue_concrete_double_slab|U2
+minecraft:light_blue_concrete_powder|U2
+minecraft:light_blue_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:light_blue_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:light_blue_glazed_terracotta|U2
+minecraft:light_blue_shulker_box|T1
+minecraft:light_blue_stained_glass|T1 U2
+minecraft:light_blue_stained_glass_pane|T1
+minecraft:light_blue_terracotta|U2
+minecraft:light_blue_wool|U2
+minecraft:light_blue_wool_double_slab|U2
+minecraft:light_blue_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:light_blue_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:light_gray_candle|S0 T1 C0
+minecraft:light_gray_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:light_gray_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:light_gray_concrete|U2
+minecraft:light_gray_concrete_double_slab|U2
+minecraft:light_gray_concrete_powder|U2
+minecraft:light_gray_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:light_gray_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:light_gray_shulker_box|T1
+minecraft:light_gray_stained_glass|U2
+minecraft:light_gray_stained_glass_pane|T1
+minecraft:light_gray_terracotta|U2
+minecraft:light_gray_wool|U2
+minecraft:light_gray_wool_double_slab|U2
+minecraft:light_gray_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:light_gray_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:light_weighted_pressure_plate|T1
+minecraft:lightning_rod|T1
+minecraft:lilac|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:lily_of_the_valley|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:lime_candle|S0 T1 C0
+minecraft:lime_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:lime_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:lime_concrete|U2
+minecraft:lime_concrete_double_slab|U2
+minecraft:lime_concrete_powder|U2
+minecraft:lime_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:lime_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:lime_glazed_terracotta|U2
+minecraft:lime_shulker_box|T1
+minecraft:lime_stained_glass|T1 U2
+minecraft:lime_stained_glass_pane|T1
+minecraft:lime_terracotta|U2
+minecraft:lime_wool|U2
+minecraft:lime_wool_double_slab|U2
+minecraft:lime_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:lime_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:lit_blast_furnace|U2
+minecraft:lit_deepslate_redstone_ore|U2
+minecraft:lit_furnace|U2
+minecraft:lit_pumpkin|U2
+minecraft:lit_redstone_lamp|U2
+minecraft:lit_redstone_ore|U2
+minecraft:lit_smoker|U2
+minecraft:lodestone|U2
+minecraft:loom|U2
+minecraft:magenta_candle|S0 T1 C0
+minecraft:magenta_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:magenta_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lbw
+minecraft:magenta_concrete|U2
+minecraft:magenta_concrete_double_slab|U2
+minecraft:magenta_concrete_powder|U2
+minecraft:magenta_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:magenta_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:magenta_glazed_terracotta|U2
+minecraft:magenta_shulker_box|T1
+minecraft:magenta_stained_glass|T1 U2
+minecraft:magenta_stained_glass_pane|T1
+minecraft:magenta_terracotta|U2
+minecraft:magenta_wool|U2
+minecraft:magenta_wool_double_slab|U2
+minecraft:magenta_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:magenta_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:magma|U2
+minecraft:mangrove_button|T1 C0
+minecraft:mangrove_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:mangrove_double_slab|U2
+minecraft:mangrove_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:mangrove_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:mangrove_hanging_sign|T1 C0
+minecraft:mangrove_leaves|T1 Lcw U2
+minecraft:mangrove_log|U2
+minecraft:mangrove_planks|U2
+minecraft:mangrove_pressure_plate|T1
+minecraft:mangrove_propagule|S0 T1 C0 Lbwbl PMANGROVE_PROPAGULE
+minecraft:mangrove_roots|T1 Lcw U2
+minecraft:mangrove_shelf|
+minecraft:mangrove_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:mangrove_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:mangrove_standing_sign|T1 C0
+minecraft:mangrove_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:mangrove_wall_sign|T1 C0
+minecraft:mangrove_wood|U2
+minecraft:material_reducer|Lbw U2
+minecraft:medium_amethyst_bud|T1
+minecraft:melon_block|U2
+minecraft:melon_stem|S0 T1 C0 Lbw
+minecraft:mob_spawner|U2
+minecraft:moss_block|U2
+minecraft:moss_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbwbl
+minecraft:mossy_cobblestone|U2
+minecraft:mossy_cobblestone_double_slab|U2
+minecraft:mossy_cobblestone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:mossy_cobblestone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:mossy_cobblestone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:mossy_stone_brick_double_slab|U2
+minecraft:mossy_stone_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:mossy_stone_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:mossy_stone_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:mossy_stone_bricks|U2
+minecraft:moving_block|T1
+minecraft:mud|B0.0,0.0,0.0,1.0,0.875,1.0 U2
+minecraft:mud_brick_double_slab|U2
+minecraft:mud_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:mud_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:mud_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:mud_bricks|U2
+minecraft:muddy_mangrove_roots|T1 U2
+minecraft:mushroom_stem|U2
+minecraft:mycelium|U2
+minecraft:nether_brick|U2
+minecraft:nether_brick_double_slab|U2
+minecraft:nether_brick_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:nether_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:nether_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:nether_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:nether_gold_ore|U2
+minecraft:nether_sprouts|S0 T1 C0 Lbwbl
+minecraft:nether_wart|S0 T1 C0 Lbw
+minecraft:nether_wart_block|U2
+minecraft:netherite_block|U2
+minecraft:netherrack|U2
+minecraft:netherreactor|U2
+minecraft:normal_stone_double_slab|U2
+minecraft:normal_stone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:normal_stone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:noteblock|U2
+minecraft:oak_double_slab|U2
+minecraft:oak_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:oak_hanging_sign|T1 C0
+minecraft:oak_leaves|T1 Lcw U2
+minecraft:oak_log|U2
+minecraft:oak_planks|U2
+minecraft:oak_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:oak_shelf|
+minecraft:oak_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:oak_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:oak_wood|U2
+minecraft:observer|U2
+minecraft:obsidian|U2
+minecraft:ochre_froglight|U2
+minecraft:open_eyeblossom|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:orange_candle|S0 T1 C0
+minecraft:orange_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:orange_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:orange_concrete|U2
+minecraft:orange_concrete_double_slab|U2
+minecraft:orange_concrete_powder|U2
+minecraft:orange_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:orange_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:orange_glazed_terracotta|U2
+minecraft:orange_poplar_leaves|T1 U2
+minecraft:orange_shulker_box|T1
+minecraft:orange_stained_glass|T1 U2
+minecraft:orange_stained_glass_pane|T1 Lcw
+minecraft:orange_terracotta|U2
+minecraft:orange_tulip|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:orange_wool|U2
+minecraft:orange_wool_double_slab|U2
+minecraft:orange_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:orange_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:oxeye_daisy|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:oxidized_chiseled_copper|U2
+minecraft:oxidized_copper|U2
+minecraft:oxidized_copper_bars|T1
+minecraft:oxidized_copper_bulb|U2
+minecraft:oxidized_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:oxidized_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:oxidized_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:oxidized_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:oxidized_copper_grate|S1 T1 C1 U2
+minecraft:oxidized_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:oxidized_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:oxidized_cut_copper|U2
+minecraft:oxidized_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:oxidized_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:oxidized_double_cut_copper_slab|U2
+minecraft:oxidized_lightning_rod|T1
+minecraft:packed_ice|U2
+minecraft:packed_mud|U2
+minecraft:pale_hanging_moss|S0 T1 C0 Lbwbl
+minecraft:pale_moss_block|U2
+minecraft:pale_moss_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lbwbl
+minecraft:pale_oak_button|T1 C0
+minecraft:pale_oak_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:pale_oak_double_slab|U2
+minecraft:pale_oak_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:pale_oak_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:pale_oak_hanging_sign|T1 C0
+minecraft:pale_oak_leaves|T1 U2
+minecraft:pale_oak_log|U2
+minecraft:pale_oak_planks|U2
+minecraft:pale_oak_pressure_plate|T1
+minecraft:pale_oak_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:pale_oak_shelf|
+minecraft:pale_oak_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:pale_oak_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:pale_oak_standing_sign|T1 C0
+minecraft:pale_oak_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:pale_oak_wall_sign|T1 C0
+minecraft:pale_oak_wood|U2
+minecraft:pearlescent_froglight|U2
+minecraft:peony|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:petrified_oak_double_slab|U2
+minecraft:petrified_oak_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:piglin_head|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:pink_candle|S0 T1 C0
+minecraft:pink_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:pink_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lbw
+minecraft:pink_concrete|U2
+minecraft:pink_concrete_double_slab|U2
+minecraft:pink_concrete_powder|U2
+minecraft:pink_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:pink_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:pink_glazed_terracotta|U2
+minecraft:pink_petals|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:pink_shulker_box|T1
+minecraft:pink_stained_glass|T1 U2
+minecraft:pink_stained_glass_pane|T1
+minecraft:pink_terracotta|U2
+minecraft:pink_tulip|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:pink_wool|U2
+minecraft:pink_wool_double_slab|U2
+minecraft:pink_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:pink_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:piston|S1 T1 U2
+minecraft:piston_arm_collision|T1
+minecraft:pitcher_crop|S0 T1 C0 Lbw
+minecraft:pitcher_plant|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:player_head|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:podzol|U2
+minecraft:pointed_dripstone|B0.3125,0.0,0.3125,0.375,1.0,0.375
+minecraft:polished_andesite|U2
+minecraft:polished_andesite_double_slab|U2
+minecraft:polished_andesite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_andesite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_basalt|U2
+minecraft:polished_blackstone|U2
+minecraft:polished_blackstone_brick_double_slab|U2
+minecraft:polished_blackstone_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_blackstone_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_blackstone_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:polished_blackstone_bricks|U2
+minecraft:polished_blackstone_button|T1 C0
+minecraft:polished_blackstone_double_slab|U2
+minecraft:polished_blackstone_pressure_plate|T1
+minecraft:polished_blackstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_blackstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_blackstone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:polished_cinnabar|U2
+minecraft:polished_cinnabar_double_slab|U2
+minecraft:polished_cinnabar_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_cinnabar_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_cinnabar_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:polished_deepslate|U2
+minecraft:polished_deepslate_double_slab|U2
+minecraft:polished_deepslate_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_deepslate_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_deepslate_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:polished_diorite|U2
+minecraft:polished_diorite_double_slab|U2
+minecraft:polished_diorite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_diorite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_granite|U2
+minecraft:polished_granite_double_slab|U2
+minecraft:polished_granite_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_granite_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_sulfur|U2
+minecraft:polished_sulfur_double_slab|U2
+minecraft:polished_sulfur_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_sulfur_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_sulfur_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:polished_tuff|U2
+minecraft:polished_tuff_double_slab|U2
+minecraft:polished_tuff_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:polished_tuff_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:polished_tuff_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:poplar_button|T1 C0
+minecraft:poplar_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:poplar_double_slab|U2
+minecraft:poplar_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:poplar_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:poplar_hanging_sign|T1 C0
+minecraft:poplar_log|U2
+minecraft:poplar_planks|U2
+minecraft:poplar_pressure_plate|T1
+minecraft:poplar_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:poplar_shelf|
+minecraft:poplar_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:poplar_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:poplar_standing_sign|T1 C0
+minecraft:poplar_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:poplar_wall_sign|T1 C0
+minecraft:poplar_wood|U2
+minecraft:poppy|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:portal|S0 T1
+minecraft:potatoes|S0 T1 C0 Lbw
+minecraft:potent_sulfur|U2
+minecraft:powder_snow|T1 Lbwbl
+minecraft:powered_comparator|S0 T1 B0.0,0.0,0.0,1.0,0.125,1.0 Lcbw
+minecraft:powered_repeater|S0 T1 B0.0,0.0,0.0,1.0,0.125,1.0 Lbw
+minecraft:prismarine|U2
+minecraft:prismarine_brick_double_slab|U2
+minecraft:prismarine_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:prismarine_bricks|U2
+minecraft:prismarine_bricks_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:prismarine_double_slab|U2
+minecraft:prismarine_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:prismarine_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:prismarine_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:pumpkin|U2
+minecraft:pumpkin_stem|S0 T1 C0 Lbw
+minecraft:purple_candle|S0 T1 C0
+minecraft:purple_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:purple_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:purple_concrete|U2
+minecraft:purple_concrete_double_slab|U2
+minecraft:purple_concrete_powder|U2
+minecraft:purple_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:purple_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:purple_glazed_terracotta|U2
+minecraft:purple_shulker_box|T1
+minecraft:purple_stained_glass|T1 U2
+minecraft:purple_stained_glass_pane|T1
+minecraft:purple_terracotta|U2
+minecraft:purple_wool|U2
+minecraft:purple_wool_double_slab|U2
+minecraft:purple_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:purple_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:purpur_block|U2
+minecraft:purpur_double_slab|U2
+minecraft:purpur_pillar|U2
+minecraft:purpur_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:purpur_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:quartz_block|U2
+minecraft:quartz_bricks|U2
+minecraft:quartz_double_slab|U2
+minecraft:quartz_ore|U2
+minecraft:quartz_pillar|U2
+minecraft:quartz_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:quartz_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:rail|S0 T1 Lbwbl
+minecraft:raw_copper_block|U2
+minecraft:raw_gold_block|U2
+minecraft:raw_iron_block|U2
+minecraft:red_candle|S0 T1 C0 Lcw
+minecraft:red_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:red_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:red_concrete|U2
+minecraft:red_concrete_double_slab|U2
+minecraft:red_concrete_powder|U2
+minecraft:red_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:red_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:red_glazed_terracotta|U2
+minecraft:red_mushroom|S0 T1 C0 Lbwbl
+minecraft:red_mushroom_block|U2
+minecraft:red_nether_brick|U2
+minecraft:red_nether_brick_double_slab|U2
+minecraft:red_nether_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:red_nether_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:red_nether_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:red_poplar_leaves|T1 U2
+minecraft:red_sand|U2
+minecraft:red_sandstone|U2
+minecraft:red_sandstone_double_slab|U2
+minecraft:red_sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:red_sandstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:red_sandstone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:red_shrub|S0 T1 R1 C0 Lbwbl PVEGETATION
+minecraft:red_shulker_box|T1
+minecraft:red_stained_glass|T1 U2
+minecraft:red_stained_glass_pane|T1
+minecraft:red_terracotta|U2
+minecraft:red_tulip|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:red_wool|U2
+minecraft:red_wool_double_slab|U2
+minecraft:red_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:red_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:redstone_block|U2
+minecraft:redstone_lamp|U2
+minecraft:redstone_ore|U2
+minecraft:redstone_torch|S0 T1 C0 Lbwbl
+minecraft:redstone_wire|S0 T1 C0 Lbwbl
+minecraft:reeds|S0 T1 C0 Lbwbl PSUGAR_CANE
+minecraft:reinforced_deepslate|U2
+minecraft:repeating_command_block|U2
+minecraft:reserved6|U2
+minecraft:resin_block|U2
+minecraft:resin_brick_double_slab|U2
+minecraft:resin_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:resin_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:resin_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:resin_bricks|U2
+minecraft:resin_clump|S0 T1 R1
+minecraft:respawn_anchor|U2
+minecraft:rose_bush|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:sand|U2
+minecraft:sandstone|U2
+minecraft:sandstone_double_slab|U2
+minecraft:sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:sandstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:sandstone_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:scaffolding|S0 T1 B0.0,0.875,0.0,1.0,0.125,1.0 U1
+minecraft:sculk|U2
+minecraft:sculk_catalyst|U2
+minecraft:sculk_sensor|T1 Lcw
+minecraft:sculk_shrieker|T1
+minecraft:sculk_vein|S0 T1 R1
+minecraft:sea_lantern|T1 U2
+minecraft:sea_pickle|S0 T1 C0 Lcbwbl
+minecraft:seagrass|S0 T1 R1 C0 Lcbwbl P/SEAGRASS_DENIED
+minecraft:shelf_mushroom|T1 C0 Lbwbl
+minecraft:short_dry_grass|S0 T1 R1 C0 Lbwbl PDRY_VEGETATION
+minecraft:short_grass|S0 T1 R1 C0 Lbwbl PVEGETATION
+minecraft:shroomlight|T1 U2
+minecraft:silver_glazed_terracotta|U2
+minecraft:skeleton_skull|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lcbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:slime|T1 U2
+minecraft:small_amethyst_bud|T1
+minecraft:small_dripleaf_block|S0 T1 C0 Lbwbl PSMALL_DRIPLEAF
+minecraft:smithing_table|U2
+minecraft:smoker|U2
+minecraft:smooth_basalt|U2
+minecraft:smooth_quartz|U2
+minecraft:smooth_quartz_double_slab|U2
+minecraft:smooth_quartz_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:smooth_quartz_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:smooth_red_sandstone|U2
+minecraft:smooth_red_sandstone_double_slab|U2
+minecraft:smooth_red_sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:smooth_red_sandstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:smooth_sandstone|U2
+minecraft:smooth_sandstone_double_slab|U2
+minecraft:smooth_sandstone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:smooth_sandstone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:smooth_stone|U2
+minecraft:smooth_stone_double_slab|U2
+minecraft:smooth_stone_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:sniffer_egg|T1 B0.0625,0.0,0.125,0.875,0.9375,0.75
+minecraft:snow|U2
+minecraft:snow_layer|T1 R1 Lcbwbl S0 PSNOW_LAYER/SNOW_LAYER_DENIED;height==3=>B0.0,0.0,0.0,1.0,0.5,1.0;height==4=>B0.0,0.0,0.0,1.0,0.625,1.0;height==5=>B0.0,0.0,0.0,1.0,0.75,1.0;height==6=>B0.0,0.0,0.0,1.0,0.875,1.0;height==7=>R0;height==7=>B0.0,0.0,0.0,1.0,1.0,1.0
+minecraft:soul_campfire|T1 B0.0,0.0,0.0,1.0,0.4375,1.0 S0
+minecraft:soul_fire|S0 T1 R1 Lbwbl
+minecraft:soul_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375 Lcw;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:soul_sand|B0.0,0.0,0.0,1.0,0.875,1.0 U2
+minecraft:soul_soil|U2
+minecraft:soul_torch|S0 T1 C0 Lbwbl
+minecraft:sponge|U2
+minecraft:spore_blossom|S0 T1 Lbwbl
+minecraft:spruce_button|T1 C0
+minecraft:spruce_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:spruce_double_slab|U2
+minecraft:spruce_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:spruce_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25 Lcw;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:spruce_hanging_sign|T1 C0
+minecraft:spruce_leaves|T1 U2
+minecraft:spruce_log|U2
+minecraft:spruce_planks|U2
+minecraft:spruce_pressure_plate|T1 Lcw
+minecraft:spruce_sapling|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:spruce_shelf|
+minecraft:spruce_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:spruce_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:spruce_standing_sign|T1 C0
+minecraft:spruce_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:spruce_wall_sign|T1 C0 Lcw
+minecraft:spruce_wood|U2
+minecraft:standing_banner|T1 C0
+minecraft:standing_sign|T1 C0
+minecraft:sticky_piston|S1 T1 Lcw U2
+minecraft:sticky_piston_arm_collision|T1
+minecraft:stone|U2
+minecraft:stone_brick_double_slab|U2
+minecraft:stone_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:stone_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:stone_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0 Lcw
+minecraft:stone_bricks|U2
+minecraft:stone_button|T1 C0 Lcw
+minecraft:stone_pressure_plate|T1 Lcw
+minecraft:stone_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:stonecutter|U2
+minecraft:stonecutter_block|T1 B0.0,0.0,0.0,1.0,0.5625,1.0 Lcw
+minecraft:straw_bed|T1 B0.0,0.0,0.0,1.0,0.5625,1.0 Lbw
+minecraft:stripped_acacia_log|U2
+minecraft:stripped_acacia_wood|U2
+minecraft:stripped_bamboo_block|U2
+minecraft:stripped_birch_log|U2
+minecraft:stripped_birch_wood|U2
+minecraft:stripped_cherry_log|U2
+minecraft:stripped_cherry_wood|U2
+minecraft:stripped_crimson_hyphae|U2
+minecraft:stripped_crimson_stem|U2
+minecraft:stripped_dark_oak_log|U2
+minecraft:stripped_dark_oak_wood|U2
+minecraft:stripped_jungle_log|U2
+minecraft:stripped_jungle_wood|U2
+minecraft:stripped_mangrove_log|U2
+minecraft:stripped_mangrove_wood|U2
+minecraft:stripped_oak_log|U2
+minecraft:stripped_oak_wood|U2
+minecraft:stripped_pale_oak_log|U2
+minecraft:stripped_pale_oak_wood|U2
+minecraft:stripped_poplar_log|U2
+minecraft:stripped_poplar_wood|U2
+minecraft:stripped_spruce_log|U2
+minecraft:stripped_spruce_wood|U2
+minecraft:stripped_warped_hyphae|U2
+minecraft:stripped_warped_stem|U2
+minecraft:structure_block|U1
+minecraft:structure_void|Lbl C0 U2 S0
+minecraft:sulfur|U2
+minecraft:sulfur_brick_double_slab|U2
+minecraft:sulfur_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:sulfur_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:sulfur_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:sulfur_bricks|U2
+minecraft:sulfur_double_slab|U2
+minecraft:sulfur_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:sulfur_spike|B0.3125,0.0,0.3125,0.375,1.0,0.375
+minecraft:sulfur_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:sulfur_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:sunflower|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:suspicious_gravel|U2
+minecraft:suspicious_sand|U2
+minecraft:sweet_berry_bush|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:tall_dry_grass|S0 T1 C0 Lbwbl PDRY_VEGETATION
+minecraft:tall_grass|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:target|T1 U2
+minecraft:tinted_glass|T1 U2
+minecraft:tnt|U2
+minecraft:torch|S0 T1 C0 Lbwbl
+minecraft:torchflower|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:torchflower_crop|S0 T1 C0 Lbw
+minecraft:trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:trapped_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:trial_spawner|Lcw U2
+minecraft:trip_wire|T1 Lcbwbl S0
+minecraft:tripwire_hook|S0 T1 Lcbwbl
+minecraft:tube_coral|T1 C0 Lbwbl
+minecraft:tube_coral_block|U2
+minecraft:tube_coral_fan|T1 C0 Lbwbl
+minecraft:tube_coral_wall_fan|T1 C0 Lbwbl
+minecraft:tuff|U2
+minecraft:tuff_brick_double_slab|U2
+minecraft:tuff_brick_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:tuff_brick_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:tuff_brick_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:tuff_bricks|U2
+minecraft:tuff_double_slab|U2
+minecraft:tuff_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:tuff_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:tuff_wall|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:turtle_egg|T1 B0.1875,0.0,0.1875,0.5625,0.4375,0.5625
+minecraft:twisting_vines|S0 T1 Lbw
+minecraft:underwater_tnt|U2
+minecraft:underwater_torch|S0 T1 C0 Lbwbl
+minecraft:undyed_shulker_box|T1 S0 T1
+minecraft:unknown|U2
+minecraft:unlit_redstone_torch|S0 T1 C0 Lbwbl
+minecraft:unpowered_comparator|S0 T1 B0.0,0.0,0.0,1.0,0.125,1.0 Lcbw
+minecraft:unpowered_repeater|S0 T1 B0.0,0.0,0.0,1.0,0.125,1.0 Lcbw
+minecraft:vault|U2
+minecraft:verdant_froglight|U2
+minecraft:vine|S0 T1 R1 Lcbwbl
+minecraft:wall_banner|T1 C0 Lcw
+minecraft:wall_sign|T1 C0 Lcw
+minecraft:warped_button|T1 C0
+minecraft:warped_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:warped_double_slab|U2
+minecraft:warped_fence|T1 B0.0,0.0,0.0,1.0,1.5,1.0
+minecraft:warped_fence_gate|T1 B0.0,0.0,0.375,1.0,1.0,0.25;(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east)=>B0.375,0.0,0.0,0.25,1.0,1.0
+minecraft:warped_fungus|S0 T1 C0 Lbw
+minecraft:warped_hanging_sign|T1 C0
+minecraft:warped_hyphae|U2
+minecraft:warped_nylium|U2
+minecraft:warped_planks|U2
+minecraft:warped_pressure_plate|T1
+minecraft:warped_roots|S0 T1 C0 Lbwbl
+minecraft:warped_shelf|
+minecraft:warped_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:warped_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:warped_standing_sign|T1 C0
+minecraft:warped_stem|U2
+minecraft:warped_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:warped_wall_sign|T1 C0
+minecraft:warped_wart_block|U2
+minecraft:water|S0 T1 R1
+minecraft:waterlily|T1 B0.0625,0.0,0.0625,0.875,0.015625,0.875 Lbwbl PWATERLILY
+minecraft:waxed_chiseled_copper|U2
+minecraft:waxed_copper|U2
+minecraft:waxed_copper_bars|T1
+minecraft:waxed_copper_bulb|U2
+minecraft:waxed_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:waxed_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:waxed_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:waxed_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:waxed_copper_grate|S1 T1 C1 Lcw U2
+minecraft:waxed_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:waxed_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:waxed_cut_copper|U2
+minecraft:waxed_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:waxed_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:waxed_double_cut_copper_slab|U2
+minecraft:waxed_exposed_chiseled_copper|U2
+minecraft:waxed_exposed_copper|U2
+minecraft:waxed_exposed_copper_bars|T1
+minecraft:waxed_exposed_copper_bulb|U2
+minecraft:waxed_exposed_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:waxed_exposed_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:waxed_exposed_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:waxed_exposed_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:waxed_exposed_copper_grate|S1 T1 C1 U2
+minecraft:waxed_exposed_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:waxed_exposed_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:waxed_exposed_cut_copper|U2
+minecraft:waxed_exposed_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:waxed_exposed_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:waxed_exposed_double_cut_copper_slab|U2
+minecraft:waxed_exposed_lightning_rod|T1
+minecraft:waxed_lightning_rod|T1
+minecraft:waxed_oxidized_chiseled_copper|U2
+minecraft:waxed_oxidized_copper|U2
+minecraft:waxed_oxidized_copper_bars|T1
+minecraft:waxed_oxidized_copper_bulb|U2
+minecraft:waxed_oxidized_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:waxed_oxidized_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:waxed_oxidized_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:waxed_oxidized_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:waxed_oxidized_copper_grate|S1 T1 C1 Lcw U2
+minecraft:waxed_oxidized_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:waxed_oxidized_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0 Lcw;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:waxed_oxidized_cut_copper|U2
+minecraft:waxed_oxidized_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0 Lcw;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:waxed_oxidized_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:waxed_oxidized_double_cut_copper_slab|U2
+minecraft:waxed_oxidized_lightning_rod|T1
+minecraft:waxed_weathered_chiseled_copper|U2
+minecraft:waxed_weathered_copper|U2
+minecraft:waxed_weathered_copper_bars|T1
+minecraft:waxed_weathered_copper_bulb|U2
+minecraft:waxed_weathered_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:waxed_weathered_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:waxed_weathered_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:waxed_weathered_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:waxed_weathered_copper_grate|S1 T1 C1 U2
+minecraft:waxed_weathered_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:waxed_weathered_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:waxed_weathered_cut_copper|U2
+minecraft:waxed_weathered_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:waxed_weathered_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:waxed_weathered_double_cut_copper_slab|U2
+minecraft:waxed_weathered_lightning_rod|T1
+minecraft:weathered_chiseled_copper|U2
+minecraft:weathered_copper|U2
+minecraft:weathered_copper_bars|T1
+minecraft:weathered_copper_bulb|U2
+minecraft:weathered_copper_chain|T1 B0.4375,0.0,0.4375,0.125,1.0,0.125
+minecraft:weathered_copper_chest|T1 B0.0625,0.0,0.0625,0.875,0.9475,0.875
+minecraft:weathered_copper_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:weathered_copper_golem_statue|T1 B0.25,0.0,0.25,0.5,0.5,0.5
+minecraft:weathered_copper_grate|S1 T1 C1 U2
+minecraft:weathered_copper_lantern|T1 B0.3125,0.0625,0.3125,0.375,0.4375,0.375;hanging==false=>B0.3125,0.0,0.3125,0.375,0.4375,0.375
+minecraft:weathered_copper_trapdoor|T1 B0.0,0.0,0.0,0.1875,1.0,1.0;open_bit==false=>B0.0,0.8125,0.0,1.0,0.1875,1.0;open_bit==false&&upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.1875,1.0;direction==1=>B0.8125,0.0,0.0,0.1875,1.0,1.0;direction==2=>B0.0,0.0,0.0,1.0,1.0,0.1875;direction==3=>B0.0,0.0,0.8125,1.0,1.0,0.1875
+minecraft:weathered_cut_copper|U2
+minecraft:weathered_cut_copper_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:weathered_cut_copper_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:weathered_double_cut_copper_slab|U2
+minecraft:weathered_lightning_rod|T1
+minecraft:web|S0 T1 C0 Lcbwbl
+minecraft:weeping_vines|S0 T1 Lbw
+minecraft:wet_sponge|U2
+minecraft:wheat|S0 T1 C0 Lbw
+minecraft:white_candle|S0 T1 C0 Lcw
+minecraft:white_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:white_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:white_concrete|U2
+minecraft:white_concrete_double_slab|U2
+minecraft:white_concrete_powder|U2
+minecraft:white_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:white_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:white_glazed_terracotta|U2
+minecraft:white_shulker_box|T1
+minecraft:white_stained_glass|T1 U2
+minecraft:white_stained_glass_pane|T1 Lcw
+minecraft:white_terracotta|U2
+minecraft:white_tulip|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:white_wool|U2
+minecraft:white_wool_double_slab|U2
+minecraft:white_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:white_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:wildflowers|S0 T1 C0 Lbwbl PVEGETATION
+minecraft:wither_rose|S0 T1 Lbwbl PVEGETATION
+minecraft:wither_skeleton_skull|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5
+minecraft:wooden_button|T1 C0 Lcw
+minecraft:wooden_door|T1 B0.0,0.0,0.8125,1.0,1.0,0.1875 Lcw;(door_hinge_bit==false)||(minecraft:cardinal_direction==north)||(minecraft:cardinal_direction==west&&open_bit==false)=>B0.0,0.0,0.0,1.0,1.0,0.1875;(open_bit==false)||(minecraft:cardinal_direction==west)||(minecraft:cardinal_direction==east&&door_hinge_bit==false)=>B0.0,0.0,0.0,0.1875,1.0,1.0;(minecraft:cardinal_direction==east)||(minecraft:cardinal_direction==west&&door_hinge_bit==false)||(minecraft:cardinal_direction==north&&open_bit==false)=>B0.8125,0.0,0.0,0.1875,1.0,1.0
+minecraft:wooden_pressure_plate|T1 Lcw
+minecraft:yellow_candle|S0 T1 C0
+minecraft:yellow_candle_cake|T1 B0.1875,0.0,0.0625,0.75,0.5,0.875;lit==false=>B0.0625,0.0,0.0625,0.875,0.5,0.875
+minecraft:yellow_carpet|S0 T1 B0.0,0.0,0.0,1.0,0.0625,1.0 Lcbw
+minecraft:yellow_concrete|U2
+minecraft:yellow_concrete_double_slab|U2
+minecraft:yellow_concrete_powder|U2
+minecraft:yellow_concrete_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:yellow_concrete_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:yellow_glazed_terracotta|U2
+minecraft:yellow_poplar_leaves|T1 U2
+minecraft:yellow_shulker_box|T1
+minecraft:yellow_stained_glass|T1 U2
+minecraft:yellow_stained_glass_pane|T1 Lcw
+minecraft:yellow_terracotta|U2
+minecraft:yellow_wool|U2
+minecraft:yellow_wool_double_slab|U2
+minecraft:yellow_wool_slab|T1 B0.0,0.0,0.0,1.0,0.5,1.0;minecraft:vertical_half==top=>B0.0,0.5,0.0,1.0,0.5,1.0
+minecraft:yellow_wool_stairs|T1 B0.0,0.5,0.0,1.0,0.5,1.0 Lcw;upside_down_bit==false=>B0.0,0.0,0.0,1.0,0.5,1.0
+minecraft:zombie_head|S0 T1 B0.25,0.0,0.25,0.5,0.5,0.5 Lbw;facing_direction==2=>B0.25,0.25,0.5,0.5,0.5,0.5;facing_direction==3=>B0.25,0.25,0.0,0.5,0.5,0.5;facing_direction==4=>B0.5,0.25,0.25,0.5,0.5,0.5;facing_direction==5=>B0.0,0.25,0.25,0.5,0.5,0.5

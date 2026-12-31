@@ -1,46 +1,54 @@
 package net.MinecraftTools.terrain.pipeline;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.synth.BlendedNoise;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
-import net.MinecraftTools.terrain.pipeline.mcbedrockgen.density.OverworldFloatDensity;
-import net.MinecraftTools.terrain.pipeline.noise.NoiseSource;
-import net.MinecraftTools.terrain.pipeline.noise.VanillaNoiseSource;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockBiomeResolver;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockBlockStateMapper;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
 
 /**
- * 🔧 MCRe 地形管线系统——正式管线：<b>MCBedrockGenPipeline</b>（改版柏林噪声底层专属）。
+ * 🔧 MCRe 地形管线：<b>MCBedrockGenPipeline</b>（Bedrock-Edition 风格）——Perlite 逐位移植的
+ * 基岩版主世界生成器（bedrockgen 包：Random/Noise/Terrain/Biome/Fill/Surface/Carvers/Spawn/
+ * Feature/Decorate，与 Perlite C++ 逐位一致）。
  *
- * <p>背景（大佬 2026-10-24 裁定）：主线柏林噪声底层（synth 包）即将进行大改革——本管线把
- * <b>改革前的改版柏林噪声底层完整复制</b>为管线专属副本（{@code mcbedrockgen.noise} 包：
- * ImprovedNoise/PerlinNoise/NormalNoise/BlendedNoise，含全部魔改——BedrockMode wrap/wrapExact、
- * expandSinglePrecision、exact 精确路径、WorldReposition 接线），改革后主线怎么变都不影响本管线语义。
+ * <p>接入：fillNoise → {@link BedrockOverworldBackend#build(int, int)}（Biomes → Surfaces →
+ * Aquifer → NoiseChunk → fill → surface → carvers 全链）→ 写 ChunkAccess 方块（id 经
+ * {@link BedrockBlockStateMapper} 映射 BlockState）。takesOverSurface/Carvers = true（Build 已含
+ * 表面与雕刻）。fillBiomes 暂委托原版（biome 接管为后续项）。
  *
- * <p>config 联动：副本内的 WorldMainSettingScreen.FarLandsConfigData 引用保持——用户开关
- * （BedrockMode/expandSinglePrecision/exact 等）对本管线照常生效。
- *
- * <p>密度函数接线（2026-11-13 终态）：<b>全 Float 密度链</b>（大佬派活）——
- * {@code mcbedrockgen.density.OverworldFloatDensity} 逐节点镜像主线 NoiseRouterData 的 overworld 链
- * （组合层 add/mul/clamp/spline 插值/滑梯/糖粒全 float；噪声实例 = 本管线副本，Spline 层复用 vanilla
- * float 原生 CubicSpline；base_3d = patched 树提取的重播种副本实例 + 自管 float 插值）。
- * patchRandomState（createNoiseChunk + fillNoise 统一收口）换 finalDensity + preliminarySurfaceLevel，
- * 其余 router 字段（气候/含水层/矿脉——生物群系侧）保持原版 double 域。
+ * <p>坐标域：Bedrock 生成器是 int 域（chunkX/chunkZ int）——宽坐标按 Bedrock 语义截断（int 域
+ * wrap），与基岩版边境之地语义一致。
  */
 public final class MCBedrockGenPipeline implements TerrainPipeline {
 
     public static final MCBedrockGenPipeline INSTANCE = new MCBedrockGenPipeline();
 
+    private volatile BedrockOverworldBackend backend;
+    private volatile long backendSeed = Long.MIN_VALUE;
+
     private MCBedrockGenPipeline() {
+    }
+
+    private BedrockOverworldBackend backend(final long seed) {
+        if (this.backend == null || this.backendSeed != seed) {
+            this.backend = new BedrockOverworldBackend(seed);
+            this.backendSeed = seed;
+        }
+        return this.backend;
     }
 
     @Override
@@ -50,14 +58,108 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
 
     @Override
     public String displayName() {
-        return "MC Bedrock Gen（改版柏林底层）";
+        return "MC Bedrock Gen（Perlite 逐位移植）";
     }
 
     @Override
-    public NoiseSource createNoiseSource(final RandomState randomState) {
-        // 密度树接线后：PipelineNoiseSource 变体（自建实例池喂副本噪声的参数——副本 create 直用主线
-        // NormalNoise.NoiseParameters 类型，参数数据共享、实现隔离）
-        return VanillaNoiseSource.of(randomState);
+    public boolean takesOverSurface() {
+        return true;
+    }
+
+    @Override
+    public boolean takesOverCarvers() {
+        return true;
+    }
+
+    @Override
+    public boolean takesOverDecorate() {
+        return true;
+    }
+
+    /** 阶段 5：Decorate 接管——5x5 Build 转 Column → BedrockOverworldFeatures.decorate → 写回 chunk。 */
+    @Override
+    public void applyDecorate(
+        final NoiseBasedChunkGenerator generator,
+        final WorldGenRegion region,
+        final long seed,
+        final RandomState randomState,
+        final StructureManager structureManager,
+        final ChunkAccess chunk
+    ) {
+        final ChunkPos pos = chunk.getPos();
+        final int cx = (int) pos.x();
+        final int cz = (int) pos.z();
+        final long worldSeed = randomState.seed();
+        final BedrockOverworldBackend backend = this.backend(worldSeed);
+        final BedrockRegionView.Column[] cols = new BedrockRegionView.Column[25];
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                cols[(dz + 2) * 5 + (dx + 2)] = toColumn(backend.build(cx + dx, cz + dz));
+            }
+        }
+        final BedrockRegionView.Column out = copyOf(cols[12]);
+        new BedrockOverworldFeatures(worldSeed).decorate(cx, cz, cols, out);
+        final long minBlockX = pos.getMinBlockX();
+        final long minBlockZ = pos.getMinBlockZ();
+        final boolean genWrite = !chunk.isGenerationWrite();
+        if (genWrite) {
+            chunk.beginGenerationWrite();
+        }
+        try {
+            for (int y = -64; y < 320; y++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        final int b = out.blocks[(y + 64) * 256 + ((lz << 4) | lx)];
+                        if (b != 0) {
+                            chunk.setBlockState(BlockPos.of(minBlockX + lx, y, minBlockZ + lz), BedrockBlockStateMapper.stateFor(b), 3);
+                        }
+                    }
+                }
+            }
+        } finally {
+            if (genWrite) {
+                chunk.endGenerationWrite();
+            }
+        }
+    }
+
+    /** Built → BedrockRegionView.Column（blocks + blockBiomes + netBiomes，照 diag_decorate 的转换）。 */
+    private static BedrockRegionView.Column toColumn(final BedrockOverworldBackend.Built built) {
+        final BedrockProtoChunk proto = built.blocks();
+        final BedrockBiomeVolume biomes = built.biomes();
+        final BedrockRegionView.Column col = new BedrockRegionView.Column();
+        System.arraycopy(proto.blocks, 0, col.blocks, 0, proto.blocks.length);
+        for (int section = 0; section < 24; section++) {
+            final int bottom = -64 + section * 16;
+            final byte[] ids = biomes.mixedAt(bottom);
+            if (ids != null) {
+                for (int i = 0; i < 4096; i++) {
+                    col.blockBiomes[section * 4096 + i] = ids[i] & 0xFF;
+                }
+            } else {
+                final int id = biomes.idAt(0, bottom, 0);
+                for (int i = 0; i < 4096; i++) {
+                    col.blockBiomes[section * 4096 + i] = id;
+                }
+            }
+            col.hasBlockBiomes = true;
+        }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                final int top = Math.max(proto.tops[(z << 4) | x], BedrockTerrain.K_SEA_LEVEL);
+                col.netBiomes[x * 16 + z] = biomes.idAt(x, top, z);
+            }
+        }
+        return col;
+    }
+
+    private static BedrockRegionView.Column copyOf(final BedrockRegionView.Column src) {
+        final BedrockRegionView.Column col = new BedrockRegionView.Column();
+        System.arraycopy(src.blocks, 0, col.blocks, 0, src.blocks.length);
+        System.arraycopy(src.blockBiomes, 0, col.blockBiomes, 0, src.blockBiomes.length);
+        System.arraycopy(src.netBiomes, 0, col.netBiomes, 0, src.netBiomes.length);
+        col.hasBlockBiomes = src.hasBlockBiomes;
+        return col;
     }
 
     @Override
@@ -68,126 +170,10 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final StructureManager structureManager,
         final ChunkAccess chunk
     ) {
-        // BIOMES 不接管（气候通道与柏林底层无关——主线 Climate 照跑）
-        return generator.createBiomesVanilla(randomState, blender, structureManager, chunk);
-    }
-
-    /**
-     * 🔧 管线接管修复：全 router 树的 noise 节点绑定本管线副本噪声实例（mcbedrockgen.noise.*，
-     * extends 主线类型进 NoiseHolder）——主线噪声改革后本管线语义不变。
-     * NoiseChunk 缓存收口（createNoiseChunk）与 fillNoise 都走这里，保证同一语义。
-     */
-    /**
-     * 🔧 性能修复：patched RandomState 缓存（per vanilla 身份，volatile 不可变 holder 原子换对）。
-     * Bedrock 树 = 主线 JSON（节点不可变）+ 副本噪声（不可变，同 seed 数值确定——NoiseSourceTest
-     * 实测重建确定性），可跨 chunk 共享（vanilla 语义本就 per-world 一份 RandomState）。无缓存时
-     * createNoiseChunk + fillNoise 每 chunk 两次全量 createWithNoiseFactory（JSON 树重建 +
-     * 副本噪声 octave 初始化）拖慢生成。竞态安全：多线程同时 miss 各自重建，数值等价，后写覆盖无害。
-     */
-    private record CachedPatched(RandomState vanillaRef, RandomState patched) {
-    }
-
-    private volatile CachedPatched cachedPatched;
-
-    /**
-     * per-world float 链资产：副本噪声实例池（同 seed 确定性派生——NoiseSourceTest 实锤重建确定性）
-     * + 重播种 base_3d（从 patched 树提取，与主线接线同源同流）。
-     */
-    private record WorldFloatCache(
-            RandomState vanillaRef,
-            ConcurrentHashMap<ResourceKey<NormalNoise.NoiseParameters>, net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise.NormalNoise> noises,
-            BlendedNoise base3d
-    ) implements OverworldFloatDensity.NoiseResolver {
-
-        @Override
-        public NormalNoise noise(final ResourceKey<NormalNoise.NoiseParameters> key) {
-            return this.noises.computeIfAbsent(key, k -> net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise.NormalNoise.create(
-                    this.vanillaRef.noiseRandomFactory().fromHashOf(k.identifier()),
-                    this.vanillaRef.noiseParametersGetter().getOrThrow(k).value()));
-        }
-    }
-
-    private volatile WorldFloatCache worldFloat;
-
-    @Override
-    public RandomState patchRandomState(final NoiseGeneratorSettings settings, final RandomState vanilla) {
-        final RandomState base = this.resolvedBase(settings, vanilla);
-        // 🔧 全 float 密度链收口：createNoiseChunk（BIOMES）与 fillNoise（NOISE）各调一次——各自新建
-        // float 树（缓存节点带每 chunk 状态，禁跨 chunk 共享）；噪声实例/base_3d 走 per-world 缓存，
-        // 两棵树数值逐位一致（同 seed 派生 + 同 base_3d 实例）。NoiseChunk 按 chunk 缓存——先到者的
-        // float 树被固化使用，后到者的 router 闲置，语义无差。
-        // 已知限制：①非空 blender（旧世界升级混合）的 blend 语义未接——float 链按 Blender.empty() 语义；
-        // ②amplified/largeBiomes 变体暂按普通主世界装配。
-        return this.withFloatDensity(base);
-    }
-
-    /** 原 patched RandomState（主线 JSON 双精度树 + 副本噪声实例绑定）——per-world 缓存（30 号性能修复保留）。 */
-    private RandomState resolvedBase(final NoiseGeneratorSettings settings, final RandomState vanilla) {
-        final CachedPatched cached = this.cachedPatched;
-        if (cached != null && cached.vanillaRef() == vanilla) {
-            return cached.patched();
-        }
-        final var rootFactory = vanilla.noiseRandomFactory();
-        final var paramsGetter = vanilla.noiseParametersGetter();
-        final RandomState patched = RandomState.createWithNoiseFactory(
-            settings,
-            paramsGetter,
-            rootFactory,
-            key -> net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise.NormalNoise.create(
-                rootFactory.fromHashOf(key.identifier()),
-                paramsGetter.getOrThrow(key).value()),
-            random -> net.MinecraftTools.terrain.pipeline.mcbedrockgen.noise.BlendedNoise.create(random));
-        this.cachedPatched = new CachedPatched(vanilla, patched);
-        return patched;
-    }
-
-    /**
-     * 🔧 全 float 密度链（大佬 2026-11-13 派活）：finalDensity + preliminarySurfaceLevel 换
-     * {@link OverworldFloatDensity}（组合层全 float）；其余 13 个 router 字段（气候/含水层/矿脉——
-     * 生物群系侧）保持 base 的原版 double 域。withRouter 共享噪声缓存/随机工厂/sampler，只换 router。
-     */
-    private RandomState withFloatDensity(final RandomState base) {
-        final WorldFloatCache world = this.worldFloatCache(base);
-        final OverworldFloatDensity.Chain chain = OverworldFloatDensity.build(world, false);
-        final NoiseRouter v = base.router();
-        final NoiseRouter floatRouter = new NoiseRouter(
-                v.barrierNoise(),
-                v.fluidLevelFloodednessNoise(),
-                v.fluidLevelSpreadNoise(),
-                v.lavaNoise(),
-                v.temperature(),
-                v.vegetation(),
-                v.continents(),
-                v.erosion(),
-                v.depth(),
-                v.ridges(),
-                chain.preliminarySurfaceLevel(),
-                chain.finalDensity(),
-                v.veinToggle(),
-                v.veinRidged(),
-                v.veinGap());
-        return base.withRouter(floatRouter);
-    }
-
-    private WorldFloatCache worldFloatCache(final RandomState base) {
-        final WorldFloatCache cached = this.worldFloat;
-        if (cached != null && cached.vanillaRef() == base) {
-            return cached;
-        }
-        final BlendedNoise[] captured = new BlendedNoise[1];
-        base.router().finalDensity().mapAll(node -> {
-            if (captured[0] == null && node instanceof BlendedNoise blended) {
-                // 重播种后的副本实例（NoiseWiringHelper 用 terrain 随机源重播种——与主线接线同源同流）
-                captured[0] = blended;
-            }
-            return node;
-        });
-        if (captured[0] == null) {
-            throw new IllegalStateException("MCBedrockGen float chain: base_3d (BlendedNoise) not found in patched router");
-        }
-        final WorldFloatCache built = new WorldFloatCache(base, new ConcurrentHashMap<>(), captured[0]);
-        this.worldFloat = built;
-        return built;
+        // 🔧 阶段 5：BiomeVolume 接管（Perlite 的 BiomeTree 群系）——fillBiomesFromNoise 按 quart 查 resolver
+        final BedrockBiomeResolver resolver = new BedrockBiomeResolver(this.backend(randomState.seed()), generator.getBiomeSource());
+        chunk.fillBiomesFromNoise(resolver, randomState.sampler());
+        return CompletableFuture.completedFuture(chunk);
     }
 
     @Override
@@ -198,11 +184,58 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final StructureManager structureManager,
         final ChunkAccess chunk
     ) {
-        // 🔧 密度函数树接线（大佬裁定"直接接密度函数主线"）：树用主线（JSON 数据驱动 + NoiseWiringHelper 绑定），
-        // **噪声实例换本管线副本**——createWithNoiseFactory 注入噪声工厂，副本 NormalNoise extends 主线（类型兼容进 NoiseHolder），
-        // 全 router 的 noise 节点绑定副本实例 → 树跑时全部走副本柏林底层（BedrockMode/exact 等魔改语义随副本）
-        // 统一走 patchRandomState（与 createNoiseChunk 缓存收口同一语义）
-        final RandomState custom = this.patchRandomState(generator.generatorSettings().value(), randomState);
-        return generator.fillFromNoiseVanilla(blender, custom, structureManager, chunk, !chunk.isGenerationWrite());
+        final long seed = randomState.seed();
+        final ChunkPos pos = chunk.getPos();
+        final int cx = (int) pos.x();
+        final int cz = (int) pos.z();
+        final BedrockOverworldBackend.Built built = this.backend(seed).build(cx, cz);
+        final BedrockProtoChunk proto = built.blocks();
+        final long minBlockX = pos.getMinBlockX();
+        final long minBlockZ = pos.getMinBlockZ();
+        final boolean genWrite = !chunk.isGenerationWrite();
+        if (genWrite) {
+            chunk.beginGenerationWrite();
+        }
+        try {
+            for (int y = -64; y < 320; y++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        final int b = proto.get(lx, y, lz);
+                        if (b != 0) {
+                            chunk.setBlockState(BlockPos.of(minBlockX + lx, y, minBlockZ + lz), BedrockBlockStateMapper.stateFor(b), 3);
+                        }
+                    }
+                }
+            }
+        } finally {
+            if (genWrite) {
+                chunk.endGenerationWrite();
+            }
+        }
+        return CompletableFuture.completedFuture(chunk);
+    }
+
+    @Override
+    public void buildSurface(
+        final NoiseBasedChunkGenerator generator,
+        final WorldGenRegion region,
+        final StructureManager structureManager,
+        final RandomState randomState,
+        final ChunkAccess chunk
+    ) {
+        // Build 已含 surface（takesOverSurface = true）
+    }
+
+    @Override
+    public void applyCarvers(
+        final NoiseBasedChunkGenerator generator,
+        final WorldGenRegion region,
+        final long seed,
+        final RandomState randomState,
+        final BiomeManager biomeManager,
+        final StructureManager structureManager,
+        final ChunkAccess chunk
+    ) {
+        // Build 已含 carvers（takesOverCarvers = true）
     }
 }

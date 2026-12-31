@@ -15,6 +15,8 @@ import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 public final class RandomState {
+    // 🔧 MCRe 阶段 5：世界种子访问器（Perlite 管线 BedrockOverworldBackend(seed) 用）
+    private final long seed;
     private final PositionalRandomFactory random;
     private final HolderGetter<NormalNoise.NoiseParameters> noises;
     private final NoiseRouter router;
@@ -57,6 +59,7 @@ public final class RandomState {
         final java.util.function.Function<ResourceKey<NormalNoise.NoiseParameters>, NormalNoise> noiseFactory,
         final java.util.function.Function<RandomSource, BlendedNoise> blendedNoiseFactory
     ) {
+        this.seed = seed;
         this.noiseFactory = noiseFactory;
         this.blendedNoiseFactory = blendedNoiseFactory;
         this.random = rootFactory;
@@ -165,7 +168,7 @@ public final class RandomState {
 
     /** 🔧 MCRe 地形管线：派生一个仅替换 router 的 RandomState（其余状态——噪声实例缓存/随机工厂/sampler 等全部共享）。 */
     public RandomState withRouter(final NoiseRouter newRouter) {
-        return new RandomState(this.random, this.noises, newRouter, this.sampler, this.surfaceSystem,
+        return new RandomState(this.seed, this.random, this.noises, newRouter, this.sampler, this.surfaceSystem,
             this.aquiferRandom, this.oreRandom, this.noiseIntances, this.positionalRandoms, this.noiseFactory, this.blendedNoiseFactory);
     }
 
@@ -199,6 +202,7 @@ public final class RandomState {
     }
 
     private RandomState(
+        final long seed,
         final PositionalRandomFactory random,
         final HolderGetter<NormalNoise.NoiseParameters> noises,
         final NoiseRouter router,
@@ -211,6 +215,7 @@ public final class RandomState {
         final java.util.function.Function<ResourceKey<NormalNoise.NoiseParameters>, NormalNoise> noiseFactory,
         final java.util.function.Function<RandomSource, BlendedNoise> blendedNoiseFactory
     ) {
+        this.seed = seed;
         this.random = random;
         this.noises = noises;
         this.router = router;
@@ -222,6 +227,11 @@ public final class RandomState {
         this.positionalRandoms = positionalRandoms;
         this.noiseFactory = noiseFactory;
         this.blendedNoiseFactory = blendedNoiseFactory;
+    }
+
+    /** 🔧 MCRe 阶段 5：世界种子访问器（Perlite 管线用）。 */
+    public long seed() {
+        return this.seed;
     }
 
     /** 🔧 MCRe 地形管线 C 批：根随机工厂访问器——PipelineNoiseSource 自建噪声实例（seed 派生同 vanilla 接线）用 */
