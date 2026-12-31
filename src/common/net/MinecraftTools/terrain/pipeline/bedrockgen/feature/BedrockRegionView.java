@@ -187,11 +187,16 @@ public final class BedrockRegionView {
             java.util.Arrays.fill(this.changedTop, K_UNKNOWN);
         }
 
-        /** 🔧 宽化越界防护：chunk 与 center 差超 ±2 → region 数组外（float 量化偏出）。 */
+        /** 🔧 宽化越界防护：raw 的 region（center ±2 chunk）与 column（source ±K_REACH 格）两范围取交集。 */
         private boolean inBounds(final long x, final long z) {
-            final long dx = (x >> 4) - this.centerX;
-            final long dz = (z >> 4) - this.centerZ;
-            return dx >= -2 && dx <= 2 && dz >= -2 && dz <= 2;
+            final long cdx = (x >> 4) - this.centerX;
+            final long cdz = (z >> 4) - this.centerZ;
+            if (cdx < -2 || cdx > 2 || cdz < -2 || cdz > 2) {
+                return false;
+            }
+            final long sdx = x - this.sourceX * 16L;
+            final long sdz = z - this.sourceZ * 16L;
+            return sdx >= -K_REACH && sdx < 16 + K_REACH && sdz >= -K_REACH && sdz < 16 + K_REACH;
         }
 
         private int column(final long x, final long z) {
