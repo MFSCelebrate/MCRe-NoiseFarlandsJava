@@ -257,9 +257,9 @@ public final class BedrockCarvers {
             return;
         }
         for (int n = 0; n < count; n++) {
-            final int z = r.nextInt(16) + chunkZ * 16;
+            final long z = r.nextInt(16) + (long) chunkZ * 16L;
             final int y = r.nextInt(s.heightLimit) + 8;
-            final int x = r.nextInt(16) + chunkX * 16;
+            final long x = r.nextInt(16) + (long) chunkX * 16L;
             final float[] origin = {(float) x, (float) y, (float) z};
             final Cave cave = new Cave();
             cave.h = draw(s.hMin, s.hMax, r);
@@ -324,10 +324,10 @@ public final class BedrockCarvers {
         if (r.nextInt(100) != 0) {
             return null;
         }
-        final int x = r.nextInt(16) + chunkX * 16;
+        final long x = r.nextInt(16) + (long) chunkX * 16L;
         final int y = r.nextInt(58) - new BedrockTerrainDims().minY + 10;
         r.skip(2);
-        final int z = r.nextInt(16) + chunkZ * 16;
+        final long z = r.nextInt(16) + (long) chunkZ * 16L;
         float yaw = r.nextFloat() * K_PI;
         float pitch = r.nextFloat() - 0.5f;
         final float first = r.nextFloat() * 3.0f;
@@ -391,8 +391,8 @@ public final class BedrockCarvers {
     }
 
     private static boolean reaches(final Segment s, final int chunkX, final int chunkZ) {
-        final float mx = (float) (chunkX * 16 + 8);
-        final float mz = (float) (chunkZ * 16 + 8);
+        final float mx = (float) ((long) chunkX * 16L + 8L);
+        final float mz = (float) ((long) chunkZ * 16L + 8L);
         final float dx = s.center[0] - mx;
         final float dz = s.center[2] - mz;
         final int remaining = s.length - s.step;
@@ -407,20 +407,20 @@ public final class BedrockCarvers {
         return !(mx - margin > fx || fx > mx + margin || mz - margin > fz || fz > mz + margin);
     }
 
-    private static int[] horizontalBounds(final float center, final float radius, final int origin) {
-        final int low = Math.max(BedrockWrap.satCast((float) Math.floor(center - radius)) - origin - 1, 0);
-        final int high = Math.min(BedrockWrap.satCast((float) Math.floor(center + radius)) - origin, 15) + 1;
+    private static int[] horizontalBounds(final float center, final float radius, final long origin) {
+        final int low = (int) Math.max((long) BedrockWrap.satCast((float) Math.floor(center - radius)) - origin - 1, 0);
+        final int high = (int) Math.min((long) BedrockWrap.satCast((float) Math.floor(center + radius)) - origin, 15) + 1;
         return new int[] {low, high};
     }
 
-    private static int[] canyonHorizontalBounds(final float center, final float radius, final int origin) {
+    private static int[] canyonHorizontalBounds(final float center, final float radius, final long origin) {
         final int low = BedrockWrap.satCast((float) Math.floor(center - radius) - (float) origin + -1.0f);
         final int high = BedrockWrap.satCast((float) Math.floor(center + radius) - (float) origin + 1.0f);
         return new int[] {Math.max(low, 0), Math.min(high, 16)};
     }
 
     private static void empty(final BedrockAquiferSampler aquifer, final BedrockProtoChunk chunk, final int lx, final int y, final int lz) {
-        final BedrockAquiferSampler.Substance s = aquifer.at((chunk.x << 4) + lx, y, (chunk.z << 4) + lz);
+        final BedrockAquiferSampler.Substance s = aquifer.at(((long) chunk.x << 4) + lx, y, ((long) chunk.z << 4) + lz);
         if (s.barrier > 0.0f) {
             return;
         }
@@ -529,13 +529,13 @@ public final class BedrockCarvers {
                     final int high = heightCap <= top ? heightCap : Math.max(top, 0) + 1;
                     final int bottom = BedrockWrap.satCast((float) Math.floor(y - s.verticalRadius)) - 1;
                     final int low = bottom > high ? high : Math.max(bottom, 1);
-                    final int[] bx = horizontalBounds(x, s.horizontalRadius, cx * 16);
-                    final int[] bz = horizontalBounds(z, s.horizontalRadius, cz * 16);
+                    final int[] bx = horizontalBounds(x, s.horizontalRadius, (long) cx * 16L);
+                    final int[] bz = horizontalBounds(z, s.horizontalRadius, (long) cz * 16L);
                     for (int lx = bx[0]; lx < bx[1]; lx++) {
-                        final float dx = (((float) (cx * 16 + lx) + 0.5f) - x) / s.horizontalRadius;
+                        final float dx = (((float) ((long) cx * 16L + lx) + 0.5f) - x) / s.horizontalRadius;
                         final float dx2 = dx * dx;
                         for (int lz = bz[0]; lz < bz[1]; lz++) {
-                            final float dz = (((float) (cz * 16 + lz) + 0.5f) - z) / s.horizontalRadius;
+                            final float dz = (((float) ((long) cz * 16L + lz) + 0.5f) - z) / s.horizontalRadius;
                             final float dz2 = dz * dz;
                             if (notGreater(1.0f, dx2 + dz2)) {
                                 continue;
@@ -563,8 +563,8 @@ public final class BedrockCarvers {
                 }
             }
         }
-        final float mx = (float) (cx * 16 + 8);
-        final float mz = (float) (cz * 16 + 8);
+        final float mx = (float) ((long) cx * 16L + 8L);
+        final float mz = (float) ((long) cz * 16L + 8L);
         for (final Plan plan : nearby) {
             if (plan.canyon == null) {
                 continue;
@@ -585,17 +585,17 @@ public final class BedrockCarvers {
                 if ((mx - 16.0f) - margin > x || (mz - 16.0f) - margin > z || x > (mx + 16.0f) + margin || z > margin + (16.0f + mz)) {
                     continue;
                 }
-                final int[] bx = canyonHorizontalBounds(x, st.horizontalRadius, cx * 16);
-                final int[] bz = canyonHorizontalBounds(z, st.horizontalRadius, cz * 16);
+                final int[] bx = canyonHorizontalBounds(x, st.horizontalRadius, (long) cx * 16L);
+                final int[] bz = canyonHorizontalBounds(z, st.horizontalRadius, (long) cz * 16L);
                 final int bottom = BedrockWrap.satCast((float) Math.floor(y - st.verticalRadius) + -1.0f);
                 final int top = BedrockWrap.satCast((float) Math.floor(y + st.verticalRadius) + 1.0f);
                 final int ceiling = chunk.height - 72;
                 final int yHigh = ceiling < top ? ceiling : Math.max(top, 1);
                 final int yLow = yHigh < bottom ? yHigh : Math.max(bottom, 1);
                 for (int lx = bx[0]; lx < bx[1]; lx++) {
-                    final float ddx = (((float) (cx * 16 + lx) + 0.5f) - x) / st.horizontalRadius;
+                    final float ddx = (((float) ((long) cx * 16L + lx) + 0.5f) - x) / st.horizontalRadius;
                     for (int lz = bz[0]; lz < bz[1]; lz++) {
-                        final float ddz = (((float) (cz * 16 + lz) + 0.5f) - z) / st.horizontalRadius;
+                        final float ddz = (((float) ((long) cz * 16L + lz) + 0.5f) - z) / st.horizontalRadius;
                         final float horizontal = ddz * ddz + ddx * ddx;
                         if (notLess(horizontal, 1.0f)) {
                             continue;

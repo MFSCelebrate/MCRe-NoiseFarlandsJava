@@ -71,7 +71,7 @@ public final class BedrockOverworldBackend {
             final BedrockTerrain.DimensionDefinition def = this.terrain.definition();
             final int levels = BedrockBiomeVolume.sampleLevels(def.height);
             final int[] out = new int[levels];
-            final BedrockTerrain.ClimateColumn column = this.terrain.column(x8 * BedrockBiomeVolume.K_SAMPLE_SPACING, z8 * BedrockBiomeVolume.K_SAMPLE_SPACING);
+            final BedrockTerrain.ClimateColumn column = this.terrain.column((long) x8 * BedrockBiomeVolume.K_SAMPLE_SPACING, (long) z8 * BedrockBiomeVolume.K_SAMPLE_SPACING);
             BedrockBiomeTree.Nearest nearest = null;
             for (int i = 0; i < levels; i++) {
                 final int y = def.minY + (i - 1) * BedrockBiomeVolume.K_SAMPLE_SPACING;
@@ -112,7 +112,7 @@ public final class BedrockOverworldBackend {
             final int[] tile = new int[16];
             for (int x = 0; x < 4; x++) {
                 for (int z = 0; z < 4; z++) {
-                    tile[x * 4 + z] = this.terrain.preliminarySurface(cx * 4 + x, cz * 4 + z);
+                    tile[x * 4 + z] = this.terrain.preliminarySurface((long) cx * 4 + x, (long) cz * 4 + z);
                 }
             }
             return tile;
@@ -125,7 +125,7 @@ public final class BedrockOverworldBackend {
 
     // 🔧 性能：Build 结果 LRU 缓存（applyDecorate 的 5x5 区域相邻 chunk 共享——每 chunk 只新建 1 行/列）
     private final Map<Long, Built> buildCache = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final int BUILD_CACHE_LIMIT = 64;
+    private static final int BUILD_CACHE_LIMIT = 256;
 
     /** Build：biomes → surfaces → aquifer → noise → fill → surface → carvers（带 LRU 缓存）。 */
     public Built build(final int cx, final int cz) {

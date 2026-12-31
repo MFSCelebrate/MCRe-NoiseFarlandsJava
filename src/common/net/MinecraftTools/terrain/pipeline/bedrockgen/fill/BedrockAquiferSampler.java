@@ -59,11 +59,11 @@ public final class BedrockAquiferSampler {
     }
 
     private static final class GridPoint {
-        final int x;
+        final long x;
         final int y;
-        final int z;
+        final long z;
 
-        GridPoint(final int x, final int y, final int z) {
+        GridPoint(final long x, final int y, final long z) {
             this.x = x;
             this.y = y;
             this.z = z;
@@ -92,13 +92,13 @@ public final class BedrockAquiferSampler {
     private int dryAbove;
     private int gridMinLevel;
     private int gridLevels;
-    private final int[] nearbyKey = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
+    private final long[] nearbyKey = {Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE};
     private final GridPoint[] nearbyPoints = new GridPoint[12];
     private final int[] nearbySlots = new int[12];
     private final int[] nearbyHeights = new int[12];
     private final int[] nearbyHorizontal = new int[12];
-    private int nearbyColumnX = Integer.MIN_VALUE;
-    private int nearbyColumnZ = Integer.MIN_VALUE;
+    private long nearbyColumnX = Long.MIN_VALUE;
+    private long nearbyColumnZ = Long.MIN_VALUE;
 
     public BedrockAquiferSampler(final AquiferNoises noises, final BedrockTerrain terrain, final BedrockSurfaceWindow surface, final int chunkX, final int chunkZ) {
         this.noises = noises;
@@ -134,20 +134,26 @@ public final class BedrockAquiferSampler {
         return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
     }
 
-    private int slot(final int gx, final int gy, final int gz) {
-        final int ix = gx - (this.chunkX - 1);
+    /** 🔧 宽化：long 版 floorDiv（world 坐标 2^31 域）。 */
+    private static long floorDiv(final long a, final int b) {
+        final long q = a / b;
+        return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
+    }
+
+    private int slot(final long gx, final int gy, final long gz) {
+        final int ix = (int) (gx - (this.chunkX - 1));
         final int iy = gy - this.gridMinLevel;
-        final int iz = gz - (this.chunkZ - 1);
+        final int iz = (int) (gz - (this.chunkZ - 1));
         return (ix * this.gridLevels + iy) * K_SPAN + iz;
     }
 
-    private GridPoint point(final int slot, final int gx, final int gy, final int gz) {
+    private GridPoint point(final int slot, final long gx, final int gy, final long gz) {
         GridPoint p = this.points.get(slot);
         if (p == null) {
             final BedrockXoroshiro r = this.noises.factory.at(gx, gy, gz);
-            final int x = gx * K_CELL_XZ + r.nextInt(10);
+            final long x = gx * K_CELL_XZ + r.nextInt(10);
             final int y = gy * K_CELL_Y + r.nextInt(9);
-            final int z = gz * K_CELL_XZ + r.nextInt(10);
+            final long z = gz * K_CELL_XZ + r.nextInt(10);
             p = new GridPoint(x, y, z);
             this.points.set(slot, p);
         }
@@ -197,9 +203,9 @@ public final class BedrockAquiferSampler {
         if (floodedness < dryness * 1.2f + -0.8f) {
             return new Status(K_NO_FLUID, false);
         }
-        final int sx = floorDiv(p.x, 16);
+        final long sx = floorDiv(p.x, 16);
         final int sy = floorDiv(p.y, 40);
-        final int sz = floorDiv(p.z, 16);
+        final long sz = floorDiv(p.z, 16);
         final float spread = this.noises.spread.value((float) sx, (float) sy / 1.4f, (float) sz);
         final float scaled = (spread * 10.0f) / 3.0f;
         final int level = BedrockWrap.satCast((float) Math.floor(scaled)) * 3 + sy * 40 + 20;
@@ -208,7 +214,7 @@ public final class BedrockAquiferSampler {
     }
 
     /** Pressure：两状态间的屏障压强（分段商 + barrier 噪声缓存经 noiseHolder）。 */
-    private float pressure(final int x, final int y, final int z, final Status a, final Status b, final float[] noiseHolder) {
+    private float pressure(final long x, final int y, final long z, final Status a, final Status b, final float[] noiseHolder) {
         if (a.level > y && b.level > y && a.lava != b.lava) {
             return 1.0f;
         }
@@ -235,24 +241,24 @@ public final class BedrockAquiferSampler {
     }
 
     /** At：单方块的含水层判定（12 点近邻 + 前三小 order）。 */
-    public Substance at(final int x, final int y, final int z) {
+    public Substance at(final long x, final int y, final long z) {
         if (y <= -55) {
             return new Substance(-54, true, 0.0f);
         }
         if (y >= this.dryAbove) {
             return new Substance(K_NO_FLUID, false, 0.0f);
         }
-        final int gridX = floorDiv(x - 5, K_CELL_XZ);
+        final long gridX = floorDiv(x - 5, K_CELL_XZ);
         final int gridY = floorDiv(y + 1, K_CELL_Y);
-        final int gridZ = floorDiv(z - 5, K_CELL_XZ);
+        final long gridZ = floorDiv(z - 5, K_CELL_XZ);
         if (this.nearbyKey[0] != gridX || this.nearbyKey[1] != gridY || this.nearbyKey[2] != gridZ) {
             int index = 0;
             for (int sx = 0; sx < 2; sx++) {
                 for (int sy = -1; sy <= 1; sy++) {
                     for (int sz = 0; sz < 2; sz++) {
-                        final int gx = gridX + sx;
+                        final long gx = gridX + sx;
                         final int gy = gridY + sy;
-                        final int gz = gridZ + sz;
+                        final long gz = gridZ + sz;
                         final int slot = slot(gx, gy, gz);
                         this.nearbyPoints[index] = point(slot, gx, gy, gz);
                         this.nearbySlots[index] = slot;
@@ -268,8 +274,8 @@ public final class BedrockAquiferSampler {
         }
         if (this.nearbyColumnX != x || this.nearbyColumnZ != z) {
             for (int i = 0; i < 12; i++) {
-                final int dx = this.nearbyPoints[i].x - x;
-                final int dz = this.nearbyPoints[i].z - z;
+                final int dx = (int) (this.nearbyPoints[i].x - x);
+                final int dz = (int) (this.nearbyPoints[i].z - z);
                 this.nearbyHorizontal[i] = dx * dx + dz * dz;
             }
             this.nearbyColumnX = x;

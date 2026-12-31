@@ -121,7 +121,7 @@ public final class BedrockSurfacePass {
     }
 
     /** TemperatureAt：冰海的部分冻结判定（frozenMajor/minor 噪声）。 */
-    private float temperatureAt(final BiomeSurface surface, final int x, final int z) {
+    private float temperatureAt(final BiomeSurface surface, final long x, final long z) {
         if (!surface.partiallyFrozen) {
             return surface.temperature;
         }
@@ -170,15 +170,15 @@ public final class BedrockSurfacePass {
     private static final class Site {
         final BiomeSurface surface;
         final Column column;
-        final int x;
-        final int z;
+        final long x;
+        final long z;
         final int top;
         final int lowerBound;
         final int seaLevel;
         final float temperature;
         final float depth;
 
-        Site(final BiomeSurface surface, final Column column, final int x, final int z, final int top, final int lowerBound, final int seaLevel, final float temperature, final float depth) {
+        Site(final BiomeSurface surface, final Column column, final long x, final long z, final int top, final int lowerBound, final int seaLevel, final float temperature, final float depth) {
             this.surface = surface;
             this.column = column;
             this.x = x;
@@ -297,8 +297,8 @@ public final class BedrockSurfacePass {
                 if (surface == null || surface.builder == Builder.None) {
                     continue;
                 }
-                final int x = chunk.minX() + lx;
-                final int z = chunk.minZ() + lz;
+                final long x = chunk.minX() + lx;
+                final long z = chunk.minZ() + lz;
                 final int prelim = preliminary.at(x >> 2, z >> 2);
                 final Site site = new Site(surface, new Column(chunk, lx, lz), x, z, top, prelim == BedrockTerrain.K_SURFACE_NOT_FOUND ? minY : Math.min(Math.max(prelim - 8, minY), maxY), seaLevel, temperatureAt(surface, x, z), depthRegion[lz * 16 + lx]);
                 final Runnable buildDefaultRun = () -> {

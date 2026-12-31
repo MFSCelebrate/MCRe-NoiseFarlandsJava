@@ -387,21 +387,21 @@ public final class BedrockTerrain {
     }
 
     /** ErosionAndOffset：生物群系侧的 (erosion, offset)。 */
-    public float[] erosionAndOffset(final int quartX, final int quartZ) {
+    public float[] erosionAndOffset(final long quartX, final long quartZ) {
         final float[] s = shifted((float) quartX, (float) quartZ);
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         return new float[] {in.erosion, this.offsetSpline.sample(in)};
     }
 
     /** Column：气候列（temperature/vegetation 在 shifted 坐标，其余来自样条输入）。 */
-    public ClimateColumn column(final int x, final int z) {
+    public ClimateColumn column(final long x, final long z) {
         final float[] s = shifted((float) (x >> 2), (float) (z >> 2));
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         return new ClimateColumn(this.temperature.value(s[0], 0.0f, s[1]), this.vegetation.value(s[0], 0.0f, s[1]), in.continents, in.erosion, in.weirdness, offsetOf(in));
     }
 
     /** PreliminarySurface：从顶向下扫描的初步表面高度（slide 公式照抄）。 */
-    public int preliminarySurface(final int quartX, final int quartZ) {
+    public int preliminarySurface(final long quartX, final long quartZ) {
         final float[] s = shifted((float) quartX, (float) quartZ);
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         final float off = offsetOf(in);
@@ -431,7 +431,7 @@ public final class BedrockTerrain {
         return K_SURFACE_NOT_FOUND;
     }
 
-    private Shape columnShape(final int quartX, final int quartZ) {
+    private Shape columnShape(final long quartX, final long quartZ) {
         final float[] s = shifted((float) quartX, (float) quartZ);
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         final float jv = this.jaggednessSpline.sample(in);
@@ -460,7 +460,7 @@ public final class BedrockTerrain {
                 final int quartX = chunkX * K_CELL_WIDTH + cx;
                 final int quartZ = chunkZ * K_CELL_WIDTH + cz;
                 final Shape shape = columnShape(quartX, quartZ);
-                caveColumn.moveTo((float) (quartX * 4), (float) (quartZ * 4));
+                caveColumn.moveTo((float) ((long) quartX * 4L), (float) ((long) quartZ * 4L));
                 for (int cy = 0; cy < levels; cy++) {
                     final int y = minY + K_CELL_HEIGHT * cy;
                     final float minimum = buffers.minLimit[index] * 0.001953125f;

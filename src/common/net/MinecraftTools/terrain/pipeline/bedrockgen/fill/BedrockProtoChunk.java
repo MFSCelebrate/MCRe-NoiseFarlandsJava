@@ -38,11 +38,12 @@ public final class BedrockProtoChunk {
         this.blocks[(y - this.minY) * 256 + ((lz << 4) | lx)] = b;
     }
 
-    public int minX() {
-        return this.x * 16;
+    /** 🔧 宽化：chunkX * 16 在 2^27 区块处 int 溢出（2^31）→ long 返回。 */
+    public long minX() {
+        return (long) this.x * 16L;
     }
 
-    public int minZ() {
-        return this.z * 16;
+    public long minZ() {
+        return (long) this.z * 16L;
     }
 }

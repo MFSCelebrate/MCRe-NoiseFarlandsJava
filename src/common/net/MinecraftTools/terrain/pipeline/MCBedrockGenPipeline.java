@@ -115,7 +115,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final BedrockRegionView.Column[] cols = new BedrockRegionView.Column[25];
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
-                cols[(dz + 2) * 5 + (dx + 2)] = toColumn(backend.build(cx + dx, cz + dz));
+                cols[(dz + 2) * 5 + (dx + 2)] = this.columnOf(backend.build(cx + dx, cz + dz), cx + dx, cz + dz);
             }
         }
         final BedrockRegionView.Column out = copyOf(cols[12]);
@@ -143,6 +143,24 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
                 chunk.endGenerationWrite();
             }
         }
+    }
+
+    // 🔧 性能：Column 缓存（applyDecorate 的 5x5 toColumn 拷贝 → 缓存复用；只读，decorate 写 out 副本）
+    private final java.util.Map<Long, BedrockRegionView.Column> columnCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int COLUMN_CACHE_LIMIT = 256;
+
+    private BedrockRegionView.Column columnOf(final BedrockOverworldBackend.Built built, final int cx, final int cz) {
+        final long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        final BedrockRegionView.Column cached = this.columnCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        final BedrockRegionView.Column col = toColumn(built);
+        this.columnCache.put(key, col);
+        if (this.columnCache.size() > COLUMN_CACHE_LIMIT) {
+            this.columnCache.clear();
+        }
+        return col;
     }
 
     /** Built → BedrockRegionView.Column（blocks + blockBiomes + netBiomes，照 diag_decorate 的转换）。 */

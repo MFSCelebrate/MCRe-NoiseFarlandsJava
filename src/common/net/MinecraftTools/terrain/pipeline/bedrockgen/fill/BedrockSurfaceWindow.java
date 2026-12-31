@@ -32,7 +32,7 @@ public final class BedrockSurfaceWindow {
         }
     }
 
-    public int at(final int quartX, final int quartZ) {
-        return this.heights[(quartX - this.originX) * K_SIDE + (quartZ - this.originZ)];
+    public int at(final long quartX, final long quartZ) {
+        return this.heights[(int) (quartX - this.originX) * K_SIDE + (int) (quartZ - this.originZ)];
     }
 }

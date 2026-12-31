@@ -58,11 +58,23 @@ public final class BedrockSeeds {
         return seed >> 16;
     }
 
+    /** 🔧 宽化：x/z long 版（64 位乘——大坐标不折叠，= WideBlockSeed 语义）。 */
+    public static long blockSeed(final long x, final int y, final long z) {
+        long seed = BedrockWrap.wrapMul(x, 3129871) ^ BedrockWrap.wrapMul(z, 116129781) ^ (long) y;
+        seed = BedrockWrap.wrapAdd(BedrockWrap.wrapMul(BedrockWrap.wrapMul(seed, seed), 42317861), BedrockWrap.wrapMul(seed, 11));
+        return seed >> 16;
+    }
+
     /** WideBlockSeed：同款但 x/z 用 64 位乘（不先截 32 位）——大区块坐标不折叠。 */
     public static long wideBlockSeed(final int x, final int y, final int z) {
         long seed = BedrockWrap.wrapMul(x, 3129871) ^ BedrockWrap.wrapMul(z, 116129781) ^ (long) y;
         seed = BedrockWrap.wrapAdd(BedrockWrap.wrapMul(BedrockWrap.wrapMul(seed, seed), 42317861), BedrockWrap.wrapMul(seed, 11));
         return seed >> 16;
+    }
+
+    /** 🔧 宽化：x/z long 版 WideBlockSeed（同 blockSeed(long)）。 */
+    public static long wideBlockSeed(final long x, final int y, final long z) {
+        return blockSeed(x, y, z);
     }
 
     /** LevelSeed32：世界种子的低 32 位。 */

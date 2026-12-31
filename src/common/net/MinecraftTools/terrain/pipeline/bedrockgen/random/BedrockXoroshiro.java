@@ -115,7 +115,17 @@ public final class BedrockXoroshiro {
             return BedrockXoroshiro.fromParts(BedrockSeeds.blockSeed(x, y, z) ^ this.lo, this.hi);
         }
 
+        /** 🔧 宽化：x/z long 版 at（64 位乘——大坐标不折叠）。 */
+        public BedrockXoroshiro at(final long x, final int y, final long z) {
+            return BedrockXoroshiro.fromParts(BedrockSeeds.blockSeed(x, y, z) ^ this.lo, this.hi);
+        }
+
         public BedrockXoroshiro atWide(final int x, final int y, final int z) {
+            return BedrockXoroshiro.fromParts(BedrockSeeds.wideBlockSeed(x, y, z) ^ this.lo, this.hi);
+        }
+
+        /** 🔧 宽化：x/z long 版 atWide。 */
+        public BedrockXoroshiro atWide(final long x, final int y, final long z) {
             return BedrockXoroshiro.fromParts(BedrockSeeds.wideBlockSeed(x, y, z) ^ this.lo, this.hi);
         }
 

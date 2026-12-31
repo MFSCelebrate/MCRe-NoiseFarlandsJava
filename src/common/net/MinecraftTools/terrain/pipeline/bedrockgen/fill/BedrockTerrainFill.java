@@ -46,7 +46,7 @@ public final class BedrockTerrainFill {
         }
     }
 
-    private int defaultBlock(final int x, final int y, final int z) {
+    private int defaultBlock(final long x, final int y, final long z) {
         if (y < 0) {
             return BedrockGenBlocks.DEEPSLATE;
         }
@@ -72,7 +72,7 @@ public final class BedrockTerrainFill {
         return !(a > b);
     }
 
-    private int veinBlock(final float veininess, final float raIn, final float rbIn, final int x, final int y, final int z, final int fallback) {
+    private int veinBlock(final float veininess, final float raIn, final float rbIn, final long x, final int y, final long z, final int fallback) {
         final Vein vein = veininess > 0.0f ? this.copper : this.iron;
         final float above = (float) y - (float) vein.minY;
         if (notLessOrEqual(0.0f, above)) {
@@ -212,8 +212,8 @@ public final class BedrockTerrainFill {
                 final int cz = lz / BedrockTerrain.K_CELL_WIDTH;
                 final float fx = (float) (lx % BedrockTerrain.K_CELL_WIDTH) * 0.25f;
                 final float fz = (float) (lz % BedrockTerrain.K_CELL_WIDTH) * 0.25f;
-                final int x = chunk.minX() + lx;
-                final int z = chunk.minZ() + lz;
+                final long x = chunk.minX() + lx;
+                final long z = chunk.minZ() + lz;
                 for (int cy = 0; cy < noiseCells; cy++) {
                     final int yLow = minY + cy * BedrockTerrain.K_CELL_HEIGHT;
                     final CellKind kind = kinds[(cz * 4 + cx) * noiseCells + cy];
