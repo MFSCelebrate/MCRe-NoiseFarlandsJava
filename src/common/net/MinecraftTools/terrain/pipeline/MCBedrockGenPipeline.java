@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -11,9 +12,11 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.WorldReposition;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
@@ -35,6 +38,11 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
  *
  * <p>坐标域：Bedrock 生成器是 int 域（chunkX/chunkZ int）——宽坐标按 Bedrock 语义截断（int 域
  * wrap），与基岩版边境之地语义一致。
+ *
+ * <p>偏移缩放：走 WorldReposition 红线——{@code syncConfig} 把 WorldReposition 的缩放/偏移/开关注入
+ * {@link BedrockReposition}（主变换 → 气候/密度/洞穴/含水层/矿脉噪声；surface 变换 → 表面噪声，受
+ * surfaceNoiseOffset 开关；梯度 Y / 海平面 inverseY → 受 enabledYClampedGradientOffset 开关）；
+ * 恒等时全部走原表达式（逐位不变），配置变化（WorldReposition.generation）时失效全部 chunk 级缓存。
  */
 public final class MCBedrockGenPipeline implements TerrainPipeline {
 
@@ -66,10 +74,51 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         return this.features;
     }
 
-    /** 🔧 restoreMCBEFarlands：从 config 同步开关到 bedrockgen（BedrockWrap 静态 volatile；bedrockgen 保持纯 Java 无 MC 依赖）。 */
-    private static void syncConfig() {
+    /** 🔧 配置签名（缩放/偏移/开关）——变化时失效 backend/features/columnCache（同 seed 重进世界不复用旧地形）。 */
+    private volatile String configSignature;
+    /** 🔧 廉价变更检测：WorldReposition 代数 + restoreMCBEFarlands（每 chunk 调 syncConfig 三次，不能每次拼字符串）。 */
+    private volatile int syncedGeneration = -1;
+    private volatile boolean syncedRestore;
+
+    /**
+     * 🔧 restoreMCBEFarlands + WorldReposition 偏移缩放：从 config/WorldReposition 同步到 bedrockgen 静态钩子
+     * （BedrockWrap / BedrockReposition 静态 volatile；bedrockgen 保持纯 Java 无 MC 依赖）。
+     */
+    private void syncConfig() {
         final WorldMainSettingScreen.FarLandsConfigData cfg = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
-        BedrockWrap.restoreMCBEFarlands = cfg != null && cfg.restoreMCBEFarlands;
+        final boolean restore = cfg != null && cfg.restoreMCBEFarlands;
+        final int generation = WorldReposition.generation();
+        if (generation == this.syncedGeneration && restore == this.syncedRestore) {
+            return; // 配置未变（refresh 没发生）→ 静态钩子已是当前值，零开销
+        }
+        this.syncedGeneration = generation;
+        this.syncedRestore = restore;
+        BedrockWrap.restoreMCBEFarlands = restore;
+        // 🔧 偏移缩放：WorldReposition → BedrockReposition（恒等轴传 null → bedrockgen 走原表达式，逐位不变）
+        final boolean surface = WorldReposition.isSurfaceNoiseOffsetEnabled();
+        final boolean yGradient = WorldReposition.isYClampedGradientOffsetEnabled();
+        final boolean xActive = !WorldReposition.isIdentity(Direction.Axis.X);
+        final boolean yActive = !WorldReposition.isIdentity(Direction.Axis.Y);
+        final boolean zActive = !WorldReposition.isIdentity(Direction.Axis.Z);
+        BedrockReposition.set(
+                xActive ? coord -> WorldReposition.reposition(coord, Direction.Axis.X) : null,
+                yActive ? coord -> WorldReposition.reposition(coord, Direction.Axis.Y) : null,
+                zActive ? coord -> WorldReposition.reposition(coord, Direction.Axis.Z) : null,
+                surface && xActive ? coord -> WorldReposition.repositionSurface(coord, Direction.Axis.X) : null,
+                surface && zActive ? coord -> WorldReposition.repositionSurface(coord, Direction.Axis.Z) : null,
+                yGradient,
+                yGradient ? WorldReposition::inverseY : null);
+        // 配置变化 → 失效缓存（backend 的 buildCache/cornersCache/biomeSamplesCache/surfaceTileCache 与 features/columnCache 都是按 chunk 键缓存）
+        final String signature = WorldReposition.getScale(Direction.Axis.X).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.X).toPlainString()
+                + '|' + WorldReposition.getScale(Direction.Axis.Y).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.Y).toPlainString()
+                + '|' + WorldReposition.getScale(Direction.Axis.Z).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.Z).toPlainString()
+                + '|' + yGradient + '|' + surface + '|' + restore;
+        if (!signature.equals(this.configSignature)) {
+            this.configSignature = signature;
+            this.backend = null;
+            this.features = null;
+            this.columnCache.clear();
+        }
     }
 
     @Override

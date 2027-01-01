@@ -70,6 +70,10 @@ public class MouseHandler {
 
             boolean pressed = action == 1;
             MouseButtonInfo buttonInfo = this.simulateRightClick(rawButtonInfo, pressed);
+            // 🔧 MCRe：ImGui 覆盖层输入（ImGui 捕获鼠标时吞掉游戏输入）
+            if (net.MinecraftTools.ui.MCReImGuiOverlay.onMouseButton(buttonInfo.button(), pressed)) {
+                return;
+            }
             if (pressed) {
                 this.activeButton = buttonInfo;
                 this.mousePressedTime = Blaze3D.getTime();
@@ -193,6 +197,10 @@ public class MouseHandler {
             double scrollSensitivity = this.minecraft.options.mouseWheelSensitivity().get();
             double scaledXOffset = (discreteScroll ? Math.signum(xoffset) : xoffset) * scrollSensitivity;
             double scaledYOffset = (discreteScroll ? Math.signum(yoffset) : yoffset) * scrollSensitivity;
+            // 🔧 MCRe：ImGui 覆盖层滚轮（捕获时吞掉游戏输入）
+            if (net.MinecraftTools.ui.MCReImGuiOverlay.onScroll(scaledYOffset)) {
+                return;
+            }
             if (this.minecraft.gui.overlay() == null) {
                 if (this.minecraft.gui.screen() != null) {
                     double xm = this.getScaledXPos(this.minecraft.getWindow());

@@ -220,6 +220,8 @@ sourceSets {
             srcDirs = ['src/common']
             // 第三方依赖库源码（各自独立成根，便于与主代码区分）
             srcDirs += ['src-deps/MathCore/main', 'src-deps/OtlandCalendarConverter/main']
+            // 🔧 MCRe native 引导 + FFM 绑定（NativeExtractor / NativeFfm / NativeBootstrap）
+            srcDirs += ['src-deps/NativeImGui/main']
             // 开发测试库源码（仍然独立成根）
             srcDirs += ['src-testinfrastructure/common']
             include '**'
@@ -334,11 +336,30 @@ tasks.withType(JavaCompile).configureEach {
 //   libraries 目录提供 ⇒ classpath 只需「modified.jar + libraries」⇒ 删除的原版类真正消失。
 // ⭐ 大佬裁定：**多 src 根的所有内容都必须打包，不做任何排除**——它们被加进 src 根就证明
 //   有用（依赖副本可能含 MCRe 的修改，或与 libraries 版本存在差异）⇒ 排除会导致部分修改失效。
+// ===== 🔧 MCRe native（ImGui 封装）：多平台动态库编译 → 打进 modified.jar 的 mcre/natives/<平台键>/ =====
+// 说明：src/resources/mcre 不再放预编译库；构建期跑 build_all.sh 编译各平台库到 build/native/<平台键>/<库>，
+//      再由 jar 任务打进 mcre/natives/<平台键>/（= NativeExtractor 的 Jar 内资源布局）。
+//      缺工具链时脚本跳过该目标（本地可编）；CI 设 MCRE_NATIVE_REQUIRE_ALL=1 强制全目标。
+def nativeLibsDir = layout.buildDirectory.dir('native')
+def buildNatives = tasks.register('buildNatives', Exec) {
+    group = 'build'
+    description = '编译 mcre_imgui 各平台动态库（src-deps/NativeImGui/native/build_all.sh）'
+    workingDir = layout.projectDirectory.dir('src-deps/NativeImGui/native')
+    commandLine 'bash', 'build_all.sh', nativeLibsDir.get().asFile.absolutePath
+    inputs.dir(layout.projectDirectory.dir('src-deps/NativeImGui/native'))
+    outputs.dir(nativeLibsDir)
+}
+
 def baseJar = tasks.named('jar', Jar) {
     archiveFileName.set('modified.jar')
     destinationDirectory.set(layout.buildDirectory.dir('intermediates/base-jar'))
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+    // 🔧 MCRe native：build/native/<平台键>/<库> → jar 内 mcre/natives/<平台键>/<库>
+    dependsOn buildNatives
+    from(nativeLibsDir) {
+        into 'mcre/natives'
+    }
     // ⚠ 签名文件清理（实机事故：SecurityException "Invalid signature file digest"）：
     //   src/resources/META-INF 里带着**原版 jar 的 Mojang 签名**（MOJANGCS.SF/RSA），
     //   Gradle 打包时带进 jar ⇒ JVM 校验时 MANIFEST 是我们重新生成的（与原版签名不匹配）

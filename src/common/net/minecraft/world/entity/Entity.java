@@ -722,9 +722,15 @@ public abstract class Entity
             if (supportingBlock.isPresent() || this.onGroundNoBlocks) {
                 this.mainSupportingBlockPos = supportingBlock;
             } else if (movement != null) {
-                AABB onGroundCollisionTestArea = testArea.move(-movement.x, 0.0, -movement.z);
-                supportingBlock = this.level.findSupportingBlock(this, onGroundCollisionTestArea);
-                this.mainSupportingBlockPos = supportingBlock;
+                // 🔧 性能（MCRe）：movement 大（传送/高速）时 testArea.move(-movement) 会扫到远处 chunk（getBlockState
+                //    → getChunk → managedBlock 等生成卡 Server thread）——只在位移在 1 chunk（16 格）内才做反向扫描
+                if (Math.abs(movement.x) <= 16.0 && Math.abs(movement.z) <= 16.0) {
+                    AABB onGroundCollisionTestArea = testArea.move(-movement.x, 0.0, -movement.z);
+                    supportingBlock = this.level.findSupportingBlock(this, onGroundCollisionTestArea);
+                    this.mainSupportingBlockPos = supportingBlock;
+                } else {
+                    this.mainSupportingBlockPos = Optional.empty();
+                }
             }
 
             this.onGroundNoBlocks = supportingBlock.isEmpty();
@@ -1686,6 +1692,12 @@ public abstract class Entity
         if (!this.touchingUnloadedChunk()) {
             this.checkSupportingBlock(onGround, new Vec3(xa, ya, za));
             BlockPos pos = this.getOnPosLegacy();
+            // 🔧 性能（MCRe）：mainSupportingBlockPos 可能来自 onGroundCollisionTestArea（-movement，大位移时远处）——
+            //    pos 的 chunk 未加载时 getBlockState 会 getChunk（managedBlock 同步等生成）卡死 Server thread。
+            //    用 getChunkNow 不阻塞检查：未加载 → 跳过 fall damage 检查（不阻塞等生成）。
+            if (this.level().getChunkSource().getChunkNow(ChunkPos.containing(pos)) == null) {
+                return;
+            }
             BlockState state = this.level().getBlockState(pos);
             this.checkFallDamage(ya, onGround, state, pos);
         }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNormalNoise;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
@@ -187,8 +188,9 @@ public final class BedrockAquiferSampler {
             }
             minSurface = Math.min(minSurface, s);
         }
-        final float[] eo = this.terrain.erosionAndOffset(p.x >> 2, p.z >> 2);
-        if (eo[0] < -0.225f && (float) p.y * -0.0078125f + 1.0f + eo[1] + BedrockTerrain.K_GLOBAL_OFFSET > 0.9f) {
+        // 🔧 MCRe：偏移缩放（WorldReposition）——erosion/depth 用方块坐标（quart = reposition(block)/4）；depth 通道走梯度开关
+        final float[] eo = this.terrain.erosionAndOffsetBlock(p.x, p.z);
+        if (eo[0] < -0.225f && BedrockReposition.gradientY(p.y) * -0.0078125f + 1.0f + eo[1] + BedrockTerrain.K_GLOBAL_OFFSET > 0.9f) {
             return new Status(K_NO_FLUID, false);
         }
         float dryness = 1.0f;
@@ -196,7 +198,8 @@ public final class BedrockAquiferSampler {
             final float span = (float) (minSurface + 8 - p.y) * 0.015625f;
             dryness = span < 0.0f ? -0.0f : span <= 1.0f ? -((1.0f - span) + -1.0f) : 1.0f;
         }
-        final float floodedness = clampUnit(this.noises.floodedness.value((float) p.x, (float) p.y * 0.67f, (float) p.z));
+        final float floodedness = clampUnit(this.noises.floodedness.value(
+                BedrockReposition.blockX(p.x), BedrockReposition.blockY(p.y) * 0.67f, BedrockReposition.blockZ(p.z)));
         if (floodedness > dryness * 1.1f + -0.3f) {
             return flooded;
         }
@@ -206,10 +209,12 @@ public final class BedrockAquiferSampler {
         final long sx = floorDiv(p.x, 16);
         final int sy = floorDiv(p.y, 40);
         final long sz = floorDiv(p.z, 16);
-        final float spread = this.noises.spread.value((float) sx, (float) sy / 1.4f, (float) sz);
+        // 🔧 MCRe：spread/lava 的上下文坐标与主线 Aquifer 一致（SinglePointContext 的 cell 坐标）→ 直接变换 cell 坐标
+        final float spread = this.noises.spread.value(BedrockReposition.blockX(sx), BedrockReposition.blockY(sy) / 1.4f, BedrockReposition.blockZ(sz));
         final float scaled = (spread * 10.0f) / 3.0f;
         final int level = BedrockWrap.satCast((float) Math.floor(scaled)) * 3 + sy * 40 + 20;
-        final boolean lava = level < -9 && Math.abs(this.noises.lava.value((float) floorDiv(p.x, 64), (float) floorDiv(p.y, 40), (float) floorDiv(p.z, 64))) > 0.3f;
+        final boolean lava = level < -9 && Math.abs(this.noises.lava.value(
+                BedrockReposition.blockX(floorDiv(p.x, 64)), BedrockReposition.blockY(floorDiv(p.y, 40)), BedrockReposition.blockZ(floorDiv(p.z, 64)))) > 0.3f;
         return new Status(Math.min(level, minSurface), lava);
     }
 
@@ -235,15 +240,16 @@ public final class BedrockAquiferSampler {
             return scaled;
         }
         if (Float.isNaN(noiseHolder[0])) {
-            noiseHolder[0] = this.noises.barrier.value((float) x, (float) y * 0.5f, (float) z);
+            noiseHolder[0] = this.noises.barrier.value(BedrockReposition.blockX(x), BedrockReposition.blockY(y) * 0.5f, BedrockReposition.blockZ(z));
         }
         return scaled + noiseHolder[0];
     }
 
     /** At：单方块的含水层判定（12 点近邻 + 前三小 order）。 */
     public Substance at(final long x, final int y, final long z) {
-        if (y <= -55) {
-            return new Substance(-54, true, 0.0f);
+        // 🔧 MCRe：熔岩面世界 Y 走 inverseY（对应主线 createFluidPicker 的 lavaLevelY；未开启时原值 -54/-55）
+        if (y <= BedrockReposition.level(-55)) {
+            return new Substance(BedrockReposition.level(-54), true, 0.0f);
         }
         if (y >= this.dryAbove) {
             return new Substance(K_NO_FLUID, false, 0.0f);

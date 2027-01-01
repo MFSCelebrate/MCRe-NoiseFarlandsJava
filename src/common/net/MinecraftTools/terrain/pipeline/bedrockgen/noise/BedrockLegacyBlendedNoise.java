@@ -54,23 +54,28 @@ public final class BedrockLegacyBlendedNoise {
             return this.perm[index];
         }
 
-        private void readArea(final float power, final float[] out, final float[] position, final float[] scale, final int gridLevels) {
+        private void readArea(final float power, final float[] out, final float[] position, final float[] scale, final int gridLevels,
+                              final float[] gridX, final float[] gridY, final float[] gridZ, final float yStartCoord) {
             final ArrayList<float[]> rows = new ArrayList<>(); // 每行 7 元素：{y, fadeT, special(0/1), gy, first0, first1, second0, second1} → 8 元素
             final ArrayList<float[]> rowsMeta = rows; // 别名（保持结构清晰）
             final float inverse = 1.0f / power;
-            final float yStart = 0.0f * scale[1] + this.origin[1];
+            // 🔧 MCRe：yStartCoord 恒等时为 0.0f（= 原 0.0f * scale[1] + origin[1]）；变换时 = cellY(方块 Y=0)
+            final float yStart = yStartCoord * scale[1] + this.origin[1];
             int cachedY = -1;
             final float[] cache = {0.0f, 0.0f, 0.0f, 0.0f};
             int index = 0;
             for (int i = 0; i < K_GRID_COLUMNS; i++) {
-                final float fx = ((float) i + position[0]) * scale[0] + this.origin[0];
+                // 🔧 MCRe：gridX 非 null（偏移缩放生效）→ 用逐列变换后的 quart 坐标；null → 原表达式（逐位不变）
+                final float fx = gridX != null ? gridX[i] * scale[0] + this.origin[0]
+                        : ((float) i + position[0]) * scale[0] + this.origin[0];
                 final float floorX = (float) Math.floor(fx);
                 final int x = BedrockImprovedNoise.satCast(floorX) & 255;
                 final float u = fx - BedrockWrap.remainderFloor(floorX);
                 final float fu = BedrockImprovedNoise.fade(u);
                 rowsMeta.clear();
                 for (int j = 0; j < gridLevels; j++) {
-                    final float fy = ((float) j + position[1]) * scale[1] + this.origin[1];
+                    final float fy = gridY != null ? gridY[j] * scale[1] + this.origin[1]
+                            : ((float) j + position[1]) * scale[1] + this.origin[1];
                     final float floorY = (float) Math.floor(fy);
                     final int y = BedrockImprovedNoise.satCast(floorY) & 255;
                     final float t = fy - BedrockWrap.remainderFloor(floorY);
@@ -81,7 +86,8 @@ public final class BedrockLegacyBlendedNoise {
                     rowsMeta.add(new float[] {(float) y, BedrockImprovedNoise.fade(t), special ? 1.0f : 0.0f, gy, (float) this.hash(a), (float) this.hash(b), (float) this.hash(a + 1), (float) this.hash(b + 1)});
                 }
                 for (int k = 0; k < K_GRID_COLUMNS; k++) {
-                    final float fz = ((float) k + position[2]) * scale[2] + this.origin[2];
+                    final float fz = gridZ != null ? gridZ[k] * scale[2] + this.origin[2]
+                            : ((float) k + position[2]) * scale[2] + this.origin[2];
                     final float floorZ = (float) Math.floor(fz);
                     final int z = BedrockImprovedNoise.satCast(floorZ) & 255;
                     final float w = fz - BedrockWrap.remainderFloor(floorZ);
@@ -130,24 +136,36 @@ public final class BedrockLegacyBlendedNoise {
         return v;
     }
 
-    private static void accumulate(final Level[] levels, final float[] out, final float[] position, final float[] scale, final int gridLevels) {
+    private static void accumulate(final Level[] levels, final float[] out, final float[] position, final float[] scale, final int gridLevels,
+                                   final float[] gridX, final float[] gridY, final float[] gridZ, final float yStartCoord) {
         java.util.Arrays.fill(out, 0.0f);
         float frequency = 1.0f;
         for (final Level level : levels) {
-            level.readArea(frequency, out, position, new float[] {scale[0] * frequency, scale[1] * frequency, scale[2] * frequency}, gridLevels);
+            level.readArea(frequency, out, position, new float[] {scale[0] * frequency, scale[1] * frequency, scale[2] * frequency}, gridLevels,
+                    gridX, gridY, gridZ, yStartCoord);
             frequency *= 0.5f;
         }
     }
 
     /** Fill：三组网格缓冲（minLimit/maxLimit/main）。 */
     public void fill(final TerrainBuffers buffers, final float[] position, final int gridLevels) {
+        this.fill(buffers, position, gridLevels, null, null, null, 0.0f);
+    }
+
+    /**
+     * 🔧 MCRe：Fill（偏移缩放版）——gridX/gridZ（长度 4，quart 采样坐标）、gridY（长度 gridLevels，cell Y 采样坐标）
+     * 为逐列/逐行过 WorldReposition 后的坐标；null 时走原 position 表达式（逐位不变）。
+     * yStartCoord = cellY(方块 Y=0)（恒等时为 0.0f）。
+     */
+    public void fill(final TerrainBuffers buffers, final float[] position, final int gridLevels,
+                     final float[] gridX, final float[] gridY, final float[] gridZ, final float yStartCoord) {
         final int size = K_GRID_COLUMNS * K_GRID_COLUMNS * gridLevels;
         buffers.minLimit = new float[size];
         buffers.maxLimit = new float[size];
         buffers.main = new float[size];
         final float limit = 684.412f;
-        accumulate(this.minLimit, buffers.minLimit, position, new float[] {limit, limit, limit}, gridLevels);
-        accumulate(this.maxLimit, buffers.maxLimit, position, new float[] {limit, limit, limit}, gridLevels);
-        accumulate(this.main, buffers.main, position, new float[] {8.55515f, 4.277575f, 8.55515f}, gridLevels);
+        accumulate(this.minLimit, buffers.minLimit, position, new float[] {limit, limit, limit}, gridLevels, gridX, gridY, gridZ, yStartCoord);
+        accumulate(this.maxLimit, buffers.maxLimit, position, new float[] {limit, limit, limit}, gridLevels, gridX, gridY, gridZ, yStartCoord);
+        accumulate(this.main, buffers.main, position, new float[] {8.55515f, 4.277575f, 8.55515f}, gridLevels, gridX, gridY, gridZ, yStartCoord);
     }
 }

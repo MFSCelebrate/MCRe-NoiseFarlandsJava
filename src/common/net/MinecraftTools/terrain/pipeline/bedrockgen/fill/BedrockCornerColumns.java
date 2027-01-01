@@ -2,6 +2,7 @@ package net.MinecraftTools.terrain.pipeline.bedrockgen.fill;
 
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyBlendedNoise;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNoiseColumn;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNormalNoise;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
@@ -117,19 +118,21 @@ public final class BedrockCornerColumns {
             this.veinB.moveTo(x * K_VEIN_SCALE, z * K_VEIN_SCALE);
         }
 
-        public Corner at(final float density, final float y) {
+        public Corner at(final float density, final long y) {
             final Corner c = new Corner();
             c.main = density;
             if (density < -150.0f) {
                 return c;
             }
-            c.noodle = clampUnit(this.noodle.value(y));
-            c.noodleThickness = clampUnit(this.noodleThickness.value(y));
-            c.noodleRidgeA = clampUnit(this.noodleRidgeA.value(y * K_RIDGE_SCALE));
-            c.noodleRidgeB = clampUnit(this.noodleRidgeB.value(y * K_RIDGE_SCALE));
-            c.veinToggle = clampUnit(this.veininess.value(y * K_VEININESS_SCALE));
-            c.veinA = clampUnit(this.veinA.value(y * K_VEIN_SCALE));
-            c.veinB = clampUnit(this.veinB.value(y * K_VEIN_SCALE));
+            // 🔧 MCRe：偏移缩放——noodle/vein 噪声的 Y 采样坐标 = reposition(方块 Y)（恒等时 = (float) y）
+            final float sy = BedrockReposition.blockY(y);
+            c.noodle = clampUnit(this.noodle.value(sy));
+            c.noodleThickness = clampUnit(this.noodleThickness.value(sy));
+            c.noodleRidgeA = clampUnit(this.noodleRidgeA.value(sy * K_RIDGE_SCALE));
+            c.noodleRidgeB = clampUnit(this.noodleRidgeB.value(sy * K_RIDGE_SCALE));
+            c.veinToggle = clampUnit(this.veininess.value(sy * K_VEININESS_SCALE));
+            c.veinA = clampUnit(this.veinA.value(sy * K_VEIN_SCALE));
+            c.veinB = clampUnit(this.veinB.value(sy * K_VEIN_SCALE));
             return c;
         }
 
@@ -160,9 +163,11 @@ public final class BedrockCornerColumns {
             for (int cx = 0; cx < 4; cx++) {
                 final int columnBase = (cz * 4 + cx) * levels;
                 final int source = (cx * BedrockLegacyBlendedNoise.K_GRID_COLUMNS + cz) * noiseLevels;
-                noiseColumn.moveTo((float) (chunkX * 16L + cx * BedrockTerrain.K_CELL_WIDTH), (float) (chunkZ * 16L + cz * BedrockTerrain.K_CELL_WIDTH));
+                // 🔧 MCRe：偏移缩放——列坐标 = reposition(方块坐标)（恒等时 = (float) 原坐标）
+                noiseColumn.moveTo(BedrockReposition.blockX(chunkX * 16L + cx * BedrockTerrain.K_CELL_WIDTH),
+                        BedrockReposition.blockZ(chunkZ * 16L + cz * BedrockTerrain.K_CELL_WIDTH));
                 for (int cy = 0; cy < noiseLevels; cy++) {
-                    final float y = (float) (minY + cy * BedrockTerrain.K_CELL_HEIGHT);
+                    final long y = minY + (long) cy * BedrockTerrain.K_CELL_HEIGHT;
                     out.corners[columnBase + cy] = noiseColumn.at(densities[source + cy], y);
                 }
             }

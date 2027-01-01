@@ -1395,6 +1395,8 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
                 }
 
                 this.windowSurface.blitFromTexture(RenderSystem.getDevice().createCommandEncoder(), colorTexture);
+                // 🔧 MCRe：ImGui 覆盖层 —— blit 到窗口后备缓冲之后、swapBuffers 之前直接画到屏幕（FBO 0）
+                net.MinecraftTools.ui.MCReImGuiOverlay.render(this.deltaTracker);
             }
 
             this.frameTimeNs = Util.getNanos() - renderStartTimer;

@@ -55,7 +55,8 @@ public final class BedrockPerlinSimplex {
         final float[] buffer = new float[256];
         float frequency = 1.0f;
         for (final BedrockSurfaceSimplex l : this.levels) {
-            l.addRegion(buffer, (float) (chunkX * 16L), (float) (chunkZ * 16L), frequency * scale, 0.55f / frequency);
+            // 🔧 MCRe：传方块坐标（addRegion 内部按 surface 变换取采样坐标；恒等时 = (float)(chunkX*16) 原表达式）
+            l.addRegion(buffer, chunkX * 16L, chunkZ * 16L, frequency * scale, 0.55f / frequency);
             frequency *= 0.5f;
         }
         return buffer;

@@ -1,0 +1,341 @@
+package net.MinecraftTools.ui;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+import dev.Native.ImGui;
+import dev.Native.ImGuiGlProc;
+import dev._256bit.FloatRefactor256;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * 🔧 MCRe：ImGui 覆盖层 —— <b>Main Window (MCRe)</b>（可折叠 / 无关闭 / 无 resize 三角）：
+ * <pre>
+ * Main Window (MCRe)
+ *   [InputText "Search"]
+ *   ┌ 滚动区域 ────────────────┐
+ *   │ ▶ Player（CollapsingHeader，默认收起）
+ *   │     展开后：☐ Position Window
+ *   └──────────────────────────┘
+ *
+ * Player Position（勾选 Position Window 后显示）
+ *   X: [输入框]  Y: [输入框]  Z: [输入框]
+ *   [              Teleport              ]（占满宽）
+ * </pre>
+ *
+ * <p><b>Teleport</b>：三个输入框是「单轴 256bit 高精度浮点坐标」字符串（十进制 / 科学记数法）。
+ * 点击后：解析 → 清空三个输入框 → 在服务端线程用「帧架构精确位置」传送
+ * （{@code ServerPlayer.teleportToExact(FloatRefactor256 x/y/z)}，而不是改 Entity 的 double 坐标）。
+ *
+ * <p>接入：{@code GameRenderer.render} 末尾调用 {@link #render}；{@code MouseHandler}/{@code KeyboardHandler}
+ * 调用 {@link #onMouseButton}/{@link #onScroll}/{@link #onKey}/{@link #onChar}（返回 true = ImGui 已捕获，吞掉游戏输入）。
+ * 鼠标被游戏抓取（无 Screen、游戏进行中）时不喂 ImGui 输入（光标锁在屏幕中心会误点窗口）。
+ */
+public final class MCReImGuiOverlay {
+    private static final int SEARCH_BUF_SIZE = 128;
+    private static final int COORD_BUF_SIZE = 256;
+
+    /** ImGuiWindowFlags_NoResize = 1 << 1（无 resize 三角）。 */
+    private static final int FLAG_NO_RESIZE = 2;
+    /** ImGuiCond_Once = 1 << 1。 */
+    private static final int COND_ONCE = 2;
+
+    private static boolean initialized;
+    private static boolean failed;
+
+    /** 进程级缓冲区（InputText 的 char* / CheckBox 的 int*）——Arena 必须存活到进程结束。 */
+    private static Arena bufferArena;
+    private static MemorySegment searchBuf;
+    private static MemorySegment xBuf;
+    private static MemorySegment yBuf;
+    private static MemorySegment zBuf;
+    private static MemorySegment positionWindowFlag;
+
+    private MCReImGuiOverlay() {
+    }
+
+    // ═════════════════ 生命周期 ═════════════════
+
+    private static boolean ensureInit(final Minecraft mc) {
+        if (initialized) {
+            return true;
+        }
+        if (failed) {
+            return false;
+        }
+        try {
+            if (!ImGui.load(mc.gameDirectory.toPath())) {
+                failed = true;
+                return false;
+            }
+            if (!ImGui.isCreated() && !ImGui.create()) {
+                failed = true;
+                return false;
+            }
+            // GL 后端：用 LWJGL 的 FunctionProvider 解析 GL 函数地址（Android/MobileGL 必需）；失败退回默认 loader
+            boolean glOk = ImGui.opengl3InitWithProc("#version 330", ImGuiGlProc.stub());
+            if (!glOk) {
+                glOk = ImGui.opengl3Init("#version 330");
+            }
+            if (!glOk) {
+                failed = true;
+                return false;
+            }
+            bufferArena = Arena.ofShared();
+            searchBuf = bufferArena.allocate(SEARCH_BUF_SIZE);
+            xBuf = bufferArena.allocate(COORD_BUF_SIZE);
+            yBuf = bufferArena.allocate(COORD_BUF_SIZE);
+            zBuf = bufferArena.allocate(COORD_BUF_SIZE);
+            positionWindowFlag = bufferArena.allocate(ValueLayout.JAVA_INT);
+            initialized = true;
+            return true;
+        } catch (final Throwable t) {
+            failed = true;
+            return false;
+        }
+    }
+
+    // ═════════════════ 渲染（GameRenderer.render 末尾） ═════════════════
+
+    public static void render(final DeltaTracker deltaTracker) {
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getWindow() == null) {
+            return;
+        }
+        // 🔧 只在「已进入世界」且「打开了除 HUD 外的 GUI（暂停页 / 聊天框 / 背包…）」时显示：
+        //    主界面（标题页）不显示 → 不会在世界外传送玩家；无 Screen 的 HUD 阶段也不显示
+        if (!isActive(mc)) {
+            return;
+        }
+        if (!ensureInit(mc)) {
+            return;
+        }
+        try {
+            final var window = mc.getWindow();
+            final int guiW = window.getGuiScaledWidth();
+            final int guiH = window.getGuiScaledHeight();
+            if (guiW <= 0 || guiH <= 0) {
+                return;
+            }
+            final float scale = (float) window.getWidth() / (float) guiW;
+            ImGui.setDisplaySize(guiW, guiH, scale > 0.0f ? scale : 1.0f);
+
+            // 鼠标：被游戏抓取时（无 Screen、光标锁在屏幕中心）不喂位置 → 避免窗口在中心被误 hover/误点
+            final MouseHandler mouse = mc.mouseHandler;
+            if (mouse != null && !mouse.isMouseGrabbed()) {
+                ImGui.setMousePos((float) mouse.getScaledXPos(window), (float) mouse.getScaledYPos(window));
+            } else {
+                ImGui.setMousePos(-Float.MAX_VALUE, -Float.MAX_VALUE);
+            }
+
+            float dt = deltaTracker == null ? 1.0f / 60.0f : deltaTracker.getRealtimeDeltaTicks() / 20.0f;
+            if (!(dt > 0.0f) || dt > 0.25f) {
+                dt = 1.0f / 60.0f;
+            }
+            ImGui.newFrame(dt);
+            buildUi(mc, guiW, guiH);
+            ImGui.render();
+            ImGui.opengl3Render();
+        } catch (final Throwable t) {
+            // 渲染期异常：停用覆盖层（避免每帧刷异常拖垮游戏）
+            failed = true;
+        }
+    }
+
+    private static void buildUi(final Minecraft mc, final int guiW, final int guiH) {
+        // ---------- Main Window (MCRe) ----------
+        final float winW = Math.min(320.0f, guiW * 0.62f);
+        final float winH = Math.min(420.0f, guiH * 0.85f);
+        ImGui.setNextWindowSize(winW, winH, COND_ONCE);
+        ImGui.setNextWindowPos(guiW * 0.06f, guiH * 0.14f, COND_ONCE);
+        if (ImGui.begin("Main Window (MCRe)", FLAG_NO_RESIZE)) {
+            // 搜索框（标签 = Search，同基岩版开发者窗口样式）
+            ImGui.setNextItemWidth(ImGui.contentRegionAvailX() * 0.62f);
+            ImGui.inputText("Search", searchBuf, SEARCH_BUF_SIZE, 0);
+
+            // 滚动区域
+            if (ImGui.beginChild("##scroll", 0.0f, 0.0f, 0, 0)) {
+                final String query = readString(searchBuf).trim().toLowerCase(Locale.ROOT);
+                if (query.isEmpty() || "player".contains(query)) {
+                    if (ImGui.collapsingHeader("Player", 0)) {
+                        ImGui.checkbox("Position Window", positionWindowFlag);
+                    }
+                }
+            }
+            ImGui.endChild();
+        }
+        ImGui.end();
+
+        // ---------- Player Position（勾选 Position Window 后显示） ----------
+        if (positionWindowFlag.get(ValueLayout.JAVA_INT, 0) != 0) {
+            if (ImGui.begin("Player Position", FLAG_NO_RESIZE)) {
+                ImGui.inputText("X", xBuf, COORD_BUF_SIZE, 0);
+                ImGui.inputText("Y", yBuf, COORD_BUF_SIZE, 0);
+                ImGui.inputText("Z", zBuf, COORD_BUF_SIZE, 0);
+                final float buttonWidth = ImGui.contentRegionAvailX();
+                if (ImGui.buttonEx("Teleport", buttonWidth, 0.0f)) {
+                    teleport(mc);
+                }
+            }
+            ImGui.end();
+        }
+    }
+
+    // ═════════════════ 输入（MouseHandler / KeyboardHandler 调用） ═════════════════
+
+    /** 鼠标按键：喂给 ImGui；返回 true = ImGui 捕获（吞掉游戏输入）。 */
+    public static boolean onMouseButton(final int button, final boolean pressed) {
+        if (!activeNow() || !interactive()) {
+            return false;
+        }
+        try {
+            ImGui.setMouseButton(button, pressed);
+            return ImGui.wantCaptureMouse();
+        } catch (final Throwable t) {
+            return false;
+        }
+    }
+
+    /** 滚轮：喂给 ImGui；返回 true = ImGui 捕获。 */
+    public static boolean onScroll(final double wheelY) {
+        if (!activeNow() || !interactive()) {
+            return false;
+        }
+        try {
+            ImGui.addMouseWheel((float) wheelY);
+            return ImGui.wantCaptureMouse();
+        } catch (final Throwable t) {
+            return false;
+        }
+    }
+
+    /** 键盘（GLFW 键码 + action：0=release 1=press 2=repeat）：返回 true = ImGui 捕获。 */
+    public static boolean onKey(final int glfwKey, final int action) {
+        if (!activeNow()) {
+            return false;
+        }
+        try {
+            if (action != 2) {
+                final int imguiKey = ImGui.keyFromGlfw(glfwKey);
+                if (imguiKey != 0) {
+                    ImGui.setKey(imguiKey, action == 1);
+                }
+            }
+            return ImGui.wantCaptureKeyboard();
+        } catch (final Throwable t) {
+            return false;
+        }
+    }
+
+    /** 字符输入：返回 true = ImGui 捕获。 */
+    public static boolean onChar(final int codepoint) {
+        if (!activeNow()) {
+            return false;
+        }
+        try {
+            ImGui.addInputChar(codepoint);
+            return ImGui.wantCaptureKeyboard();
+        } catch (final Throwable t) {
+            return false;
+        }
+    }
+
+    /** 输入/显示是否生效：已初始化 + 已进世界 + 打开了 Screen。 */
+    private static boolean activeNow() {
+        return initialized && isActive(Minecraft.getInstance());
+    }
+
+    /** 交互条件：鼠标未被游戏抓取（有 Screen 打开 / 光标自由）。 */
+    private static boolean interactive() {
+        final Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.mouseHandler != null && !mc.mouseHandler.isMouseGrabbed();
+    }
+
+    /** 显示条件：已进入世界（level/player 非空）且打开了 Screen（暂停页 / 聊天框等，HUD 不算）。 */
+    private static boolean isActive(final Minecraft mc) {
+        return mc != null && mc.level != null && mc.player != null && mc.gui.screen() != null;
+    }
+
+    // ═════════════════ Teleport（帧架构精确位置） ═════════════════
+
+    private static void teleport(final Minecraft mc) {
+        final String xs = readString(xBuf).trim();
+        final String ys = readString(yBuf).trim();
+        final String zs = readString(zBuf).trim();
+
+        final FloatRefactor256 fx;
+        final FloatRefactor256 fy;
+        final FloatRefactor256 fz;
+        try {
+            fx = parseCoord(xs);
+            fy = parseCoord(ys);
+            fz = parseCoord(zs);
+        } catch (final RuntimeException e) {
+            return; // 解析失败：不清空、不传送
+        }
+
+        // 传送时清空三个输入框
+        clearString(xBuf);
+        clearString(yBuf);
+        clearString(zBuf);
+
+        final MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) {
+            return;
+        }
+        final UUID uuid = mc.player.getUUID();
+        server.execute(() -> {
+            ServerPlayer sp = null;
+            for (final ServerPlayer p : server.getPlayerList().getPlayers()) {
+                if (p.getUUID().equals(uuid)) {
+                    sp = p;
+                    break;
+                }
+            }
+            if (sp == null) {
+                return;
+            }
+            // 帧架构精确位置传送：落点精确搬进 237 位尾数（PrecisePosition.setExact），不走 double 量化
+            sp.teleportToExact(sp.level(), fx, fy, fz, Set.of(), sp.getYRot(), sp.getXRot(), true);
+        });
+    }
+
+    /** 十进制 / 科学记数法 → FloatRefactor256（整数走 BigInteger 精确路径，同 /tp 命令的 toExact 语义）。 */
+    private static FloatRefactor256 parseCoord(final String s) {
+        if (s.isEmpty()) {
+            throw new NumberFormatException("empty coordinate");
+        }
+        final BigDecimal value = new BigDecimal(s);
+        final BigDecimal stripped = value.stripTrailingZeros();
+        if (stripped.scale() <= 0) {
+            return FloatRefactor256.of(stripped.toBigIntegerExact());
+        }
+        return FloatRefactor256.of(value);
+    }
+
+    // ═════════════════ 缓冲区工具 ═════════════════
+
+    private static String readString(final MemorySegment buf) {
+        final byte[] bytes = buf.toArray(ValueLayout.JAVA_BYTE);
+        int len = 0;
+        while (len < bytes.length && bytes[len] != 0) {
+            len++;
+        }
+        return new String(bytes, 0, len, StandardCharsets.UTF_8);
+    }
+
+    private static void clearString(final MemorySegment buf) {
+        buf.set(ValueLayout.JAVA_BYTE, 0, (byte) 0);
+    }
+}

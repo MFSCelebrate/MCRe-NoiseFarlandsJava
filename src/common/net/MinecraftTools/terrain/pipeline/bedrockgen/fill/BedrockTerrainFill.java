@@ -1,5 +1,6 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.fill;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
 
@@ -98,7 +99,8 @@ public final class BedrockTerrainFill {
         }
         final float progress = (strength - 0.4f) / 0.20000002f;
         final float richness = 0.0f <= progress ? (progress <= 1.0f ? progress * 0.20000002f + 0.1f : 0.3f) : 0.1f;
-        final float gap = this.oreGapHolder.noise.value((float) x, (float) y, (float) z);
+        // 🔧 MCRe：偏移缩放——ore_gap 噪声采样坐标走 WorldReposition（恒等时 = 原 (float) 坐标）
+        final float gap = this.oreGapHolder.noise.value(BedrockReposition.blockX(x), BedrockReposition.blockY(y), BedrockReposition.blockZ(z));
         if (r.nextFloat() < richness && -1.0f <= gap && Math.min(gap, 1.0f) > -0.3f) {
             return r.nextFloat() < 0.02f ? vein.raw : vein.ore;
         }

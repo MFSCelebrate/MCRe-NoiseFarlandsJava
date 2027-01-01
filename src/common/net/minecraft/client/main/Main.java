@@ -131,6 +131,8 @@ public class Main {
         }
 
         File gameDir = parseArgument(optionSet, gameDirOption);
+        // 🔧 MCRe：解压 Jar 内嵌 native 到 gameDir/natives/ + FFM 自检（失败只告警，不阻断启动）
+        dev.Native.NativeBootstrap.bootstrap(gameDir.toPath());
         String launchedVersion = parseArgument(optionSet, versionOption);
 
         try {

@@ -1,5 +1,6 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.surface;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockGenBlocks;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockSurfaceWindow;
@@ -125,8 +126,9 @@ public final class BedrockSurfacePass {
         if (!surface.partiallyFrozen) {
             return surface.temperature;
         }
-        final float fx = (float) x;
-        final float fz = (float) z;
+        // 🔧 MCRe：偏移缩放——表面噪声走 surface 变换（对应主线 repositionSurface，受 surfaceNoiseOffset 开关控制）
+        final float fx = BedrockReposition.surfaceBlockX(x);
+        final float fz = BedrockReposition.surfaceBlockZ(z);
         final float major = this.frozenMajor.sum2d(fx * 0.05f, fz * 0.05f);
         final float minor = this.frozenMinor.sum2d(fx * 0.2f, fz * 0.2f);
         final boolean thawed = major + minor < 0.3f && this.frozenMinor.sum2d(fx * 0.09f, fz * 0.09f) < 0.8f;
@@ -307,7 +309,7 @@ public final class BedrockSurfacePass {
                 };
                 switch (surface.builder) {
                     case Swamp -> {
-                        if (this.swamp.sum2d((float) x * 0.25f, (float) z * 0.25f) > 0.0f && top <= seaLevel) {
+                        if (this.swamp.sum2d(BedrockReposition.surfaceBlockX(x) * 0.25f, BedrockReposition.surfaceBlockZ(z) * 0.25f) > 0.0f && top <= seaLevel) {
                             for (int y = top - 1; y >= seaLevel - K_PUDDLE_DEPTH; y--) {
                                 if (site.column.get(y) != BedrockSurfacePalette.WATER) {
                                     site.column.set(y, BedrockSurfacePalette.WATER);
@@ -335,8 +337,8 @@ public final class BedrockSurfacePass {
         final BedrockProtoChunk chunk = column.chunk;
         final int minY = chunk.minY;
         final int top = site.top;
-        final float fx = (float) site.x;
-        final float fz = (float) site.z;
+        final float fx = BedrockReposition.surfaceBlockX(site.x);
+        final float fz = BedrockReposition.surfaceBlockZ(site.z);
         final float temp = site.temperature;
         final float sv = Math.abs(this.icebergSurface.value(fx, 0.0f, fz) * 8.25f);
         final float pv = this.icebergPillar.value(fx * 1.28f, 0.0f, fz * 1.28f) * 15.0f;
@@ -397,8 +399,8 @@ public final class BedrockSurfacePass {
         final BiomeSurface surface = site.surface;
         final BedrockProtoChunk chunk = column.chunk;
         final int minY = chunk.minY;
-        final float fx = (float) site.x;
-        final float fz = (float) site.z;
+        final float fx = BedrockReposition.surfaceBlockX(site.x);
+        final float fz = BedrockReposition.surfaceBlockZ(site.z);
         float pillarTop = 0.0f;
         if (surface.pillars) {
             final float sv = Math.abs(this.badlandsSurface.value(fx, 0.0f, fz) * 8.25f);

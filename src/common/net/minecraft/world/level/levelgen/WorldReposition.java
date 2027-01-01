@@ -40,6 +40,8 @@ public final class WorldReposition {
      * 每区块百万级调用 → 每调用 3~4 次 BigDecimal 分配是巨大的 GC 压力。
      */
     private static volatile int identityMask = 0b111;
+    /** 🔧 MCRe：配置代数——每次 refresh 自增（下游管线据此判断「配置变了没」，避免每区块比对字符串） */
+    private static volatile int generation;
     /** saturate 比较用的常量（缓存，避免每次调用 BigDecimal.valueOf(Double.MAX_VALUE) 分配） */
     private static final BigDecimal DOUBLE_MAX = BigDecimal.valueOf(Double.MAX_VALUE);
     private static final BigDecimal NEG_DOUBLE_MAX = BigDecimal.valueOf(-Double.MAX_VALUE);
@@ -70,6 +72,20 @@ public final class WorldReposition {
             }
         }
         identityMask = mask;
+        generation++;
+    }
+
+    /** 🔧 MCRe：配置代数（每次 {@link #refresh} 自增）——供下游管线做廉价的变更检测。 */
+    public static int generation() {
+        return generation;
+    }
+
+    /**
+     * 🔧 MCRe：某轴是否为恒等变换（scale == 1 && shift == 0）。
+     * 供管线判断「能否走原表达式（逐位不变）」——恒等轴不做任何变换开销。
+     */
+    public static boolean isIdentity(final Direction.Axis axis) {
+        return (identityMask & (1 << axis.ordinal())) != 0;
     }
 
     // ═════════════════ 一维变换（无损 BigDecimal） ═════════════════

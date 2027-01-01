@@ -1,5 +1,6 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.terrain;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockImprovedNoise;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyBlendedNoise;
@@ -54,7 +55,8 @@ public final class BedrockTerrain {
 
         /** Point：六通道 × 10000 后饱和转 int64（SatCast&lt;int64_t&gt;）。 */
         public long[] point(final int y) {
-            final float depth = (float) y * K_DEPTH_PER_BLOCK + 1.0f + this.offset;
+            // 🔧 MCRe：depth 通道 = Y 海拔梯度（对应主线 YClampedGradient，受 enabledYClampedGradientOffset 开关控制）
+            final float depth = BedrockReposition.gradientY(y) * K_DEPTH_PER_BLOCK + 1.0f + this.offset;
             final float[] v = {this.temperature, this.humidity, this.continents, this.erosion, depth, this.weirdness};
             final long[] p = new long[6];
             for (int i = 0; i < 6; i++) {
@@ -359,7 +361,8 @@ public final class BedrockTerrain {
     }
 
     public int seaLevel() {
-        return K_SEA_LEVEL;
+        // 🔧 MCRe：Y 轴扩展（enabledYClampedGradientOffset）时海平面取 inverseY（对应主线 createFluidPicker）
+        return BedrockReposition.level(K_SEA_LEVEL);
     }
 
     /** Shifted：offset 噪声的坐标偏移（x 用 (quartX,0,quartZ)，z 用 (quartZ,quartX,0)——照抄）。 */
@@ -388,21 +391,27 @@ public final class BedrockTerrain {
 
     /** ErosionAndOffset：生物群系侧的 (erosion, offset)。 */
     public float[] erosionAndOffset(final long quartX, final long quartZ) {
-        final float[] s = shifted((float) quartX, (float) quartZ);
+        // 🔧 MCRe：quart 坐标 → 对应方块坐标（quart * 4）→ WorldReposition 变换（恒等时 = (float) quart）
+        return this.erosionAndOffsetBlock(quartX * 4L, quartZ * 4L);
+    }
+
+    /** ErosionAndOffset（方块坐标版：aquifer 的 p.x/p.z 直接传入；quart = reposition(block) / 4）。 */
+    public float[] erosionAndOffsetBlock(final long blockX, final long blockZ) {
+        final float[] s = shifted(BedrockReposition.quartX(blockX), BedrockReposition.quartZ(blockZ));
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         return new float[] {in.erosion, this.offsetSpline.sample(in)};
     }
 
     /** Column：气候列（temperature/vegetation 在 shifted 坐标，其余来自样条输入）。 */
     public ClimateColumn column(final long x, final long z) {
-        final float[] s = shifted((float) (x >> 2), (float) (z >> 2));
+        final float[] s = shifted(BedrockReposition.quartX(x), BedrockReposition.quartZ(z));
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         return new ClimateColumn(this.temperature.value(s[0], 0.0f, s[1]), this.vegetation.value(s[0], 0.0f, s[1]), in.continents, in.erosion, in.weirdness, offsetOf(in));
     }
 
     /** PreliminarySurface：从顶向下扫描的初步表面高度（slide 公式照抄）。 */
     public int preliminarySurface(final long quartX, final long quartZ) {
-        final float[] s = shifted((float) quartX, (float) quartZ);
+        final float[] s = shifted(BedrockReposition.quartX(quartX * 4L), BedrockReposition.quartZ(quartZ * 4L));
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         final float off = offsetOf(in);
         final float factor = factorOf(in);
@@ -410,7 +419,7 @@ public final class BedrockTerrain {
         final int count = (this.definition.height - 72) / K_CELL_HEIGHT + 1;
         for (int steps = 0; steps < count; steps++) {
             final int counter = count - steps;
-            float density = ((float) y * K_DEPTH_PER_BLOCK + 1.0f + off) * factor;
+            float density = (BedrockReposition.gradientY(y) * K_DEPTH_PER_BLOCK + 1.0f + off) * factor;
             density *= density > 0.0f ? 4.0f : 1.0f;
             density += -90.0f;
             final float top = (float) (steps + 1) * 0.5f;
@@ -432,12 +441,13 @@ public final class BedrockTerrain {
     }
 
     private Shape columnShape(final long quartX, final long quartZ) {
-        final float[] s = shifted((float) quartX, (float) quartZ);
+        final float[] s = shifted(BedrockReposition.quartX(quartX * 4L), BedrockReposition.quartZ(quartZ * 4L));
         final BedrockSpline.SplineInput in = input(s[0], s[1]);
         final float jv = this.jaggednessSpline.sample(in);
         float jaggedness = 0.0f;
         if (jv > 0.0f) {
-            final float noise = this.jagged.value((float) quartX * 4.0f * 1500.0f, 0.0f, (float) quartZ * 4.0f * 1500.0f);
+            // 🔧 MCRe：jagged 采样坐标 = reposition(方块坐标) × 1500（恒等时 (float)(quart*4)*1500 == 原 (float)quart*4.0f*1500.0f）
+            final float noise = this.jagged.value(BedrockReposition.blockX(quartX * 4L) * 1500.0f, 0.0f, BedrockReposition.blockZ(quartZ * 4L) * 1500.0f);
             jaggedness = noise > 0.0f ? jv * noise : (jv * 0.5f) * noise;
         }
         return new Shape(offsetOf(in), factorOf(in), jaggedness);
@@ -452,7 +462,22 @@ public final class BedrockTerrain {
         final int levels = noiseLevels();
         final int divY = minY >= 0 ? minY / K_CELL_HEIGHT : -((-minY + K_CELL_HEIGHT - 1) / K_CELL_HEIGHT);
         final float[] position = {(float) (chunkX * (long) K_CELL_WIDTH), (float) divY, (float) (chunkZ * (long) K_CELL_WIDTH)};
-        this.blended.fill(buffers, position, levels);
+        if (BedrockReposition.hasMainTransform()) {
+            // 🔧 MCRe：偏移缩放——blended 网格按列/行逐点过 reposition（quart = reposition(方块坐标)/4，cell Y = reposition(方块Y)/8）
+            final float[] gridX = new float[K_CELL_WIDTH];
+            final float[] gridZ = new float[K_CELL_WIDTH];
+            for (int i = 0; i < K_CELL_WIDTH; i++) {
+                gridX[i] = BedrockReposition.quartX((chunkX * (long) K_CELL_WIDTH + i) * 4L);
+                gridZ[i] = BedrockReposition.quartZ((chunkZ * (long) K_CELL_WIDTH + i) * 4L);
+            }
+            final float[] gridY = new float[levels];
+            for (int j = 0; j < levels; j++) {
+                gridY[j] = BedrockReposition.cellY((divY + j) * 8L);
+            }
+            this.blended.fill(buffers, position, levels, gridX, gridY, gridZ, BedrockReposition.cellY(0L));
+        } else {
+            this.blended.fill(buffers, position, levels);
+        }
         final CaveColumn caveColumn = new CaveColumn(this.caves);
         int index = 0;
         for (int cx = 0; cx < K_CELL_WIDTH; cx++) {
@@ -460,7 +485,7 @@ public final class BedrockTerrain {
                 final long quartX = chunkX * (long) K_CELL_WIDTH + cx;
                 final long quartZ = chunkZ * (long) K_CELL_WIDTH + cz;
                 final Shape shape = columnShape(quartX, quartZ);
-                caveColumn.moveTo((float) (quartX * 4L), (float) (quartZ * 4L));
+                caveColumn.moveTo(BedrockReposition.blockX(quartX * 4L), BedrockReposition.blockZ(quartZ * 4L));
                 for (int cy = 0; cy < levels; cy++) {
                     final int y = minY + K_CELL_HEIGHT * cy;
                     final float minimum = buffers.minLimit[index] * 0.001953125f;
@@ -472,10 +497,10 @@ public final class BedrockTerrain {
                         final float maximum = buffers.maxLimit[index] * 0.001953125f;
                         blendedValue = blend > 1.0f ? maximum : minimum + blend * (maximum - minimum);
                     }
-                    float base = ((float) y * K_DEPTH_PER_BLOCK + 1.0f + shape.offset + shape.jaggedness) * shape.factor;
+                    float base = (BedrockReposition.gradientY(y) * K_DEPTH_PER_BLOCK + 1.0f + shape.offset + shape.jaggedness) * shape.factor;
                     base *= base > 0.0f ? 4.0f : 1.0f;
                     float density = base + blendedValue;
-                    density = caveColumn.density((float) y, density);
+                    density = caveColumn.density(BedrockReposition.blockY(y), density);
                     final float top = (float) (cellsY() - 8 - cy) * 0.5f;
                     density = 0.0f > top ? K_SLIDE_TOP_FLOOR : top > 1.0f ? density : (density + K_SLIDE_TOP_OFFSET) * top + K_SLIDE_TOP_FLOOR;
                     final float bottom = (float) cy / 3.0f;

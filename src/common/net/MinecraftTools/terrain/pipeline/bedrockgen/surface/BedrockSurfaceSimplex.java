@@ -1,5 +1,6 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.surface;
 
+import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwister;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
@@ -188,7 +189,20 @@ public final class BedrockSurfaceSimplex {
     }
 
     /** AddRegion：16x16 网格累加（buffer[zi*16+xi] += Corners2d * 70 * amplitude）。 */
-    public void addRegion(final float[] buffer, final float originX, final float originZ, final float step, final float amplitude) {
+    public void addRegion(final float[] buffer, final long originBlockX, final long originBlockZ, final float step, final float amplitude) {
+        if (BedrockReposition.hasSurfaceTransform()) {
+            // 🔧 MCRe：偏移缩放——表面噪声网格逐点过 surface 变换（对应主线 repositionSurface）
+            for (int zi = 0; zi < 16; zi++) {
+                final float y = BedrockReposition.surfaceBlockZ(originBlockZ + zi) * step + this.origin[1];
+                for (int xi = 0; xi < 16; xi++) {
+                    final float x = BedrockReposition.surfaceBlockX(originBlockX + xi) * step + this.origin[0];
+                    buffer[zi * 16 + xi] += this.corners2d(x, y) * 70.0f * amplitude;
+                }
+            }
+            return;
+        }
+        final float originX = (float) originBlockX;
+        final float originZ = (float) originBlockZ;
         for (int zi = 0; zi < 16; zi++) {
             final float y = ((float) zi + originZ) * step + this.origin[1];
             for (int xi = 0; xi < 16; xi++) {

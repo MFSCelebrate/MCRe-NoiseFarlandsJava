@@ -419,6 +419,10 @@ public class KeyboardHandler {
     private void keyPress(final long handle, final @KeyEvent.Action int action, final KeyEvent event) {
         Window window = this.minecraft.getWindow();
         if (handle == window.handle()) {
+            // 🔧 MCRe：ImGui 覆盖层键盘（捕获时吞掉游戏输入）
+            if (net.MinecraftTools.ui.MCReImGuiOverlay.onKey(event.key(), action)) {
+                return;
+            }
             this.minecraft.getFramerateLimitTracker().onInputReceived();
             Options options = this.minecraft.options;
             boolean modifierAndOverlayIsSame = options.keyDebugModifier.key.getValue() == options.keyDebugOverlay.key.getValue();
@@ -571,6 +575,10 @@ public class KeyboardHandler {
 
     private void charTyped(final long handle, final CharacterEvent event) {
         if (handle == this.minecraft.getWindow().handle()) {
+            // 🔧 MCRe：ImGui 覆盖层字符输入（捕获时吞掉）
+            if (net.MinecraftTools.ui.MCReImGuiOverlay.onChar(event.codepoint())) {
+                return;
+            }
             Screen screen = this.minecraft.gui.screen();
             if (screen != null && this.minecraft.gui.overlay() == null) {
                 try {

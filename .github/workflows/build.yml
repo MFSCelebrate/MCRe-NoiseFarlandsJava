@@ -164,6 +164,15 @@ jobs:
       - name: 给 gradlew 加执行权限
         run: chmod +x ./gradlew
 
+      - name: 安装 native 交叉编译工具链（ImGui 封装多平台库）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-aarch64-linux-gnu g++-mingw-w64-x86-64 clang lld
+          curl -sSL -o /tmp/android-ndk.zip https://dl.google.com/android/repository/android-ndk-r27d-linux.zip
+          unzip -q /tmp/android-ndk.zip -d "$HOME/ndk"
+          echo "ANDROID_NDK_HOME=$HOME/ndk/android-ndk-r27d" >> "$GITHUB_ENV"
+          echo "MCRE_NATIVE_REQUIRE_ALL=1" >> "$GITHUB_ENV"
+
       - name: 编译并 remap
         shell: bash
         run: |
@@ -296,7 +305,7 @@ jobs:
 
             > [!WARNING]
             > 该版本携带未测试或正在开发的改动，需要进一步测试
-            > 该测试版使用 [MIT License (MIT)](./LICENSE) 协议，不允许违反协议的行为
+            > 该测试版仍然使用 [GNU General Public License](./LICENSE) 协议，不允许违反协议的行为
 
             ### 🧩 主要信息 Main Information
             该版本主要由 **Github Actions** 构建完之后半自动发布，具有不固定的延迟发布，带有测试使用的调试器和测试改动
