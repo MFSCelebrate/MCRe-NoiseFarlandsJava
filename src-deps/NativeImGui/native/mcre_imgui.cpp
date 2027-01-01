@@ -24,7 +24,6 @@ namespace {
     int   g_vertices    = 0;
     int   g_indices     = 0;
 #if defined(MCRE_IMGUI_WITH_VULKAN)
-    VkInstance g_vk_instance = VK_NULL_HANDLE;
     MCRE_PFN_vkCmdBeginRendering g_vk_cmd_begin_rendering = nullptr;
     MCRE_PFN_vkCmdEndRendering g_vk_cmd_end_rendering = nullptr;
 #endif
@@ -498,18 +497,22 @@ int mcre_imgui_vulkan_init(void* instance, void* physical_device, void* device, 
     if (instance == nullptr || device == nullptr || queue == nullptr) {
         return 0;
     }
-    g_vk_instance = reinterpret_cast<VkInstance>(instance);
-    // 动态渲染入口（核心 1.3 名优先，回退 KHR 名）——用 vkGetInstanceProcAddr 动态取，避免链接 1.3-only 符号
-    PFN_vkGetInstanceProcAddr gipa = vkGetInstanceProcAddr;
-    if (gipa != nullptr) {
-        g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gipa(g_vk_instance, "vkCmdBeginRendering"));
-        if (g_vk_cmd_begin_rendering == nullptr) {
-            g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gipa(g_vk_instance, "vkCmdBeginRenderingKHR"));
-        }
-        g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gipa(g_vk_instance, "vkCmdEndRendering"));
-        if (g_vk_cmd_end_rendering == nullptr) {
-            g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gipa(g_vk_instance, "vkCmdEndRenderingKHR"));
-        }
+    // 动态渲染入口：必须用 vkGetDeviceProcAddr（设备级解析，按已启用扩展返回）。
+    // ⚠️ 不能用 vkGetInstanceProcAddr 取核心 1.3 名 "vkCmdBeginRendering"：游戏实例是 VK_API_VERSION_1_2，
+    //    加载器会返回非空 trampoline，但设备分发表里该槽位为 0 → 调用时跳到 0（SIGSEGV，实机 hs_err 已锤）。
+    //    游戏已启用 VK_KHR_dynamic_rendering 扩展 → 优先取 KHR 名，再回退核心名。
+    PFN_vkGetDeviceProcAddr gdpa = vkGetDeviceProcAddr;
+    if (gdpa == nullptr) {
+        return 0;
+    }
+    const VkDevice vk_device = reinterpret_cast<VkDevice>(device);
+    g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gdpa(vk_device, "vkCmdBeginRenderingKHR"));
+    if (g_vk_cmd_begin_rendering == nullptr) {
+        g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gdpa(vk_device, "vkCmdBeginRendering"));
+    }
+    g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gdpa(vk_device, "vkCmdEndRenderingKHR"));
+    if (g_vk_cmd_end_rendering == nullptr) {
+        g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gdpa(vk_device, "vkCmdEndRendering"));
     }
     if (g_vk_cmd_begin_rendering == nullptr || g_vk_cmd_end_rendering == nullptr) {
         return 0;
@@ -599,6 +602,9 @@ int mcre_imgui_vulkan_render(void* cmd_buffer, void* image, void* image_view, in
     rendering_info.colorAttachmentCount = 1;
     rendering_info.pColorAttachments = &attachment;
 
+    if (g_vk_cmd_begin_rendering == nullptr || g_vk_cmd_end_rendering == nullptr) {
+        return 0; // 防御：入口未解析（不崩）
+    }
     g_vk_cmd_begin_rendering(cmd, &rendering_info);
     ImGui_ImplVulkan_RenderDrawData(dd, cmd);
     g_vk_cmd_end_rendering(cmd);
