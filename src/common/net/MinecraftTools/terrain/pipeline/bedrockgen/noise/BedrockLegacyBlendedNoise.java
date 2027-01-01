@@ -1,7 +1,5 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.noise;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
-
 import java.util.ArrayList;
 
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
@@ -17,6 +15,9 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
  *
  * <p>ReadArea：4×4×gridLevels 网格采样；special 分支（y 与 yStart 同 cell 时用 yStart 纯小数），
  * 非 special 用 t 对八度步长取模；cache[4] 按 cachedY 复用（y 缓存）。
+ *
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * 委托 ARMv7_MathHelper 的 VFP / VCVT / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockLegacyBlendedNoise {
     public static final int K_GRID_COLUMNS = 4;
@@ -34,19 +35,19 @@ public final class BedrockLegacyBlendedNoise {
 
         Level(final BedrockXoroshiro random) {
             for (int i = 0; i < 3; i++) {
-                this.origin[i] = (float) BedrockXoroshiro.routerDouble(random) * 256.0f;
+                this.origin[i] = BedrockNoiseMath.mul(BedrockNoiseMath.d2f(BedrockXoroshiro.routerDouble(random)), 256.0f);
             }
             for (int i = 0; i < 256; i++) {
                 this.perm[i] = i;
             }
             for (int i = 0; i < 256; i++) {
-                final int j = random.nextInt(256 - i) + i;
+                final int j = BedrockNoiseMath.iadd(random.nextInt(BedrockNoiseMath.isub(256, i)), i);
                 final int tmp = this.perm[i];
                 this.perm[i] = this.perm[j];
                 this.perm[j] = tmp;
             }
             for (int i = 0; i < 256; i++) {
-                this.perm[i + 256] = this.perm[i];
+                this.perm[BedrockNoiseMath.iadd(i, 256)] = this.perm[i];
             }
         }
 
@@ -56,60 +57,87 @@ public final class BedrockLegacyBlendedNoise {
 
         private void readArea(final float power, final float[] out, final float[] position, final float[] scale, final int gridLevels,
                               final float[] gridX, final float[] gridY, final float[] gridZ, final float yStartCoord) {
-            final ArrayList<float[]> rows = new ArrayList<>(); // 每行 7 元素：{y, fadeT, special(0/1), gy, first0, first1, second0, second1} → 8 元素
+            final ArrayList<float[]> rows = new ArrayList<>(); // 每行 8 元素：{y, fadeT, special(0/1), gy, first0, first1, second0, second1}
             final ArrayList<float[]> rowsMeta = rows; // 别名（保持结构清晰）
-            final float inverse = 1.0f / power;
+            final float inverse = BedrockNoiseMath.div(1.0f, power);
             // 🔧 MCRe：yStartCoord 恒等时为 0.0f（= 原 0.0f * scale[1] + origin[1]）；变换时 = cellY(方块 Y=0)
-            final float yStart = yStartCoord * scale[1] + this.origin[1];
+            final float yStart = BedrockNoiseMath.add(BedrockNoiseMath.mul(yStartCoord, scale[1]), this.origin[1]);
             int cachedY = -1;
             final float[] cache = {0.0f, 0.0f, 0.0f, 0.0f};
             int index = 0;
             for (int i = 0; i < K_GRID_COLUMNS; i++) {
                 // 🔧 MCRe：gridX 非 null（偏移缩放生效）→ 用逐列变换后的 quart 坐标；null → 原表达式（逐位不变）
-                final float fx = gridX != null ? gridX[i] * scale[0] + this.origin[0]
-                        : ((float) i + position[0]) * scale[0] + this.origin[0];
-                final float floorX = (float) Math.floor(fx);
-                final int x = BedrockImprovedNoise.satCast(floorX) & 255;
-                final float u = fx - BedrockWrap.remainderFloor(floorX);
+                final float fx = gridX != null
+                        ? BedrockNoiseMath.add(BedrockNoiseMath.mul(gridX[i], scale[0]), this.origin[0])
+                        : BedrockNoiseMath.add(BedrockNoiseMath.mul(
+                                BedrockNoiseMath.add(BedrockNoiseMath.i2f(i), position[0]), scale[0]), this.origin[0]);
+                final float floorX = BedrockNoiseMath.floor(fx);
+                final int x = BedrockNoiseMath.satCast(floorX) & 255;
+                final float u = BedrockNoiseMath.sub(fx, BedrockNoiseMath.remainderFloor(floorX));
                 final float fu = BedrockImprovedNoise.fade(u);
                 rowsMeta.clear();
                 for (int j = 0; j < gridLevels; j++) {
-                    final float fy = gridY != null ? gridY[j] * scale[1] + this.origin[1]
-                            : ((float) j + position[1]) * scale[1] + this.origin[1];
-                    final float floorY = (float) Math.floor(fy);
-                    final int y = BedrockImprovedNoise.satCast(floorY) & 255;
-                    final float t = fy - BedrockWrap.remainderFloor(floorY);
-                    final boolean special = BedrockImprovedNoise.satCast(yStart) == BedrockImprovedNoise.satCast(fy);
-                    final float gy = special ? yStart - (float) BedrockImprovedNoise.satCast(yStart) : t - (float) Math.floor(t / scale[1]) * scale[1];
-                    final int a = this.perm[x] + y;
-                    final int b = this.perm[x + 1] + y;
-                    rowsMeta.add(new float[] {(float) y, BedrockImprovedNoise.fade(t), special ? 1.0f : 0.0f, gy, (float) this.hash(a), (float) this.hash(b), (float) this.hash(a + 1), (float) this.hash(b + 1)});
+                    final float fy = gridY != null
+                            ? BedrockNoiseMath.add(BedrockNoiseMath.mul(gridY[j], scale[1]), this.origin[1])
+                            : BedrockNoiseMath.add(BedrockNoiseMath.mul(
+                                    BedrockNoiseMath.add(BedrockNoiseMath.i2f(j), position[1]), scale[1]), this.origin[1]);
+                    final float floorY = BedrockNoiseMath.floor(fy);
+                    final int y = BedrockNoiseMath.satCast(floorY) & 255;
+                    final float t = BedrockNoiseMath.sub(fy, BedrockNoiseMath.remainderFloor(floorY));
+                    final boolean special = BedrockNoiseMath.satCast(yStart) == BedrockNoiseMath.satCast(fy);
+                    final float gy = special
+                            ? BedrockNoiseMath.sub(yStart, BedrockNoiseMath.i2f(BedrockNoiseMath.satCast(yStart)))
+                            : BedrockNoiseMath.sub(t, BedrockNoiseMath.mul(
+                                    BedrockNoiseMath.floor(BedrockNoiseMath.div(t, scale[1])), scale[1]));
+                    final int a = BedrockNoiseMath.iadd(this.perm[x], y);
+                    final int b = BedrockNoiseMath.iadd(this.perm[BedrockNoiseMath.iadd(x, 1)], y);
+                    rowsMeta.add(new float[] {BedrockNoiseMath.i2f(y), BedrockImprovedNoise.fade(t), special ? 1.0f : 0.0f, gy,
+                            BedrockNoiseMath.i2f(this.hash(a)), BedrockNoiseMath.i2f(this.hash(b)),
+                            BedrockNoiseMath.i2f(this.hash(BedrockNoiseMath.iadd(a, 1))),
+                            BedrockNoiseMath.i2f(this.hash(BedrockNoiseMath.iadd(b, 1)))});
                 }
                 for (int k = 0; k < K_GRID_COLUMNS; k++) {
-                    final float fz = gridZ != null ? gridZ[k] * scale[2] + this.origin[2]
-                            : ((float) k + position[2]) * scale[2] + this.origin[2];
-                    final float floorZ = (float) Math.floor(fz);
-                    final int z = BedrockImprovedNoise.satCast(floorZ) & 255;
-                    final float w = fz - BedrockWrap.remainderFloor(floorZ);
+                    final float fz = gridZ != null
+                            ? BedrockNoiseMath.add(BedrockNoiseMath.mul(gridZ[k], scale[2]), this.origin[2])
+                            : BedrockNoiseMath.add(BedrockNoiseMath.mul(
+                                    BedrockNoiseMath.add(BedrockNoiseMath.i2f(k), position[2]), scale[2]), this.origin[2]);
+                    final float floorZ = BedrockNoiseMath.floor(fz);
+                    final int z = BedrockNoiseMath.satCast(floorZ) & 255;
+                    final float w = BedrockNoiseMath.sub(fz, BedrockNoiseMath.remainderFloor(floorZ));
                     final float fadeW = BedrockImprovedNoise.fade(w);
                     for (final float[] row : rowsMeta) {
                         final boolean special = row[2] != 0.0f;
-                        final int rowY = (int) row[0];
+                        final int rowY = BedrockNoiseMath.f2i(row[0]);
                         if (special || rowY != cachedY) {
                             final float gy = row[3];
-                            final int ha = (int) row[4];
-                            final int hb = (int) row[5];
-                            final int ha1 = (int) row[6];
-                            final int hb1 = (int) row[7];
-                            cache[0] = BedrockImprovedNoise.lerp(fu, BedrockImprovedNoise.gradient(this.hash(ha + z), u, gy, w), BedrockImprovedNoise.gradient(this.hash(hb + z), u - 1.0f, gy, w));
-                            cache[1] = BedrockImprovedNoise.lerp(fu, BedrockImprovedNoise.gradient(this.hash(ha1 + z), u, gy - 1.0f, w), BedrockImprovedNoise.gradient(this.hash(hb1 + z), u - 1.0f, gy - 1.0f, w));
-                            cache[2] = BedrockImprovedNoise.lerp(fu, BedrockImprovedNoise.gradient(this.hash(ha + z + 1), u, gy, w - 1.0f), BedrockImprovedNoise.gradient(this.hash(hb + z + 1), u - 1.0f, gy, w - 1.0f));
-                            cache[3] = BedrockImprovedNoise.lerp(fu, BedrockImprovedNoise.gradient(this.hash(ha1 + z + 1), u, gy - 1.0f, w - 1.0f), BedrockImprovedNoise.gradient(this.hash(hb1 + z + 1), u - 1.0f, gy - 1.0f, w - 1.0f));
+                            final int ha = BedrockNoiseMath.f2i(row[4]);
+                            final int hb = BedrockNoiseMath.f2i(row[5]);
+                            final int ha1 = BedrockNoiseMath.f2i(row[6]);
+                            final int hb1 = BedrockNoiseMath.f2i(row[7]);
+                            final int haZ = BedrockNoiseMath.iadd(ha, z);
+                            final int hbZ = BedrockNoiseMath.iadd(hb, z);
+                            final int ha1Z = BedrockNoiseMath.iadd(ha1, z);
+                            final int hb1Z = BedrockNoiseMath.iadd(hb1, z);
+                            final float uMinus1 = BedrockNoiseMath.sub(u, 1.0f);
+                            final float gyMinus1 = BedrockNoiseMath.sub(gy, 1.0f);
+                            final float wMinus1 = BedrockNoiseMath.sub(w, 1.0f);
+                            cache[0] = BedrockImprovedNoise.lerp(fu,
+                                    BedrockImprovedNoise.gradient(this.hash(haZ), u, gy, w),
+                                    BedrockImprovedNoise.gradient(this.hash(hbZ), uMinus1, gy, w));
+                            cache[1] = BedrockImprovedNoise.lerp(fu,
+                                    BedrockImprovedNoise.gradient(this.hash(ha1Z), u, gyMinus1, w),
+                                    BedrockImprovedNoise.gradient(this.hash(hb1Z), uMinus1, gyMinus1, w));
+                            cache[2] = BedrockImprovedNoise.lerp(fu,
+                                    BedrockImprovedNoise.gradient(this.hash(BedrockNoiseMath.iadd(haZ, 1)), u, gy, wMinus1),
+                                    BedrockImprovedNoise.gradient(this.hash(BedrockNoiseMath.iadd(hbZ, 1)), uMinus1, gy, wMinus1));
+                            cache[3] = BedrockImprovedNoise.lerp(fu,
+                                    BedrockImprovedNoise.gradient(this.hash(BedrockNoiseMath.iadd(ha1Z, 1)), u, gyMinus1, wMinus1),
+                                    BedrockImprovedNoise.gradient(this.hash(BedrockNoiseMath.iadd(hb1Z, 1)), uMinus1, gyMinus1, wMinus1));
                             cachedY = rowY;
                         }
                         final float v0 = BedrockImprovedNoise.lerp(row[1], cache[0], cache[1]);
                         final float v1 = BedrockImprovedNoise.lerp(row[1], cache[2], cache[3]);
-                        out[index] += BedrockImprovedNoise.lerp(fadeW, v0, v1) * inverse;
+                        out[index] = BedrockNoiseMath.add(out[index], BedrockNoiseMath.mul(BedrockImprovedNoise.lerp(fadeW, v0, v1), inverse));
                         index++;
                     }
                 }
@@ -141,9 +169,11 @@ public final class BedrockLegacyBlendedNoise {
         java.util.Arrays.fill(out, 0.0f);
         float frequency = 1.0f;
         for (final Level level : levels) {
-            level.readArea(frequency, out, position, new float[] {scale[0] * frequency, scale[1] * frequency, scale[2] * frequency}, gridLevels,
-                    gridX, gridY, gridZ, yStartCoord);
-            frequency *= 0.5f;
+            level.readArea(frequency, out, position, new float[] {
+                    BedrockNoiseMath.mul(scale[0], frequency),
+                    BedrockNoiseMath.mul(scale[1], frequency),
+                    BedrockNoiseMath.mul(scale[2], frequency)}, gridLevels, gridX, gridY, gridZ, yStartCoord);
+            frequency = BedrockNoiseMath.mul(frequency, 0.5f);
         }
     }
 
@@ -159,7 +189,7 @@ public final class BedrockLegacyBlendedNoise {
      */
     public void fill(final TerrainBuffers buffers, final float[] position, final int gridLevels,
                      final float[] gridX, final float[] gridY, final float[] gridZ, final float yStartCoord) {
-        final int size = K_GRID_COLUMNS * K_GRID_COLUMNS * gridLevels;
+        final int size = BedrockNoiseMath.imul(BedrockNoiseMath.imul(K_GRID_COLUMNS, K_GRID_COLUMNS), gridLevels);
         buffers.minLimit = new float[size];
         buffers.maxLimit = new float[size];
         buffers.main = new float[size];

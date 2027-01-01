@@ -188,6 +188,33 @@ public abstract class VoxelShape {
             : AABB.clip(this.toAabbs(), from, to, pos);
     }
 
+    /**
+     * 🔧 格相对域 clip（与 {@link #clip} 的世界域语义互补）：
+     * clip 期望 from/to 为世界坐标（内部减 pos.getXAsLong() 得到格相对），
+     * 而帧架构 clipFramed 在帧局部域步进、把射线平移到格相对域（小量级精确）后调用——
+     * 若误用 clip，格相对坐标会被再减一次世界 pos（testPoint − 100 越界 + AABB.move(100) 不相交）⇒ 永不相交全 MISS。
+     * 本方法直接以格相对 from/to（[0,1) 域，与 shape 坐标同域）求交，返回的 location 也是格相对。
+     */
+    public @Nullable BlockHitResult clipRelative(final Vec3 from, final Vec3 to, final BlockPos pos) {
+        if (this.isEmpty()) {
+            return null;
+        }
+
+        Vec3 diff = to.subtract(from);
+        if (diff.lengthSqr() < 1.0E-7) {
+            return null;
+        }
+
+        Vec3 testPoint = from.add(diff.scale(0.001));
+        return this.shape.isFullWide(
+                    this.findIndex(Direction.Axis.X, testPoint.x),
+                    this.findIndex(Direction.Axis.Y, testPoint.y),
+                    this.findIndex(Direction.Axis.Z, testPoint.z)
+                )
+            ? new BlockHitResult(testPoint, Direction.getApproximateNearest(diff.x, diff.y, diff.z).getOpposite(), pos, true)
+            : AABB.clipRelative(this.toAabbs(), from, to, pos);
+    }
+
     public Optional<Vec3> closestPointTo(final Vec3 point) {
         if (this.isEmpty()) {
             return Optional.empty();

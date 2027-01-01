@@ -77,8 +77,7 @@ public class WorldMainSettingScreen extends Screen {
     // 🔧 MCRe 地形管线系统（MinecraftChunkPyramid）：管线选择按钮 + 联动禁用的边境之地两按钮
     private CycleButton<String> precisionModeButton;
     private CycleButton<String> farlandsStyleButton;
-    // 🔧 MCRe「恢复 基岩版边境之地」开关（只在 Bedrock-Edition 样式时显示）
-    private CycleButton<Boolean> restoreMCBEFarlandsButton;
+    // 🔧 MCRe「恢复 基岩版边境之地」/「模拟架构(ARMv7 / ARMv8)」开关：随样式条件构建（Bedrock-Edition 专属块）
 
     // ==================== 分页状态 ====================
     /** 当前页码（0 起），进入界面默认为第一页 */
@@ -357,20 +356,42 @@ public class WorldMainSettingScreen extends Screen {
                 .create(0, 0, CONTENT_WIDTH - 20, 20,
                         Component.literal("边境之地样式"),
                         (button, val) -> {
+                            final boolean wasBedrock = "Bedrock-Edition".equals(this.configData.farlandsStyle);
                             this.configData.farlandsStyle = val;
-                            this.updateBedrockStyleDependent();
+                            final boolean nowBedrock = "Bedrock-Edition".equals(val);
+                            if (wasBedrock != nowBedrock) {
+                                // 🔧 Bedrock 专属开关块显隐变化 → 重建当前页（buildPage1Content 按样式条件构建）
+                                this.buildCurrentPageContent();
+                                if (this.scrollArea != null) {
+                                    this.scrollArea.arrangeElements();
+                                }
+                                this.updatePageState();
+                                this.repositionElements();
+                            } else {
+                                this.updateBedrockStyleDependent();
+                            }
                         }
                 );
         this.scrollContent.addChild(this.farlandsStyleButton, s -> s.paddingHorizontal(10));
 
-        // 🔧 MCRe「恢复 基岩版边境之地」——只在 Bedrock-Edition 样式时显示
-        this.restoreMCBEFarlandsButton = CycleButton.onOffBuilder(this.configData.restoreMCBEFarlands)
-                .withInfo(Component.literal("在基岩版中，游戏在 ImprovedNoise 运算中使用了 x − floorf(x) 不溢出运算，导致边境之地永远不会生成，开启这个按钮将会替换成可溢出运算，还原边境之地"))
-                .create(0, 0, CONTENT_WIDTH - 20, 20,
-                        Component.literal("恢复 基岩版边境之地"),
-                        (button, val) -> this.configData.restoreMCBEFarlands = val
-                );
-        this.scrollContent.addChild(this.restoreMCBEFarlandsButton, s -> s.paddingHorizontal(10));
+        // 🔧 MCRe：Bedrock-Edition 专属开关块（仅当边境之地样式 = Bedrock-Edition 时加入本页）
+        //   1. 恢复 基岩版边境之地   2. 模拟架构(ARMv7 / ARMv8)
+        if ("Bedrock-Edition".equals(this.configData.farlandsStyle)) {
+            SwitchGrid.Builder bedrockStyleBuilder = SwitchGrid.builder(CONTENT_WIDTH - 20)
+                    .withRowSpacing(4)
+                    .withInfoUnderneathUnlimited(false);
+            bedrockStyleBuilder.addSwitch(
+                    Component.literal("恢复 基岩版边境之地"),
+                    () -> this.configData.restoreMCBEFarlands,
+                    val -> this.configData.restoreMCBEFarlands = val
+            ).withInfo(Component.literal("在基岩版中，游戏在 ImprovedNoise 运算中使用了 x − floorf(x) 不溢出运算，导致边境之地永远不会生成，开启这个按钮将会替换成可溢出运算，还原边境之地"));
+            bedrockStyleBuilder.addSwitch(
+                    Component.literal("模拟架构(ARMv7 / ARMv8)"),
+                    () -> this.configData.useARMv7MathCalculate,
+                    val -> this.configData.useARMv7MathCalculate = val
+            ).withInfo(Component.literal("切换 MCBedrockGenPipeline 噪声计算时是否使用 ARMv7 逐位一致计算"));
+            this.scrollContent.addChild(bedrockStyleBuilder.build().layout(), s -> s.paddingHorizontal(10));
+        }
         this.scrollContent.addChild(new StringWidget(
         Component.literal("§7用于控制边境之地位置和样式"),
         this.font
@@ -423,6 +444,9 @@ public class WorldMainSettingScreen extends Screen {
                 val -> this.configData.disabledEntitySpawn = val
         ).withInfo(Component.literal("无论游戏规则 / 世界生成器是否需要生成除玩家外实体，也总是一律不生成"));
         this.scrollContent.addChild(structBuilder.build().layout(), s -> s.paddingHorizontal(10));
+
+        // 🔧 MCRe：本页控件构建完毕后按当前配置初始化联动状态（此前误放在 buildPage2Content 末尾 → 进入界面时从未执行）
+        this.updateBedrockStyleDependent();
     }
 
     // 第 2 页：地形偏移与缩放
@@ -612,21 +636,16 @@ public class WorldMainSettingScreen extends Screen {
         this.scrollContent.addChild(this.replaceUndergroundLavaBlockInput, s -> s.paddingHorizontal(10));
 
         // 根据开关状态初始化输入框显隐（页面切换后重新构建时生效）
-        this.updateBedrockStyleDependent();
         this.setScalerInputsVisible(this.configData.enabledTerrainScaler);
         this.setOffsetInputsVisible(this.configData.enabledTerrainOffsets);
         this.setFluidReplaceInputsVisible();
     }
 
-    /** 🔧 MCRe：边境之地样式联动——选 Bedrock-Edition 时显示「恢复 基岩版边境之地」并禁用「边境之地位置」按钮。 */
+    /** 🔧 MCRe：边境之地样式联动——选 Bedrock-Edition 时禁用「边境之地位置」按钮（Bedrock 专属开关块由 buildPage1Content 按样式条件构建）。 */
     private void updateBedrockStyleDependent() {
         final boolean isBedrock = "Bedrock-Edition".equals(this.configData.farlandsStyle);
         if (this.precisionModeButton != null) {
             this.precisionModeButton.active = !isBedrock;
-        }
-        if (this.restoreMCBEFarlandsButton != null) {
-            this.restoreMCBEFarlandsButton.visible = isBedrock;
-            this.restoreMCBEFarlandsButton.setHeight(isBedrock ? 20 : 0);
         }
         this.repositionElements();
     }
@@ -1011,6 +1030,8 @@ public class WorldMainSettingScreen extends Screen {
         public String farlandsStyle = "Java-1.18.2+";
         // 🔧 MCRe「恢复 基岩版边境之地」：基岩噪声核余数从 float floor 换成 int 饱和 floor（cave_floor 等价）
         public boolean restoreMCBEFarlands = false;
+        // 🔧 MCRe「模拟架构(ARMv7 / ARMv8)」：MCBedrockGenPipeline 噪声计算是否使用 ARMv7 逐位一致计算
+        public boolean useARMv7MathCalculate = false;
 
         public boolean fixEndRings = false;
         public boolean fixFloatOverFlowCrash = true;

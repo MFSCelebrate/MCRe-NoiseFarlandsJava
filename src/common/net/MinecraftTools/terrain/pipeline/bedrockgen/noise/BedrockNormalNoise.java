@@ -8,6 +8,9 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
  * <p>first 与 second 从同一个 Xoroshiro 连续消耗（引用传递）；valueFactor =
  * 0.16666667f / ((1/span + 1) * 0.1f)，span = 非零振幅首尾索引差 + 1（全零时 2.0f）；
  * Value = (first + second * kScale) * valueFactor，kSecondScale = 1.0181268f（与 Java 26.x 同源常量）。
+ *
+ * <p>🔧 ARMv7 逐位一致计算：全部算术走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时委托
+ * ARMv7_MathHelper 的 VFP / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockNormalNoise {
     public static final float K_SECOND_SCALE = 1.0181268f;
@@ -33,13 +36,17 @@ public final class BedrockNormalNoise {
                 hi = i;
             }
         }
-        final float span = lo < 0 ? 2.0f : (float) (hi - lo) + 1.0f;
-        return 0.16666667f / ((1.0f / span + 1.0f) * 0.1f);
+        final float span = lo < 0 ? 2.0f : BedrockNoiseMath.add(BedrockNoiseMath.i2f(BedrockNoiseMath.isub(hi, lo)), 1.0f);
+        return BedrockNoiseMath.div(0.16666667f,
+                BedrockNoiseMath.mul(BedrockNoiseMath.add(BedrockNoiseMath.div(1.0f, span), 1.0f), 0.1f));
     }
 
     public float value(final float x, final float y, final float z) {
         final float k = K_SECOND_SCALE;
-        return (this.first.sample(x, y, z) + this.second.sample(x * k, y * k, z * k)) * this.valueFactor;
+        return BedrockNoiseMath.mul(
+                BedrockNoiseMath.add(this.first.sample(x, y, z),
+                        this.second.sample(BedrockNoiseMath.mul(x, k), BedrockNoiseMath.mul(y, k), BedrockNoiseMath.mul(z, k))),
+                this.valueFactor);
     }
 
     float valueFactor() {

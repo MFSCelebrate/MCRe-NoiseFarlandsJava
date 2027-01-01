@@ -88,9 +88,18 @@ public interface BlockGetter extends LevelHeightAccessor {
             BlockState blockState = this.getBlockState(pos);
             FluidState fluidState = this.getFluidState(pos);
             VoxelShape blockShape = context.getBlockShape(blockState, this, pos);
-            BlockHitResult blockResult = this.clipWithInteractionOverride(cellFrom, cellTo, pos, blockShape, blockState);
+            // 🔧 格相对域求交（2027-01-01 交互失效修复）：VoxelShape.clip / AABB.clip 是**世界域**语义
+            //    （内部减 pos.getXAsLong() / aabb.move(pos)）——传格相对 cellFrom/cellTo 会被再减一次世界坐标
+            //    ⇒ 永不相交全 MISS ⇒ hitResult=MISS ⇒ 客户端不发 useItemOn（服务端日志空白）。改走 clipRelative。
+            BlockHitResult blockResult = blockShape.clipRelative(cellFrom, cellTo, pos);
+            if (blockResult != null) {
+                BlockHitResult hitOverride = blockState.getInteractionShape(this, pos).clipRelative(cellFrom, cellTo, pos);
+                if (hitOverride != null && hitOverride.getLocation().subtract(cellFrom).lengthSqr() < blockResult.getLocation().subtract(cellFrom).lengthSqr()) {
+                    blockResult = blockResult.withDirection(hitOverride.getDirection());
+                }
+            }
             VoxelShape fluidShape = context.getFluidShape(fluidState, this, pos);
-            BlockHitResult liquidResult = fluidShape.clip(cellFrom, cellTo, pos);
+            BlockHitResult liquidResult = fluidShape.clipRelative(cellFrom, cellTo, pos);
             // 距离比较用格相对域（同一格内两个 hit 的距离可比性保持）
             double blockDistanceSquared = blockResult == null ? Double.MAX_VALUE : cellFrom.distanceToSqr(blockResult.getLocation());
             double liquidDistanceSquared = liquidResult == null ? Double.MAX_VALUE : cellFrom.distanceToSqr(liquidResult.getLocation());
@@ -104,10 +113,11 @@ public interface BlockGetter extends LevelHeightAccessor {
         };
         final Function<ClipContext, BlockHitResult> missFactory = context -> {
             Vec3 delta = context.getFrom().subtract(context.getTo());
-            // miss 点回世界域（帧局部 + 锚点）
+            // miss 点回世界域（帧局部 + 锚点）——location 也必须是世界域（消费方 LocalPlayer.pick 用世界投影
+            // 的 eye position 与它算 distanceToSqr / closerThan；帧局部小量级会被当世界坐标算 → 距离巨大）
             Vec3 missLocal = context.getTo();
             Vec3 missWorld = new Vec3(missLocal.x + anchorX, missLocal.y + anchorY, missLocal.z + anchorZ);
-            return BlockHitResult.miss(missLocal, Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(missWorld));
+            return BlockHitResult.miss(missWorld, Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(missWorld));
         };
 
         if (from.equals(to)) {

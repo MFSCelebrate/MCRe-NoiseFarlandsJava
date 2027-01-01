@@ -19,6 +19,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNoiseMath;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
@@ -76,9 +77,10 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
 
     /** 🔧 配置签名（缩放/偏移/开关）——变化时失效 backend/features/columnCache（同 seed 重进世界不复用旧地形）。 */
     private volatile String configSignature;
-    /** 🔧 廉价变更检测：WorldReposition 代数 + restoreMCBEFarlands（每 chunk 调 syncConfig 三次，不能每次拼字符串）。 */
+    /** 🔧 廉价变更检测：WorldReposition 代数 + restoreMCBEFarlands + useARMv7MathCalculate（每 chunk 调 syncConfig 三次，不能每次拼字符串）。 */
     private volatile int syncedGeneration = -1;
     private volatile boolean syncedRestore;
+    private volatile boolean syncedUseArmv7;
 
     /**
      * 🔧 restoreMCBEFarlands + WorldReposition 偏移缩放：从 config/WorldReposition 同步到 bedrockgen 静态钩子
@@ -87,13 +89,17 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
     private void syncConfig() {
         final WorldMainSettingScreen.FarLandsConfigData cfg = WorldMainSettingScreen.FarLandsConfigData.activeConfig;
         final boolean restore = cfg != null && cfg.restoreMCBEFarlands;
+        final boolean useArmv7 = cfg != null && cfg.useARMv7MathCalculate;
         final int generation = WorldReposition.generation();
-        if (generation == this.syncedGeneration && restore == this.syncedRestore) {
+        if (generation == this.syncedGeneration && restore == this.syncedRestore && useArmv7 == this.syncedUseArmv7) {
             return; // 配置未变（refresh 没发生）→ 静态钩子已是当前值，零开销
         }
         this.syncedGeneration = generation;
         this.syncedRestore = restore;
+        this.syncedUseArmv7 = useArmv7;
         BedrockWrap.restoreMCBEFarlands = restore;
+        // 🔧 ARMv7 逐位一致计算：噪声层算术开关（BedrockNoiseMath.useARMv7）
+        BedrockNoiseMath.useARMv7 = useArmv7;
         // 🔧 偏移缩放：WorldReposition → BedrockReposition（恒等轴传 null → bedrockgen 走原表达式，逐位不变）
         final boolean surface = WorldReposition.isSurfaceNoiseOffsetEnabled();
         final boolean yGradient = WorldReposition.isYClampedGradientOffsetEnabled();
@@ -112,7 +118,7 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final String signature = WorldReposition.getScale(Direction.Axis.X).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.X).toPlainString()
                 + '|' + WorldReposition.getScale(Direction.Axis.Y).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.Y).toPlainString()
                 + '|' + WorldReposition.getScale(Direction.Axis.Z).toPlainString() + '|' + WorldReposition.getShift(Direction.Axis.Z).toPlainString()
-                + '|' + yGradient + '|' + surface + '|' + restore;
+                + '|' + yGradient + '|' + surface + '|' + restore + '|' + useArmv7;
         if (!signature.equals(this.configSignature)) {
             this.configSignature = signature;
             this.backend = null;

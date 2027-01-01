@@ -341,6 +341,30 @@ public class AABB {
         return new BlockHitResult(from.add(scale * dx, scale * dy, scale * dz), direction, pos, false);
     }
 
+    /**
+     * 🔧 格相对域 clip（配合 VoxelShape.clipRelative / 帧架构 clipFramed）：
+     * 与 {@link #clip(Iterable, Vec3, Vec3, BlockPos)} 的区别是**不 move(pos)**——
+     * aabb 保持格局部 [0,1) 域，与格相对 from/to 同域求交；返回 location 为格相对。
+     */
+    public static @Nullable BlockHitResult clipRelative(final Iterable<AABB> aabBs, final Vec3 from, final Vec3 to, final BlockPos pos) {
+        double[] scaleReference = new double[]{1.0};
+        Direction direction = null;
+        double dx = to.x - from.x;
+        double dy = to.y - from.y;
+        double dz = to.z - from.z;
+
+        for (AABB aabb : aabBs) {
+            direction = getDirection(aabb, from, scaleReference, direction, dx, dy, dz);
+        }
+
+        if (direction == null) {
+            return null;
+        }
+
+        double scale = scaleReference[0];
+        return new BlockHitResult(from.add(scale * dx, scale * dy, scale * dz), direction, pos, false);
+    }
+
     private static @Nullable Direction getDirection(
         final AABB aabb, final Vec3 from, final double[] scaleReference, final @Nullable Direction direction, final double dx, final double dy, final double dz
     ) {
