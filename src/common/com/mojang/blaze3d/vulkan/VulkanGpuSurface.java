@@ -55,6 +55,8 @@ public class VulkanGpuSurface implements GpuSurfaceBackend {
     private int swapchainWidth;
     private int swapchainHeight;
     private final LongList swapchainImages = new LongArrayList();
+    // 🔧 MCRe：swapchain image 的 VkImageView（ImGui Vulkan 后端渲染目标用）
+    private final LongList swapchainImageViews = new LongArrayList();
     private final long[] acquireSemaphores = new long[2];
     private int currentAcquireSemaphore = 0;
     private long[] presentSemaphores = LongArrays.EMPTY_ARRAY;
@@ -166,6 +168,11 @@ public class VulkanGpuSurface implements GpuSurfaceBackend {
     private void destroySwapchain() {
         if (this.swapchain != 0L) {
             this.device.graphicsQueue().waitIdle();
+            // 🔧 MCRe：先销毁 swapchain image view（再销毁 swapchain）
+            for (int i = 0; i < this.swapchainImageViews.size(); i++) {
+                VK12.vkDestroyImageView(this.device.vkDevice(), this.swapchainImageViews.getLong(i), null);
+            }
+            this.swapchainImageViews.clear();
             KHRSwapchain.vkDestroySwapchainKHR(this.device.vkDevice(), this.swapchain, null);
 
             for (int i = 0; i < this.presentSemaphores.length; i++) {
@@ -239,6 +246,27 @@ public class VulkanGpuSurface implements GpuSurfaceBackend {
 
             for (int i = 0; i < swapchainImageCount; i++) {
                 this.swapchainImages.add(swapchainImagesPtr.get(i));
+            }
+
+            // 🔧 MCRe：为每个 swapchain image 建 VkImageView（ImGui Vulkan 后端渲染目标）
+            for (int i = 0; i < this.swapchainImageViews.size(); i++) {
+                VK12.vkDestroyImageView(this.device.vkDevice(), this.swapchainImageViews.getLong(i), null);
+            }
+            this.swapchainImageViews.clear();
+            {
+                org.lwjgl.vulkan.VkImageViewCreateInfo viewInfo = org.lwjgl.vulkan.VkImageViewCreateInfo.calloc(stack).sType$Default();
+                viewInfo.viewType(1); // VK_IMAGE_VIEW_TYPE_2D
+                viewInfo.format(this.swapchainImageFormat);
+                viewInfo.subresourceRange().aspectMask(1).baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1);
+                LongBuffer viewHandlePtr = stack.callocLong(1);
+                for (int i = 0; i < swapchainImageCount; i++) {
+                    viewInfo.image(swapchainImagesPtr.get(i));
+                    throwIfFailure(
+                        VK12.vkCreateImageView(this.device.vkDevice(), viewInfo, null, viewHandlePtr),
+                        "Failed to create swapchain image view"
+                    );
+                    this.swapchainImageViews.add(viewHandlePtr.get(0));
+                }
             }
 
             this.presentSemaphores = new long[swapchainImageCount];
@@ -372,38 +400,54 @@ public class VulkanGpuSurface implements GpuSurfaceBackend {
             VK12.vkCmdBlitImage(blitCommandBuffer, ((VulkanGpuTexture)textureView.texture()).vkImage(), 1, swapchainImage, 7, blitRegion, 0);
         }
 
-        try (MemoryStack var23 = stack.push()) {
-            org.lwjgl.vulkan.VkImageMemoryBarrier2.Buffer imageBarrier = VkImageMemoryBarrier2.calloc(1, stack).sType$Default();
-            imageBarrier.srcStageMask(4096L);
-            imageBarrier.srcAccessMask(4096L);
-            imageBarrier.dstStageMask(65536L);
-            imageBarrier.dstAccessMask(0L);
-            imageBarrier.oldLayout(7);
-            imageBarrier.newLayout(1000001002);
-            imageBarrier.srcQueueFamilyIndex(-1);
-            imageBarrier.dstQueueFamilyIndex(-1);
-            imageBarrier.image(swapchainImage);
-            VkImageSubresourceRange subresourceRange = imageBarrier.subresourceRange();
-            subresourceRange.aspectMask(1);
-            subresourceRange.baseMipLevel(0);
-            subresourceRange.levelCount(1);
-            subresourceRange.baseArrayLayer(0);
-            subresourceRange.layerCount(1);
-            org.lwjgl.vulkan.VkMemoryBarrier2.Buffer memoryBarrier = VkMemoryBarrier2.calloc(1, stack).sType$Default();
-            memoryBarrier.srcStageMask(4096L);
-            memoryBarrier.srcAccessMask(2048L);
-            memoryBarrier.dstStageMask(65536L);
-            memoryBarrier.dstAccessMask(98304L);
-            VkDependencyInfo depinfo = VkDependencyInfo.calloc(stack).sType$Default();
-            depinfo.pMemoryBarriers(memoryBarrier);
-            depinfo.pImageMemoryBarriers(imageBarrier);
-            KHRSynchronization2.vkCmdPipelineBarrier2KHR(blitCommandBuffer, depinfo);
+        // 🔧 MCRe：ImGui Vulkan 覆盖层（世界内 + 打开 Screen 时）——blit 之后、PRESENT_SRC 转换之前画到 swapchain image
+        final boolean imguiDone = this.currentImageIndex >= 0
+            && this.currentImageIndex < this.swapchainImageViews.size()
+            && net.MinecraftTools.ui.MCReImGuiOverlay.renderVulkan(
+                blitCommandBuffer.address(),
+                swapchainImage,
+                this.swapchainImageViews.getLong(this.currentImageIndex),
+                this.swapchainWidth,
+                this.swapchainHeight,
+                this.swapchainImages.size(),
+                this.swapchainImageFormat
+            );
+
+        if (!imguiDone) {
+            try (MemoryStack var23 = stack.push()) {
+                org.lwjgl.vulkan.VkImageMemoryBarrier2.Buffer imageBarrier = VkImageMemoryBarrier2.calloc(1, stack).sType$Default();
+                imageBarrier.srcStageMask(4096L);
+                imageBarrier.srcAccessMask(4096L);
+                imageBarrier.dstStageMask(65536L);
+                imageBarrier.dstAccessMask(0L);
+                imageBarrier.oldLayout(7);
+                imageBarrier.newLayout(1000001002);
+                imageBarrier.srcQueueFamilyIndex(-1);
+                imageBarrier.dstQueueFamilyIndex(-1);
+                imageBarrier.image(swapchainImage);
+                VkImageSubresourceRange subresourceRange = imageBarrier.subresourceRange();
+                subresourceRange.aspectMask(1);
+                subresourceRange.baseMipLevel(0);
+                subresourceRange.levelCount(1);
+                subresourceRange.baseArrayLayer(0);
+                subresourceRange.layerCount(1);
+                org.lwjgl.vulkan.VkMemoryBarrier2.Buffer memoryBarrier = VkMemoryBarrier2.calloc(1, stack).sType$Default();
+                memoryBarrier.srcStageMask(4096L);
+                memoryBarrier.srcAccessMask(2048L);
+                memoryBarrier.dstStageMask(65536L);
+                memoryBarrier.dstAccessMask(98304L);
+                VkDependencyInfo depinfo = VkDependencyInfo.calloc(stack).sType$Default();
+                depinfo.pMemoryBarriers(memoryBarrier);
+                depinfo.pImageMemoryBarriers(imageBarrier);
+                KHRSynchronization2.vkCmdPipelineBarrier2KHR(blitCommandBuffer, depinfo);
+            }
         }
 
         VulkanUtils.crashIfFailure(this.device, VK12.vkEndCommandBuffer(blitCommandBuffer), "Failed to end VkCommandBuffer");
         vulkanCommandEncoder.waitSemaphore(this.acquireSemaphores[this.currentAcquireSemaphore], 0L, 65536L);
         vulkanCommandEncoder.execute(blitCommandBuffer);
-        vulkanCommandEncoder.signalSemaphore(this.presentSemaphores[this.currentImageIndex], 0L, 4096L);
+        // 🔧 MCRe：ImGui 渲染在 COLOR_ATTACHMENT_OUTPUT 阶段（0x200）→ present 信号 stage 需一并覆盖
+        vulkanCommandEncoder.signalSemaphore(this.presentSemaphores[this.currentImageIndex], 0L, imguiDone ? (4096L | 512L) : 4096L);
     }
 
     @Override

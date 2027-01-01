@@ -17,7 +17,7 @@
 
 ## C++ 侧 `native/`
 
-- `imgui/`：Dear ImGui v1.93.1（MIT，ocornut/imgui）+ `backends/imgui_impl_opengl3.*`
+- `imgui/`：Dear ImGui v1.93.1（MIT，ocornut/imgui）+ `backends/imgui_impl_opengl3.*` + `backends/imgui_impl_vulkan.*`
 - `mcre_imgui.h` / `mcre_imgui.cpp`：extern "C" 薄封装（所有函数只用 int / float / const char* / 指针）
 - `build_all.sh [输出目录]`：编译全部平台动态库（默认输出 `<repo>/build/native/<平台键>/<库>`）
   - `linux-x64` / `linux-aarch64`：g++（或 x86_64-linux-gnu-g++ / aarch64-linux-gnu-g++ 交叉）
@@ -25,6 +25,7 @@
     - 关键 flag：`--target=<triple> --sysroot=... --rtlib=compiler-rt -resource-dir=... -lunwind -lGLESv3`
     - Android 上 imgui_impl_opengl3 自动走 `IMGUI_IMPL_OPENGL_ES3`（GL 符号来自 NEEDED `libGLESv3.so`）
   - `windows-x64`：mingw-w64（`x86_64-w64-mingw32-g++ -shared -static-libgcc -static-libstdc++` → `mcre_imgui.dll`）
+  - Vulkan 后端（imgui_impl_vulkan）：脚本做「编译+链接 -lvulkan 小测试」，通过才加 `-DMCRE_IMGUI_WITH_VULKAN=1` + imgui_impl_vulkan.cpp + `-lvulkan`（Android NDK sysroot 自带；Linux 需 libvulkan-dev）
   - 缺工具链 → 跳过该目标（打印 skipped）；`MCRE_NATIVE_REQUIRE_ALL=1` → 缺目标直接失败（CI 用）
   - macOS 需要 macOS SDK / osxcross，不在脚本范围
 
@@ -53,6 +54,7 @@ Android 判定：`os.version` 含 `Android`（Zalith 启动器：os.name=Linux�
   - 渲染钩子：`Minecraft.runTick` 的 `windowSurface.blitFromTexture` 之后（FBO 0，swapBuffers 前）
   - 输入钩子：`MouseHandler.onButton/onScroll` + `KeyboardHandler.keyPress/charTyped`（WantCapture 时吞掉）
   - GL 后端用 `ImGui.opengl3InitWithProc("#version 330", ImGuiGlProc.stub())`（Android 上 imgui_impl_opengl3.h 已打补丁不再自动走 ES3）
+  - Vulkan 后端：`VulkanGpuSurface.blitFromTexture` 在 blit 之后调 `MCReImGuiOverlay.renderVulkan(cmd, image, imageView, w, h, imageCount, format)`（blit 后 image 处于 TRANSFER_DST，bridge 内做 →COLOR_ATTACHMENT→动态渲染→PRESENT_SRC）；swapchain image 的 VkImageView 由 VulkanGpuSurface 维护；GL 路径的 `render()` 在 Vulkan 后端直接 return
 
 ## 自检
 

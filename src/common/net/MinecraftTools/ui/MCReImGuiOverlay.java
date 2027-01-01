@@ -10,6 +10,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vulkan.VulkanDevice;
+
 import dev.Native.ImGui;
 import dev.Native.ImGuiGlProc;
 import dev._256bit.FloatRefactor256;
@@ -50,9 +54,13 @@ public final class MCReImGuiOverlay {
     private static final int FLAG_NO_RESIZE = 2;
     /** ImGuiCond_Once = 1 << 1。 */
     private static final int COND_ONCE = 2;
+    /** VK_API_VERSION_1_3 = (1 << 22) | (3 << 12)。 */
+    private static final int VK_API_VERSION_1_3 = (1 << 22) | (3 << 12);
 
     private static boolean initialized;
     private static boolean failed;
+    /** Vulkan 后端是否已 init（需要 swapchain 信息，首次 renderVulkan 时做）。 */
+    private static boolean vulkanInited;
 
     /** 进程级缓冲区（InputText 的 char* / CheckBox 的 int*）——Arena 必须存活到进程结束。 */
     private static Arena bufferArena;
@@ -83,15 +91,18 @@ public final class MCReImGuiOverlay {
                 failed = true;
                 return false;
             }
-            // GL 后端：用 LWJGL 的 FunctionProvider 解析 GL 函数地址（Android/MobileGL 必需）；失败退回默认 loader
-            boolean glOk = ImGui.opengl3InitWithProc("#version 330", ImGuiGlProc.stub());
-            if (!glOk) {
-                glOk = ImGui.opengl3Init("#version 330");
+            if (!isVulkanBackend()) {
+                // GL 后端：用 LWJGL 的 FunctionProvider 解析 GL 函数地址（Android/MobileGL 必需）；失败退回默认 loader
+                boolean glOk = ImGui.opengl3InitWithProc("#version 330", ImGuiGlProc.stub());
+                if (!glOk) {
+                    glOk = ImGui.opengl3Init("#version 330");
+                }
+                if (!glOk) {
+                    failed = true;
+                    return false;
+                }
             }
-            if (!glOk) {
-                failed = true;
-                return false;
-            }
+            // Vulkan 后端：在首次 renderVulkan（拿到 swapchain 信息后）再 init
             bufferArena = Arena.ofShared();
             searchBuf = bufferArena.allocate(SEARCH_BUF_SIZE);
             xBuf = bufferArena.allocate(COORD_BUF_SIZE);
@@ -106,12 +117,22 @@ public final class MCReImGuiOverlay {
         }
     }
 
-    // ═════════════════ 渲染（GameRenderer.render 末尾） ═════════════════
+    // ═════════════════ 渲染 ═════════════════
 
+    /** 是否 Vulkan 后端（Vulkan 路径由 VulkanGpuSurface.blitFromTexture 驱动）。 */
+    private static boolean isVulkanBackend() {
+        final GpuDevice device = RenderSystem.tryGetDevice();
+        return device != null && device.backend() instanceof VulkanDevice;
+    }
+
+    /** OpenGL 路径：Minecraft.runTick 的 windowSurface.blitFromTexture 之后调用（Vulkan 后端直接 return）。 */
     public static void render(final DeltaTracker deltaTracker) {
         final Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) {
             return;
+        }
+        if (isVulkanBackend()) {
+            return; // Vulkan：见 renderVulkan（VulkanGpuSurface 里调用）
         }
         // 🔧 只在「已进入世界」且「打开了除 HUD 外的 GUI（暂停页 / 聊天框 / 背包…）」时显示：
         //    主界面（标题页）不显示 → 不会在世界外传送玩家；无 Screen 的 HUD 阶段也不显示
@@ -122,35 +143,84 @@ public final class MCReImGuiOverlay {
             return;
         }
         try {
-            final var window = mc.getWindow();
-            final int guiW = window.getGuiScaledWidth();
-            final int guiH = window.getGuiScaledHeight();
-            if (guiW <= 0 || guiH <= 0) {
-                return;
-            }
-            final float scale = (float) window.getWidth() / (float) guiW;
-            ImGui.setDisplaySize(guiW, guiH, scale > 0.0f ? scale : 1.0f);
-
-            // 鼠标：被游戏抓取时（无 Screen、光标锁在屏幕中心）不喂位置 → 避免窗口在中心被误 hover/误点
-            final MouseHandler mouse = mc.mouseHandler;
-            if (mouse != null && !mouse.isMouseGrabbed()) {
-                ImGui.setMousePos((float) mouse.getScaledXPos(window), (float) mouse.getScaledYPos(window));
-            } else {
-                ImGui.setMousePos(-Float.MAX_VALUE, -Float.MAX_VALUE);
-            }
-
-            float dt = deltaTracker == null ? 1.0f / 60.0f : deltaTracker.getRealtimeDeltaTicks() / 20.0f;
-            if (!(dt > 0.0f) || dt > 0.25f) {
-                dt = 1.0f / 60.0f;
-            }
-            ImGui.newFrame(dt);
-            buildUi(mc, guiW, guiH);
+            drawFrame(mc, deltaTracker);
             ImGui.render();
             ImGui.opengl3Render();
         } catch (final Throwable t) {
             // 渲染期异常：停用覆盖层（避免每帧刷异常拖垮游戏）
             failed = true;
         }
+    }
+
+    /**
+     * Vulkan 路径：VulkanGpuSurface.blitFromTexture 里，blit 之后、PRESENT_SRC 转换之前调用。
+     *
+     * @return true = 已由本方法完成 layout 转换到 PRESENT_SRC_KHR（调用方跳过自己的最终 barrier）
+     */
+    public static boolean renderVulkan(final long cmdBuffer, final long image, final long imageView,
+                                       final int width, final int height, final int imageCount, final int colorFormat) {
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getWindow() == null || !isActive(mc)) {
+            return false;
+        }
+        if (!ensureInit(mc)) {
+            return false;
+        }
+        try {
+            if (!vulkanInited) {
+                if (!initVulkan(imageCount, colorFormat)) {
+                    return false;
+                }
+                vulkanInited = true;
+            }
+            drawFrame(mc, mc.getDeltaTracker());
+            ImGui.render();
+            return ImGui.vulkanRender(cmdBuffer, image, imageView, width, height);
+        } catch (final Throwable t) {
+            failed = true;
+            return false;
+        }
+    }
+
+    /** Vulkan 后端初始化（从 VulkanDevice 取 instance/physicalDevice/device/queue）。 */
+    private static boolean initVulkan(final int imageCount, final int colorFormat) {
+        final GpuDevice gpu = RenderSystem.tryGetDevice();
+        if (gpu == null || !(gpu.backend() instanceof VulkanDevice vk)) {
+            return false;
+        }
+        final long instance = vk.instance().vkInstance().address();
+        final long physicalDevice = vk.vkDevice().getPhysicalDevice().address();
+        final long device = vk.vkDevice().address();
+        final int queueFamily = vk.graphicsQueue().queueFamilyIndex();
+        final long queue = vk.graphicsQueue().vkQueue().address();
+        return ImGui.vulkanInit(instance, physicalDevice, device, queueFamily, queue, imageCount, colorFormat, VK_API_VERSION_1_3);
+    }
+
+    /** 一帧公共部分：display size / 鼠标 / newFrame / 建 UI（GL 与 Vulkan 共用）。 */
+    private static void drawFrame(final Minecraft mc, final DeltaTracker deltaTracker) {
+        final var window = mc.getWindow();
+        final int guiW = window.getGuiScaledWidth();
+        final int guiH = window.getGuiScaledHeight();
+        if (guiW <= 0 || guiH <= 0) {
+            return;
+        }
+        final float scale = (float) window.getWidth() / (float) guiW;
+        ImGui.setDisplaySize(guiW, guiH, scale > 0.0f ? scale : 1.0f);
+
+        // 鼠标：被游戏抓取时（无 Screen、光标锁在屏幕中心）不喂位置 → 避免窗口在中心被误 hover/误点
+        final MouseHandler mouse = mc.mouseHandler;
+        if (mouse != null && !mouse.isMouseGrabbed()) {
+            ImGui.setMousePos((float) mouse.getScaledXPos(window), (float) mouse.getScaledYPos(window));
+        } else {
+            ImGui.setMousePos(-Float.MAX_VALUE, -Float.MAX_VALUE);
+        }
+
+        float dt = deltaTracker == null ? 1.0f / 60.0f : deltaTracker.getRealtimeDeltaTicks() / 20.0f;
+        if (!(dt > 0.0f) || dt > 0.25f) {
+            dt = 1.0f / 60.0f;
+        }
+        ImGui.newFrame(dt);
+        buildUi(mc, guiW, guiH);
     }
 
     private static void buildUi(final Minecraft mc, final int guiW, final int guiH) {

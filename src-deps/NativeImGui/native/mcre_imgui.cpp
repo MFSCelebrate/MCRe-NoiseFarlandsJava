@@ -8,13 +8,26 @@
 // 只取声明（imgl3wInit2 等）——实现（IMGL3W_IMPL）在 imgui_impl_opengl3.cpp 里
 #include "backends/imgui_impl_opengl3_loader.h"
 
+#if defined(MCRE_IMGUI_WITH_VULKAN)
+#include "imgui_impl_vulkan.h"
+#include <vulkan/vulkan.h>
+typedef void (VKAPI_PTR *MCRE_PFN_vkCmdBeginRendering)(VkCommandBuffer, const VkRenderingInfo*);
+typedef void (VKAPI_PTR *MCRE_PFN_vkCmdEndRendering)(VkCommandBuffer);
+#endif
+
 namespace {
     bool  g_created     = false;
     bool  g_gl_ready    = false;
+    bool  g_vk_ready    = false;
     int   g_frame_count = 0;
     int   g_draw_lists  = 0;
     int   g_vertices    = 0;
     int   g_indices     = 0;
+#if defined(MCRE_IMGUI_WITH_VULKAN)
+    VkInstance g_vk_instance = VK_NULL_HANDLE;
+    MCRE_PFN_vkCmdBeginRendering g_vk_cmd_begin_rendering = nullptr;
+    MCRE_PFN_vkCmdEndRendering g_vk_cmd_end_rendering = nullptr;
+#endif
 }
 
 extern "C" {
@@ -44,6 +57,12 @@ void mcre_imgui_destroy(void) {
         ImGui_ImplOpenGL3_Shutdown();
         g_gl_ready = false;
     }
+#if defined(MCRE_IMGUI_WITH_VULKAN)
+    if (g_vk_ready) {
+        ImGui_ImplVulkan_Shutdown();
+        g_vk_ready = false;
+    }
+#endif
     ImGui::DestroyContext();
     g_created = false;
 }
@@ -79,6 +98,10 @@ void mcre_imgui_new_frame(float dt) {
     io.DeltaTime = dt > 0.0f ? dt : (1.0f / 60.0f);
     if (g_gl_ready) {
         ImGui_ImplOpenGL3_NewFrame();
+#if defined(MCRE_IMGUI_WITH_VULKAN)
+    } else if (g_vk_ready) {
+        ImGui_ImplVulkan_NewFrame();
+#endif
     } else if ((io.BackendFlags & ImGuiBackendFlags_RendererHasTextures) == 0
                && io.Fonts && !io.Fonts->IsBuilt()) {
         // headless（没有带 RendererHasTextures 的渲染后端）：手动构建字体图集，否则 1.93 会断言
@@ -459,5 +482,164 @@ void mcre_imgui_opengl3_render(void) {
 int mcre_imgui_opengl3_ready(void) {
     return g_gl_ready ? 1 : 0;
 }
+
+/* ---------- Vulkan 后端（imgui_impl_vulkan，动态渲染） ---------- */
+
+#if defined(MCRE_IMGUI_WITH_VULKAN)
+
+int mcre_imgui_vulkan_init(void* instance, void* physical_device, void* device, int queue_family, void* queue,
+                           int image_count, int color_format, int api_version) {
+    if (!g_created) {
+        return 0;
+    }
+    if (g_vk_ready) {
+        return 1;
+    }
+    if (instance == nullptr || device == nullptr || queue == nullptr) {
+        return 0;
+    }
+    g_vk_instance = reinterpret_cast<VkInstance>(instance);
+    // 动态渲染入口（核心 1.3 名优先，回退 KHR 名）——用 vkGetInstanceProcAddr 动态取，避免链接 1.3-only 符号
+    PFN_vkGetInstanceProcAddr gipa = vkGetInstanceProcAddr;
+    if (gipa != nullptr) {
+        g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gipa(g_vk_instance, "vkCmdBeginRendering"));
+        if (g_vk_cmd_begin_rendering == nullptr) {
+            g_vk_cmd_begin_rendering = reinterpret_cast<MCRE_PFN_vkCmdBeginRendering>(gipa(g_vk_instance, "vkCmdBeginRenderingKHR"));
+        }
+        g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gipa(g_vk_instance, "vkCmdEndRendering"));
+        if (g_vk_cmd_end_rendering == nullptr) {
+            g_vk_cmd_end_rendering = reinterpret_cast<MCRE_PFN_vkCmdEndRendering>(gipa(g_vk_instance, "vkCmdEndRenderingKHR"));
+        }
+    }
+    if (g_vk_cmd_begin_rendering == nullptr || g_vk_cmd_end_rendering == nullptr) {
+        return 0;
+    }
+
+    static VkFormat s_color_format = VK_FORMAT_UNDEFINED;
+    s_color_format = static_cast<VkFormat>(color_format);
+
+    ImGui_ImplVulkan_InitInfo info = {};
+    info.ApiVersion = static_cast<uint32_t>(api_version);
+    info.Instance = reinterpret_cast<VkInstance>(instance);
+    info.PhysicalDevice = reinterpret_cast<VkPhysicalDevice>(physical_device);
+    info.Device = reinterpret_cast<VkDevice>(device);
+    info.QueueFamily = static_cast<uint32_t>(queue_family);
+    info.Queue = reinterpret_cast<VkQueue>(queue);
+    info.DescriptorPool = VK_NULL_HANDLE;
+    info.DescriptorPoolSize = 64;
+    info.MinImageCount = 2;
+    info.ImageCount = image_count >= 2 ? static_cast<uint32_t>(image_count) : 2u;
+    info.UseDynamicRendering = true;
+    info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+    info.PipelineInfoMain.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+    info.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
+    info.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &s_color_format;
+    if (!ImGui_ImplVulkan_Init(&info)) {
+        return 0;
+    }
+    g_vk_ready = true;
+    return 1;
+}
+
+void mcre_imgui_vulkan_shutdown(void) {
+    if (g_vk_ready) {
+        ImGui_ImplVulkan_Shutdown();
+        g_vk_ready = false;
+    }
+}
+
+int mcre_imgui_vulkan_ready(void) {
+    return g_vk_ready ? 1 : 0;
+}
+
+int mcre_imgui_vulkan_render(void* cmd_buffer, void* image, void* image_view, int width, int height) {
+    if (!g_created || !g_vk_ready || cmd_buffer == nullptr || image == nullptr || image_view == nullptr) {
+        return 0;
+    }
+    ImDrawData* dd = ImGui::GetDrawData();
+    if (dd == nullptr) {
+        return 0;
+    }
+    VkCommandBuffer cmd = reinterpret_cast<VkCommandBuffer>(cmd_buffer);
+    const VkImage vk_image = reinterpret_cast<VkImage>(image);
+    const VkImageView vk_view = reinterpret_cast<VkImageView>(image_view);
+
+    // TRANSFER_DST_OPTIMAL（blit 之后）→ COLOR_ATTACHMENT_OPTIMAL
+    VkImageMemoryBarrier barrier = {};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    barrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.image = vk_image;
+    barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    barrier.subresourceRange.baseMipLevel = 0;
+    barrier.subresourceRange.levelCount = 1;
+    barrier.subresourceRange.baseArrayLayer = 0;
+    barrier.subresourceRange.layerCount = 1;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                         0, 0, nullptr, 0, nullptr, 1, &barrier);
+
+    VkRenderingAttachmentInfo attachment = {};
+    attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    attachment.imageView = vk_view;
+    attachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+
+    VkRenderingInfo rendering_info = {};
+    rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    rendering_info.renderArea.offset.x = 0;
+    rendering_info.renderArea.offset.y = 0;
+    rendering_info.renderArea.extent.width = static_cast<uint32_t>(width);
+    rendering_info.renderArea.extent.height = static_cast<uint32_t>(height);
+    rendering_info.layerCount = 1;
+    rendering_info.colorAttachmentCount = 1;
+    rendering_info.pColorAttachments = &attachment;
+
+    g_vk_cmd_begin_rendering(cmd, &rendering_info);
+    ImGui_ImplVulkan_RenderDrawData(dd, cmd);
+    g_vk_cmd_end_rendering(cmd);
+
+    // COLOR_ATTACHMENT_OPTIMAL → PRESENT_SRC_KHR
+    VkImageMemoryBarrier barrier2 = {};
+    barrier2.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier2.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    barrier2.dstAccessMask = 0;
+    barrier2.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    barrier2.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    barrier2.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier2.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier2.image = vk_image;
+    barrier2.subresourceRange = barrier.subresourceRange;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+                         0, 0, nullptr, 0, nullptr, 1, &barrier2);
+    return 1;
+}
+
+#else
+
+int mcre_imgui_vulkan_init(void* instance, void* physical_device, void* device, int queue_family, void* queue,
+                           int image_count, int color_format, int api_version) {
+    (void) instance; (void) physical_device; (void) device; (void) queue_family; (void) queue;
+    (void) image_count; (void) color_format; (void) api_version;
+    return 0;
+}
+
+void mcre_imgui_vulkan_shutdown(void) {
+}
+
+int mcre_imgui_vulkan_ready(void) {
+    return 0;
+}
+
+int mcre_imgui_vulkan_render(void* cmd_buffer, void* image, void* image_view, int width, int height) {
+    (void) cmd_buffer; (void) image; (void) image_view; (void) width; (void) height;
+    return 0;
+}
+
+#endif
 
 } // extern "C"

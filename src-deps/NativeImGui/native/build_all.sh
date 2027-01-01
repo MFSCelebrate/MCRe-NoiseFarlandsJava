@@ -34,8 +34,15 @@ build_linux() {
   local key=$1 cc=$2
   local out="$OUT/$key/libmcre_imgui.so"
   mkdir -p "$(dirname "$out")"
-  echo "==> [$key] $cc"
-  if "$cc" -std=c++17 -O2 -fPIC -shared "${INC[@]}" "${SRCS[@]}" -o "$out"; then
+  local extra_srcs=()
+  local extra_flags=()
+  # Vulkan 后端（imgui_impl_vulkan）：有 vulkan 头才编（无头 → 只有 GL）
+  if printf '#include <vulkan/vulkan.h>\nint main(){return 0;}\n' | "$cc" -x c++ - -lvulkan -o /dev/null >/dev/null 2>&1; then
+    extra_srcs+=(imgui/backends/imgui_impl_vulkan.cpp)
+    extra_flags+=(-DMCRE_IMGUI_WITH_VULKAN=1 -lvulkan)
+  fi
+  echo "==> [$key] $cc ${extra_srcs[*]:-}"
+  if "$cc" -std=c++17 -O2 -fPIC -shared "${INC[@]}" "${SRCS[@]}" "${extra_srcs[@]}" "${extra_flags[@]}" -o "$out"; then
     BUILT+=("$key")
   else
     FAILED=1
@@ -91,10 +98,17 @@ android_build() {
     SKIPPED+=("$key")
     return 0
   fi
-  echo "==> [$key] $cc --target=$triple"
+  local extra_srcs=()
+  local extra_flags=()
+  # Vulkan 后端（imgui_impl_vulkan）：NDK sysroot 有 vulkan 头才编
+  if printf '#include <vulkan/vulkan.h>\nint main(){return 0;}\n' | "$cc" --target="$triple" --sysroot="$prebuilt/sysroot" -resource-dir="$resdir" --rtlib=compiler-rt -x c++ - -lvulkan -fuse-ld=lld -o /dev/null >/dev/null 2>&1; then
+    extra_srcs+=(imgui/backends/imgui_impl_vulkan.cpp)
+    extra_flags+=(-DMCRE_IMGUI_WITH_VULKAN=1 -lvulkan)
+  fi
+  echo "==> [$key] $cc --target=$triple ${extra_srcs[*]:-}"
   if "$cc" --target="$triple" --sysroot="$prebuilt/sysroot" -resource-dir="$resdir" --rtlib=compiler-rt \
-      -std=c++17 -O2 -fPIC -shared -static-libstdc++ "${INC[@]}" "${SRCS[@]}" \
-      -L"$resdir/lib/linux/$arch" -lunwind -fuse-ld=lld -o "$out"; then
+      -std=c++17 -O2 -fPIC -shared -static-libstdc++ "${INC[@]}" "${SRCS[@]}" "${extra_srcs[@]}" \
+      -L"$resdir/lib/linux/$arch" -lunwind "${extra_flags[@]}" -fuse-ld=lld -o "$out"; then
     BUILT+=("$key")
   else
     FAILED=1

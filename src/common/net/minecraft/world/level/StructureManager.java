@@ -19,6 +19,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.StructureAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -51,7 +52,13 @@ public class StructureManager {
 
     public List<StructureStart> startsForStructure(final ChunkPos pos, final Predicate<Structure> matcher) {
         // 🔧 2^35 突破：四参 long 查询（原 (int) 强转在 2^31 区块处镜像 ⇒ getChunk 返回 null ⇒ NPE）
-        Map<Structure, Set<ChunkPos>> allReferences = this.level.getChunk(pos.x(), pos.z(), ChunkStatus.STRUCTURE_REFERENCES, false).getAllReferences();
+        // 🔧 MCRe：极端坐标（2^63 附近）区块未加载 / 加载失败时 getChunk 返回 null ——
+        //    玩家 tick 的 advancement 位置谓词（LocationPredicate.matches → getStructureWithPieceAt）会走到这里
+        final ChunkAccess chunk = this.level.getChunk(pos.x(), pos.z(), ChunkStatus.STRUCTURE_REFERENCES, false);
+        if (chunk == null) {
+            return ImmutableList.of();
+        }
+        Map<Structure, Set<ChunkPos>> allReferences = chunk.getAllReferences();
         Builder<StructureStart> result = ImmutableList.builder();
 
         for (Entry<Structure, Set<ChunkPos>> entry : allReferences.entrySet()) {
@@ -66,7 +73,11 @@ public class StructureManager {
 
     public List<StructureStart> startsForStructure(final SectionPos pos, final Structure structure) {
         // 🔧 2^35 突破：wide section 的 x()/z() 走 toIntExact 抛异常——long 四参查询
-        Set<ChunkPos> referencesForStructure = this.level.getChunk(pos.xExact().toLong(), pos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).getReferencesForStructure(structure);
+        final ChunkAccess chunk = this.level.getChunk(pos.xExact().toLong(), pos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false);
+        if (chunk == null) {
+            return ImmutableList.of();
+        }
+        Set<ChunkPos> referencesForStructure = chunk.getReferencesForStructure(structure);
         Builder<StructureStart> result = ImmutableList.builder();
         this.fillStartsForStructure(structure, referencesForStructure, result::add);
         return result.build();
@@ -77,9 +88,11 @@ public class StructureManager {
             // 🔧 2^35 突破：宽区块坐标（原 (int) 强转在 2^31 区块外镜像）
             SectionPos sectionPos = SectionPos.of(key.x(), this.level.getMinSectionY(), key.z());
             // 🔧 2^35 突破：chunk() 宽安全访问器（wide 的 x() toIntExact 抛）
-            StructureStart start = this.getStartForStructure(
-                sectionPos, structure, this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_STARTS, true)
-            );
+            final ChunkAccess startChunk = this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_STARTS, true);
+            if (startChunk == null) {
+                continue;
+            }
+            StructureStart start = this.getStartForStructure(sectionPos, structure, startChunk);
             if (start != null && start.isValid()) {
                 consumer.accept(start);
             }
@@ -157,12 +170,14 @@ public class StructureManager {
     public boolean hasAnyStructureAt(final BlockPos pos) {
         SectionPos sectionPos = SectionPos.of(pos);
         // 🔧 2^35 突破：chunk() 宽安全访问器
-        return this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).hasAnyStructureReferences();
+        final ChunkAccess chunk = this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false);
+        return chunk != null && chunk.hasAnyStructureReferences();
     }
 
     public Map<Structure, Set<ChunkPos>> getAllStructuresAt(final BlockPos pos) {
         SectionPos sectionPos = SectionPos.of(pos);
-        return this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false).getAllReferences();
+        final ChunkAccess chunk = this.level.getChunk(sectionPos.xExact().toLong(), sectionPos.zExact().toLong(), ChunkStatus.STRUCTURE_REFERENCES, false);
+        return chunk == null ? Map.of() : chunk.getAllReferences();
     }
 
     public StructureCheckResult checkStructurePresence(

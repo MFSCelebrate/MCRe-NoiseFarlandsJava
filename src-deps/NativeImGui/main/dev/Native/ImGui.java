@@ -70,6 +70,10 @@ public final class ImGui {
     private static MethodHandle collapsingHeader;
     private static MethodHandle contentRegionAvailX;
     private static MethodHandle keyFromGlfw;
+    private static MethodHandle vulkanInit;
+    private static MethodHandle vulkanShutdown;
+    private static MethodHandle vulkanReady;
+    private static MethodHandle vulkanRender;
 
     private ImGui() {
     }
@@ -165,6 +169,13 @@ public final class ImGui {
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
         contentRegionAvailX = NativeFfm.downcall(lookup, "mcre_imgui_content_region_avail_x", FunctionDescriptor.of(ValueLayout.JAVA_FLOAT));
         keyFromGlfw = NativeFfm.downcall(lookup, "mcre_imgui_key_from_glfw", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        vulkanInit = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_init", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        vulkanShutdown = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_shutdown", FunctionDescriptor.ofVoid());
+        vulkanReady = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_ready", FunctionDescriptor.of(ValueLayout.JAVA_INT));
+        vulkanRender = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_render", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
         loaded = true;
         return true;
     }
@@ -490,6 +501,51 @@ public final class ImGui {
 
     public static void opengl3Shutdown() {
         invokeVoid(opengl3Shutdown);
+    }
+
+    // ═════════════════ Vulkan 后端（imgui_impl_vulkan，动态渲染） ═════════════════
+
+    public static boolean vulkanInit(final long instance, final long physicalDevice, final long device, final int queueFamily,
+                                     final long queue, final int imageCount, final int colorFormat, final int apiVersion) {
+        try {
+            return ((int) vulkanInit.invokeExact(
+                    MemorySegment.ofAddress(instance),
+                    MemorySegment.ofAddress(physicalDevice),
+                    MemorySegment.ofAddress(device),
+                    queueFamily,
+                    MemorySegment.ofAddress(queue),
+                    imageCount,
+                    colorFormat,
+                    apiVersion)) != 0;
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    public static void vulkanShutdown() {
+        invokeVoid(vulkanShutdown);
+    }
+
+    public static boolean vulkanReady() {
+        try {
+            return ((int) vulkanReady.invokeExact()) != 0;
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** 在已记录的 cmd buffer 里画 ImGui（image 须处于 TRANSFER_DST_OPTIMAL；内部做完 layout 转换到 PRESENT_SRC）。 */
+    public static boolean vulkanRender(final long cmdBuffer, final long image, final long imageView, final int width, final int height) {
+        try {
+            return ((int) vulkanRender.invokeExact(
+                    MemorySegment.ofAddress(cmdBuffer),
+                    MemorySegment.ofAddress(image),
+                    MemorySegment.ofAddress(imageView),
+                    width,
+                    height)) != 0;
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
     }
 
     public static void opengl3Render() {

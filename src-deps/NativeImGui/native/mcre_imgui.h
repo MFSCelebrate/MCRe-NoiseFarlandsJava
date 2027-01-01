@@ -69,6 +69,16 @@ int   mcre_imgui_draw_list_count(void);
 int   mcre_imgui_draw_vertex_count(void);
 int   mcre_imgui_draw_index_count(void);
 
+/* ---------- Vulkan 后端（imgui_impl_vulkan，KHR dynamic rendering） ---------- */
+/* 需要编译时定义 MCRE_IMGUI_WITH_VULKAN（build_all.sh 检测到 vulkan 头时自动加）；否则返回 0 */
+int   mcre_imgui_vulkan_init(void* instance, void* physical_device, void* device, int queue_family, void* queue,
+                             int image_count, int color_format, int api_version);
+void  mcre_imgui_vulkan_shutdown(void);
+int   mcre_imgui_vulkan_ready(void);
+/* 在已开始记录的 command buffer 里：image 当前须为 TRANSFER_DST_OPTIMAL（blit 之后）；
+ * 内部做 → COLOR_ATTACHMENT → dynamic rendering 画 ImGui → PRESENT_SRC_KHR 的 layout 转换 */
+int   mcre_imgui_vulkan_render(void* cmd_buffer, void* image, void* image_view, int width, int height);
+
 /* ---------- OpenGL3 后端 ---------- */
 int   mcre_imgui_opengl3_init(const char* glsl_version); /* 1 = ok */
 /* 用外部 getProcAddress 回调初始化 GL 函数表（proc_fn 签名：void* (*)(const char* name)）——
