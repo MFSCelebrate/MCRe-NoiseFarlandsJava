@@ -300,6 +300,12 @@ float mcre_imgui_content_region_avail_x(void) {
     return g_created ? ImGui::GetContentRegionAvail().x : 0.0f;
 }
 
+void mcre_imgui_set_font_scale(float scale) {
+    if (g_created && scale > 0.0f) {
+        ImGui::GetStyle().FontScaleMain = scale;
+    }
+}
+
 /* ---------- 输入辅助：GLFW 键码 → ImGuiKey ---------- */
 
 int mcre_imgui_key_from_glfw(int keycode) {

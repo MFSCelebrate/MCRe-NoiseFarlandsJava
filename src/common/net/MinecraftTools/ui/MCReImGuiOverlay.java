@@ -50,8 +50,6 @@ public final class MCReImGuiOverlay {
     private static final int SEARCH_BUF_SIZE = 128;
     private static final int COORD_BUF_SIZE = 256;
 
-    /** ImGuiWindowFlags_NoResize = 1 << 1（无 resize 三角）。 */
-    private static final int FLAG_NO_RESIZE = 2;
     /** ImGuiCond_Once = 1 << 1。 */
     private static final int COND_ONCE = 2;
     /** VK_API_VERSION_1_3 = (1 << 22) | (3 << 12)。 */
@@ -199,18 +197,23 @@ public final class MCReImGuiOverlay {
     /** 一帧公共部分：display size / 鼠标 / newFrame / 建 UI（GL 与 Vulkan 共用）。 */
     private static void drawFrame(final Minecraft mc, final DeltaTracker deltaTracker) {
         final var window = mc.getWindow();
-        final int guiW = window.getGuiScaledWidth();
-        final int guiH = window.getGuiScaledHeight();
-        if (guiW <= 0 || guiH <= 0) {
+        // 🔧 改用物理像素坐标（2340x1080 等）：与基岩版开发者 ImGui 尺寸观感一致；framebuffer scale = 1
+        final int fbW = window.getWidth();
+        final int fbH = window.getHeight();
+        if (fbW <= 0 || fbH <= 0) {
             return;
         }
-        final float scale = (float) window.getWidth() / (float) guiW;
-        ImGui.setDisplaySize(guiW, guiH, scale > 0.0f ? scale : 1.0f);
+        ImGui.setDisplaySize(fbW, fbH, 1.0f);
+        // 字体随分辨率缩放（1080p → 1.5x ≈ 19.5px，贴近截图里的文字大小）
+        ImGui.setFontScale(Math.max(1.0f, fbH / 720.0f));
 
-        // 鼠标：被游戏抓取时（无 Screen、光标锁在屏幕中心）不喂位置 → 避免窗口在中心被误 hover/误点
+        // 鼠标：GUI 缩放坐标 → 物理像素坐标（getScaledXPos 是 guiScaled 域）
+        final float scaleX = (float) fbW / (float) Math.max(1, window.getGuiScaledWidth());
+        final float scaleY = (float) fbH / (float) Math.max(1, window.getGuiScaledHeight());
+        // 被游戏抓取时（无 Screen、光标锁在屏幕中心）不喂位置 → 避免窗口在中心被误 hover/误点
         final MouseHandler mouse = mc.mouseHandler;
         if (mouse != null && !mouse.isMouseGrabbed()) {
-            ImGui.setMousePos((float) mouse.getScaledXPos(window), (float) mouse.getScaledYPos(window));
+            ImGui.setMousePos((float) (mouse.getScaledXPos(window) * scaleX), (float) (mouse.getScaledYPos(window) * scaleY));
         } else {
             ImGui.setMousePos(-Float.MAX_VALUE, -Float.MAX_VALUE);
         }
@@ -220,16 +223,18 @@ public final class MCReImGuiOverlay {
             dt = 1.0f / 60.0f;
         }
         ImGui.newFrame(dt);
-        buildUi(mc, guiW, guiH);
+        buildUi(mc, fbW, fbH);
     }
 
-    private static void buildUi(final Minecraft mc, final int guiW, final int guiH) {
+    private static void buildUi(final Minecraft mc, final int fbW, final int fbH) {
         // ---------- Main Window (MCRe) ----------
-        final float winW = Math.min(320.0f, guiW * 0.62f);
-        final float winH = Math.min(420.0f, guiH * 0.85f);
+        // 🔧 默认尺寸对齐基岩版开发者窗口（2340x1080 下约 316 x 794）：宽 13.5% 屏宽 / 高 73.5% 屏高
+        final float winW = fbW * 0.135f;
+        final float winH = fbH * 0.735f;
         ImGui.setNextWindowSize(winW, winH, COND_ONCE);
-        ImGui.setNextWindowPos(guiW * 0.06f, guiH * 0.14f, COND_ONCE);
-        if (ImGui.begin("Main Window (MCRe)", FLAG_NO_RESIZE)) {
+        ImGui.setNextWindowPos(fbW * 0.037f, fbH * 0.085f, COND_ONCE);
+        // 🔧 所有 ImGui 窗口均可自定义大小（去掉 NoResize，恢复右下角 resize 三角）
+        if (ImGui.begin("Main Window (MCRe)", 0)) {
             // 搜索框（标签 = Search，同基岩版开发者窗口样式）
             ImGui.setNextItemWidth(ImGui.contentRegionAvailX() * 0.62f);
             ImGui.inputText("Search", searchBuf, SEARCH_BUF_SIZE, 0);
@@ -249,7 +254,7 @@ public final class MCReImGuiOverlay {
 
         // ---------- Player Position（勾选 Position Window 后显示） ----------
         if (positionWindowFlag.get(ValueLayout.JAVA_INT, 0) != 0) {
-            if (ImGui.begin("Player Position", FLAG_NO_RESIZE)) {
+            if (ImGui.begin("Player Position", 0)) {
                 ImGui.inputText("X", xBuf, COORD_BUF_SIZE, 0);
                 ImGui.inputText("Y", yBuf, COORD_BUF_SIZE, 0);
                 ImGui.inputText("Z", zBuf, COORD_BUF_SIZE, 0);
@@ -355,10 +360,10 @@ public final class MCReImGuiOverlay {
             return; // 解析失败：不清空、不传送
         }
 
-        // 传送时清空三个输入框
-        clearString(xBuf);
-        clearString(yBuf);
-        clearString(zBuf);
+        // 传送时三个输入框都还原成 0
+        resetCoord(xBuf);
+        resetCoord(yBuf);
+        resetCoord(zBuf);
 
         final MinecraftServer server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) {
@@ -405,7 +410,8 @@ public final class MCReImGuiOverlay {
         return new String(bytes, 0, len, StandardCharsets.UTF_8);
     }
 
-    private static void clearString(final MemorySegment buf) {
-        buf.set(ValueLayout.JAVA_BYTE, 0, (byte) 0);
+    private static void resetCoord(final MemorySegment buf) {
+        buf.set(ValueLayout.JAVA_BYTE, 0, (byte) '0');
+        buf.set(ValueLayout.JAVA_BYTE, 1, (byte) 0);
     }
 }

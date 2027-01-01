@@ -69,6 +69,7 @@ public final class ImGui {
     private static MethodHandle endChild;
     private static MethodHandle collapsingHeader;
     private static MethodHandle contentRegionAvailX;
+    private static MethodHandle setFontScale;
     private static MethodHandle keyFromGlfw;
     private static MethodHandle vulkanInit;
     private static MethodHandle vulkanShutdown;
@@ -168,6 +169,7 @@ public final class ImGui {
         collapsingHeader = NativeFfm.downcall(lookup, "mcre_imgui_collapsing_header",
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
         contentRegionAvailX = NativeFfm.downcall(lookup, "mcre_imgui_content_region_avail_x", FunctionDescriptor.of(ValueLayout.JAVA_FLOAT));
+        setFontScale = NativeFfm.downcall(lookup, "mcre_imgui_set_font_scale", FunctionDescriptor.ofVoid(ValueLayout.JAVA_FLOAT));
         keyFromGlfw = NativeFfm.downcall(lookup, "mcre_imgui_key_from_glfw", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
         vulkanInit = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_init", FunctionDescriptor.of(ValueLayout.JAVA_INT,
                 ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
@@ -466,6 +468,15 @@ public final class ImGui {
     public static float contentRegionAvailX() {
         try {
             return (float) contentRegionAvailX.invokeExact();
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** 全局字体缩放（style.FontScaleMain）。 */
+    public static void setFontScale(final float scale) {
+        try {
+            setFontScale.invokeExact(scale);
         } catch (final Throwable t) {
             throw new IllegalStateException(t);
         }

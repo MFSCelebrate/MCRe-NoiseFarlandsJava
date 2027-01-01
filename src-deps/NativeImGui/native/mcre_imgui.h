@@ -60,6 +60,7 @@ int   mcre_imgui_begin_child(const char* id, float w, float h, int child_flags, 
 void  mcre_imgui_end_child(void);
 int   mcre_imgui_collapsing_header(const char* label, int flags);
 float mcre_imgui_content_region_avail_x(void);
+void  mcre_imgui_set_font_scale(float scale);   /* style.FontScaleMain（全局字体缩放） */
 
 /* ---------- 输入辅助 ---------- */
 int   mcre_imgui_key_from_glfw(int glfw_key);   /* GLFW 键码 → ImGuiKey（0 = 无映射） */
