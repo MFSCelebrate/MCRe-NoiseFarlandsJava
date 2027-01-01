@@ -118,13 +118,24 @@ public class SectionOcclusionGraph {
     public void addSectionsInFrustum(
             final Frustum frustum,
             final List<SectionRenderDispatcher.RenderSection> visibleSections,
-            final List<SectionRenderDispatcher.RenderSection> nearbyVisibleSection) {
-        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：framed 模式下 frustum 用原点域（prepare(0,0,0)），
-        //    与 Octree 的相机相对 AABB 同域——2^57 处不再折叠。
+            final List<SectionRenderDispatcher.RenderSection> nearbyVisibleSection,
+            final long camAnchorX, final double camLocalX,
+            final long camAnchorY, final double camLocalY,
+            final long camAnchorZ, final double camLocalZ) {
+        // 🔧 MCRe「修复 2^57 处的区块条纹之地」：framed 模式下 frustum 用原点域，与 Octree 的相机相对 AABB 同域。
+        // 🔧 2027-01-01 修复：relCam 必须是「相机相对 origin 的精确偏移」（帧 anchor long 差 + local）——
+        //    旧版 prepare(0,0,0) 把视锥体相机钉死在 GraphStorage.origin（GraphState 重建时的相机 section 原点快照）：
+        //    相机移动/传送后（服务端延迟使 GraphState 重建滞后时尤其明显）视锥体位置与相机分离 → 剔除错乱。
         final SectionOcclusionGraph.GraphState graphState = this.currentGraph.get();
-        final boolean framed = graphState.storage().framedCulling;
-        Frustum offsetFrustum = framed ? offsetFrustumFramed(frustum) : offsetFrustum(frustum);
-        this.currentGraph.get().storage().sectionTree.visitNodes((node, fullyVisible, depth, isClose) -> {
+        final SectionOcclusionGraph.GraphStorage storage = graphState.storage();
+        final boolean framed = storage.framedCulling;
+        Frustum offsetFrustum = framed
+                ? offsetFrustumFramed(frustum,
+                        framedRelCam(camAnchorX, camLocalX, storage.originX),
+                        framedRelCam(camAnchorY, camLocalY, storage.originY),
+                        framedRelCam(camAnchorZ, camLocalZ, storage.originZ))
+                : offsetFrustum(frustum);
+        storage.sectionTree.visitNodes((node, fullyVisible, depth, isClose) -> {
             SectionRenderDispatcher.RenderSection renderSection = node.getSection();
             if (renderSection != null) {
                 visibleSections.add(renderSection);
@@ -219,7 +230,12 @@ public class SectionOcclusionGraph {
 
             // 🔧 MCRe：framed 模式下判定用相机相对 AABB（零折叠）——原版用世界域 AABB（2^57 处折叠）
             final boolean framed = state.storage().framedCulling;
-            Frustum offsetFrustum = framed ? offsetFrustumFramed(camera.cullFrustum) : offsetFrustum(camera.cullFrustum);
+            Frustum offsetFrustum = framed
+                    ? offsetFrustumFramed(camera.cullFrustum,
+                            framedRelCam(camera.frameAnchorX, camera.frameLocalX, state.storage().originX),
+                            framedRelCam(camera.frameAnchorY, camera.frameLocalY, state.storage().originY),
+                            framedRelCam(camera.frameAnchorZ, camera.frameLocalZ, state.storage().originZ))
+                    : offsetFrustum(camera.cullFrustum);
             Consumer<SectionRenderDispatcher.RenderSection> onSectionAdded = section -> {
                 if (offsetFrustum.isVisible(framed ? state.storage().framedBox(section) : section.getBoundingBox())) {
                     this.needsFrustumUpdate.set(true);
@@ -400,11 +416,17 @@ public class SectionOcclusionGraph {
         return new Frustum(frustum).offsetToFullyIncludeCameraCube(8);
     }
 
-    /** 🔧 MCRe「修复 2^57 处的区块条纹之地」：相对域 frustum——planes 原点域 + cam 归零，
+    /** 🔧 相机相对 origin 的精确偏移：帧 anchor long 差（精确）+ local double（小量级）——
+     *  origin 是 GraphState 构造时的相机 section 原点快照，相机移动后用它算相对偏移仍然精确。 */
+    private static double framedRelCam(final long camAnchor, final double camLocal, final long origin) {
+        return (double) (camAnchor - origin) + camLocal;
+    }
+
+    /** 🔧 MCRe「修复 2^57 处的区块条纹之地」：相对域 frustum——planes 原点域 + 相机相对 origin 的偏移，
      *  与 Octree 相对 AABB 同域；offset 逻辑在相对域数学精确（原版 2^57 处被 maxAbs 保护跳过）。 */
-    private static Frustum offsetFrustumFramed(final Frustum frustum) {
+    private static Frustum offsetFrustumFramed(final Frustum frustum, final double relCamX, final double relCamY, final double relCamZ) {
         final Frustum framed = new Frustum(frustum);
-        framed.prepare(0.0, 0.0, 0.0);
+        framed.prepare(relCamX, relCamY, relCamZ);
         framed.offsetToFullyIncludeCameraCube(8);
         return framed;
     }

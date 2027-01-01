@@ -129,7 +129,7 @@ public class LevelExtractor implements ResourceManagerReloadListener {
             double camRotY = Math.floor(camera.yRot() / 2.0F);
             if (this.levelRenderer.sectionOcclusionGraph().consumeFrustumUpdate() || camRotX != this.prevCamRotX || camRotY != this.prevCamRotY) {
                 profiler.popPush("applyFrustum");
-                this.applyFrustum(cullFrustum);
+                this.applyFrustum(cullFrustum, camera);
                 this.prevCamRotX = camRotX;
                 this.prevCamRotY = camRotY;
             }
@@ -372,7 +372,7 @@ public class LevelExtractor implements ResourceManagerReloadListener {
         this.levelRenderer.addMainThreadGizmos(this.mainThreadGizmos.drainGizmos());
     }
 
-    private void applyFrustum(final Frustum frustum) {
+    private void applyFrustum(final Frustum frustum, final Camera camera) {
         if (!Minecraft.getInstance().isSameThread()) {
             throw new IllegalStateException("applyFrustum called from wrong thread: " + Thread.currentThread().getName());
         }
@@ -380,7 +380,10 @@ public class LevelExtractor implements ResourceManagerReloadListener {
         this.levelRenderer.clearVisibleSections();
         this.levelRenderer
             .sectionOcclusionGraph()
-            .addSectionsInFrustum(frustum, this.levelRenderer.visibleSections(), this.levelRenderer.nearbyVisibleSections());
+            .addSectionsInFrustum(frustum, this.levelRenderer.visibleSections(), this.levelRenderer.nearbyVisibleSections(),
+                    camera.frameAnchorX(), camera.frameLocalX(),
+                    camera.frameAnchorY(), camera.frameLocalY(),
+                    camera.frameAnchorZ(), camera.frameLocalZ());
         // MCRe：同步可见集合（实体遮挡剔除）
         this.levelRenderer.fillVisibleSectionSet();
     }
