@@ -32,6 +32,8 @@
 - [功能性测试与单元测试](Project.FuncAndUnitTest) - 解析改版的单元测试系统和功能性测试
 
 ### 配置编辑
+- [功能总览](UserGuide.AllConfigPart) - 将改版所有功能集于一页讲  
+  
 - [世界生成器配置](UserGuide.WorldConfiguration) - 展示世界生成器编辑页面功能的完整指南与功能讲解
 - [调试屏幕特殊信息与改动](UserGuide.DebugScreenInfo) - 展示并讲解关于调试面板新增的信息和专门的改动
 - [调试控制台](UserGuide.DebugConsoleInfo) - 展示并讲解仅供调试使用的调试控制台
