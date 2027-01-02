@@ -52,7 +52,12 @@ public final class BedrockNoiseMath {
     public static volatile boolean useARMv7 = false;
 
     private static boolean is(final String mode) {
-        return useARMv7 ? mode == ARCH_ARMV7 : architectureMode == mode;
+        // 🔧 用 equals 不用 ==：architectureMode 来自 farlands_config.json（Gson 反序列化是新 String 实例，
+        //    非 intern）→ == 永远 false → 重启后 X86/X86_64 模式静默回落 Java。
+        if (useARMv7) {
+            return ARCH_ARMV7.equals(mode);
+        }
+        return mode.equals(architectureMode);
     }
 
     public static boolean isARMv7() {
