@@ -20,6 +20,7 @@ import dev._256bit.FloatRefactor256;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -57,6 +58,9 @@ public final class MCReImGuiOverlay {
 
     private static boolean initialized;
     private static boolean failed;
+    /** Player Position 窗口默认宽度已扩大 7 倍（只做一次，之后用户可自由 resize）。 */
+    private static boolean playerPosWidthExpanded;
+    private static int playerPosWidthFrames;
     /** Vulkan 后端是否已 init（需要 swapchain 信息，首次 renderVulkan 时做）。 */
     private static boolean vulkanInited;
 
@@ -67,6 +71,12 @@ public final class MCReImGuiOverlay {
     private static MemorySegment yBuf;
     private static MemorySegment zBuf;
     private static MemorySegment positionWindowFlag;
+    private static MemorySegment playerSpeedBuf;
+    private static MemorySegment removeFogFlag;
+    /** 上次应用的 Player Speed 值（外部改变 abilities 时用于同步滑块）。 */
+    private static float lastPlayerSpeedApplied = Float.NaN;
+    /** 上次应用的 Remove Fog 状态。 */
+    private static boolean lastRemoveFogApplied;
 
     private MCReImGuiOverlay() {
     }
@@ -100,6 +110,8 @@ public final class MCReImGuiOverlay {
                     return false;
                 }
             }
+            // 🔧 MC 原版默认字体：ascii.png 位图 + Font advance 表 → 自定义位图字体 loader（失败保持默认字体）
+            setupMcFont(mc);
             // Vulkan 后端：在首次 renderVulkan（拿到 swapchain 信息后）再 init
             bufferArena = Arena.ofShared();
             searchBuf = bufferArena.allocate(SEARCH_BUF_SIZE);
@@ -107,11 +119,251 @@ public final class MCReImGuiOverlay {
             yBuf = bufferArena.allocate(COORD_BUF_SIZE);
             zBuf = bufferArena.allocate(COORD_BUF_SIZE);
             positionWindowFlag = bufferArena.allocate(ValueLayout.JAVA_INT);
+            playerSpeedBuf = bufferArena.allocate(ValueLayout.JAVA_FLOAT);
+            removeFogFlag = bufferArena.allocate(ValueLayout.JAVA_INT);
             initialized = true;
             return true;
         } catch (final Throwable t) {
             failed = true;
             return false;
+        }
+    }
+
+    /**
+     * 🔧 MC 原版默认字体：把 MC 的 ascii.png 位图（16×16 格，每格 8×8）与 Font 的 advance 表交给 ImGui 的
+     * 自定义位图字体 loader（mcre_imgui_use_mc_font）→ 字距与 MC 原版一致、像素风、缩放后不变形。
+     * 失败时保持 ImGui 默认字体（不影响功能）。
+     */
+    private static void setupMcFont(final Minecraft mc) {
+        try {
+            final var resource = mc.getResourceManager().getResource(
+                    net.minecraft.resources.Identifier.withDefaultNamespace("textures/font/ascii.png"));
+            if (resource.isEmpty()) {
+                return;
+            }
+            final java.awt.image.BufferedImage img;
+            try (java.io.InputStream in = resource.get().open()) {
+                img = javax.imageio.ImageIO.read(in);
+            }
+            if (img == null) {
+                return;
+            }
+            final int w = img.getWidth();
+            final int h = img.getHeight();
+            final byte[] alpha = new byte[w * h];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    alpha[y * w + x] = (byte) ((img.getRGB(x, y) >>> 24) & 0xFF);
+                }
+            }
+            final int[] advances = new int[256];
+            final net.minecraft.client.gui.Font font = mc.font;
+            for (int c = 0; c < 256; c++) {
+                advances[c] = font.width(String.valueOf((char) c));
+            }
+            try (Arena arena = Arena.ofConfined()) {
+                final MemorySegment alphaSeg = arena.allocate(alpha.length);
+                MemorySegment.copy(alpha, 0, alphaSeg, ValueLayout.JAVA_BYTE, 0, alpha.length);
+                final MemorySegment advSeg = arena.allocate(ValueLayout.JAVA_INT, advances.length);
+                MemorySegment.copy(advances, 0, advSeg, ValueLayout.JAVA_INT, 0, advances.length);
+                ImGui.setMcFontBitmap(alphaSeg, w, h, advSeg);
+                // 🔧 Unicode：Unihex（unifont hex，16×16 位图）与 Unicode 页（unicode_page_XX.png）字形
+                loadUnihexGlyphs(mc, arena);
+                loadUnicodePages(mc, arena);
+                ImGui.useMcFont();
+            }
+        } catch (final Throwable t) {
+            // 保持 ImGui 默认字体
+        }
+    }
+
+    /**
+     * 🔧 Unihex（unifont hex）字形：扫描 font/*.json 的 unihex 定义 → hex_file（zip 或裸 hex）→
+     * 每行 codepoint:hexdata（32/64/96/128 位十六进制 = 8/16/24/32 列 × 16 行）→ 16×32 位图注入。
+     * advance = 列数/2 + 1（MC UnihexProvider.Glyph.getAdvance）。
+     */
+    private static void loadUnihexGlyphs(final Minecraft mc, final Arena arena) {
+        try {
+            final var manager = mc.getResourceManager();
+            final var jsonResources = manager.listResources("font", id -> id.getPath().endsWith(".json"));
+            final java.util.LinkedHashSet<String> hexFiles = new java.util.LinkedHashSet<>();
+            for (final var entry : jsonResources.entrySet()) {
+                try (java.io.InputStream in = entry.getValue().open()) {
+                    final String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    if (json.contains("\"unihex\"")) {
+                        int idx = 0;
+                        while ((idx = json.indexOf("\"hex_file\"", idx)) >= 0) {
+                            final int colon = json.indexOf(':', idx);
+                            final int q1 = json.indexOf('"', colon + 1);
+                            final int q2 = json.indexOf('"', q1 + 1);
+                            if (q1 > 0 && q2 > q1) {
+                                hexFiles.add(json.substring(q1 + 1, q2));
+                            }
+                            idx = q2 > 0 ? q2 : idx + 9;
+                        }
+                    }
+                } catch (final Throwable ignored) {
+                }
+            }
+            if (hexFiles.isEmpty()) {
+                // 🔧 兜底：listResources 为空（散列资源/无目录枚举）时按固定路径 getResource 直查
+                hexFiles.add("minecraft:font/unifont.zip");
+                hexFiles.add("minecraft:font/unifont.hex");
+            }
+            final MemorySegment bitmapSeg = arena.allocate(16 * 32);
+            for (final String ref : hexFiles) {
+                final String[] parts = ref.split(":", 2);
+                final String ns = parts.length == 2 ? parts[0] : "minecraft";
+                final String path = parts.length == 2 ? parts[1] : ref;
+                final var resource = manager.getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, path));
+                if (resource.isEmpty()) {
+                    continue;
+                }
+                try (java.io.InputStream in = resource.get().open()) {
+                    final java.io.BufferedInputStream bin = new java.io.BufferedInputStream(in);
+                    bin.mark(4);
+                    final int b0 = bin.read();
+                    final int b1 = bin.read();
+                    bin.reset();
+                    if (b0 == 'P' && b1 == 'K') {
+                        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(bin)) {
+                            java.util.zip.ZipEntry ze;
+                            while ((ze = zip.getNextEntry()) != null) {
+                                if (ze.getName().endsWith(".hex")) {
+                                    parseUnihexStream(zip, bitmapSeg);
+                                }
+                            }
+                        }
+                    } else {
+                        parseUnihexStream(bin, bitmapSeg);
+                    }
+                }
+            }
+        } catch (final Throwable t) {
+            // 无 unihex 资源：跳过
+        }
+    }
+
+    /** 解析 unifont hex 流（codepoint:hexdata 每行）。 */
+    private static void parseUnihexStream(final java.io.InputStream in, final MemorySegment bitmapSeg) throws java.io.IOException {
+        final java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.US_ASCII));
+        final byte[] bitmap = new byte[16 * 32];
+        String line;
+        while ((line = reader.readLine()) != null) {
+            final int colon = line.indexOf(':');
+            if (colon <= 0) {
+                continue;
+            }
+            final int cp;
+            try {
+                cp = Integer.parseInt(line.substring(0, colon).trim(), 16);
+            } catch (final NumberFormatException e) {
+                continue;
+            }
+            final String hex = line.substring(colon + 1).trim();
+            final int digits = hex.length();
+            if (digits != 32 && digits != 64 && digits != 96 && digits != 128) {
+                continue;
+            }
+            final int width = digits / 4;
+            java.util.Arrays.fill(bitmap, (byte) 0);
+            for (int row = 0; row < 16; row++) {
+                for (int col = 0; col < width; col++) {
+                    final int hexIdx = row * (width / 4) + (col >> 2);
+                    final int nibble = Character.digit(hex.charAt(hexIdx), 16);
+                    if (nibble >= 0 && ((nibble >> (3 - (col & 3))) & 1) != 0) {
+                        bitmap[row * 32 + col] = (byte) 255;
+                    }
+                }
+            }
+            MemorySegment.copy(bitmap, 0, bitmapSeg, ValueLayout.JAVA_BYTE, 0, bitmap.length);
+            ImGui.addMcUnicodeGlyph(cp, width, width / 2 + 1, bitmapSeg);
+        }
+    }
+
+    /**
+     * 🔧 Unicode 页位图（旧版 unicode_page_XX.png：每页 256 字符，16×16 格，每格 16×16 像素）。
+     * 26.2 资源可能没有（被 Unihex 取代）→ listResources 为空直接跳过。
+     */
+    private static void loadUnicodePages(final Minecraft mc, final Arena arena) {
+        try {
+            final var manager = mc.getResourceManager();
+            final MemorySegment bitmapSeg = arena.allocate(16 * 32);
+            final byte[] bitmap = new byte[16 * 32];
+            boolean any = false;
+            // ① listResources 枚举（普通目录资源包 / 散列 LinkFS 虚拟目录树都支持）
+            final var pages = manager.listResources("textures/font", id -> id.getPath().contains("unicode_page_"));
+            for (final var entry : pages.entrySet()) {
+                final String path = entry.getKey().getPath();
+                final int us = path.indexOf("unicode_page_");
+                final int ue = path.indexOf('.', us);
+                if (us < 0 || ue < 0) {
+                    continue;
+                }
+                final int page;
+                try {
+                    page = Integer.parseInt(path.substring(us + "unicode_page_".length(), ue), 16);
+                } catch (final NumberFormatException e) {
+                    continue;
+                }
+                final java.awt.image.BufferedImage img;
+                try (java.io.InputStream in = entry.getValue().open()) {
+                    img = javax.imageio.ImageIO.read(in);
+                }
+                if (img != null) {
+                    processUnicodePage(page, img, bitmapSeg, bitmap);
+                    any = true;
+                }
+            }
+            // ② 兜底：listResources 为空时按固定路径 getResource 直查（不依赖目录遍历）
+            if (!any) {
+                for (int page = 0; page < 256; page++) {
+                    final var res = manager.getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft",
+                            String.format(java.util.Locale.ROOT, "textures/font/unicode_page_%02x.png", page)));
+                    if (res.isEmpty()) {
+                        continue;
+                    }
+                    final java.awt.image.BufferedImage img;
+                    try (java.io.InputStream in = res.get().open()) {
+                        img = javax.imageio.ImageIO.read(in);
+                    }
+                    if (img != null) {
+                        processUnicodePage(page, img, bitmapSeg, bitmap);
+                    }
+                }
+            }
+        } catch (final Throwable t) {
+            // 无 unicode 页资源：跳过
+        }
+    }
+
+    /** 解析一页 unicode_page_XX（16×16 格，每格 16×16 像素 → 每非空字符一个 16×32 位图字形）。 */
+    private static void processUnicodePage(final int page, final java.awt.image.BufferedImage img,
+                                           final MemorySegment bitmapSeg, final byte[] bitmap) {
+        final int cellW = Math.max(1, img.getWidth() / 16);
+        final int cellH = Math.max(1, img.getHeight() / 16);
+        for (int idx = 0; idx < 256; idx++) {
+            final int cx = (idx & 15) * cellW;
+            final int cy = (idx >> 4) * cellH;
+            java.util.Arrays.fill(bitmap, (byte) 0);
+            boolean any = false;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    final int sx = cx + Math.min(x * cellW / 16, cellW - 1);
+                    final int sy = cy + Math.min(y * cellH / 16, cellH - 1);
+                    final int a = (img.getRGB(sx, sy) >>> 24) & 0xFF;
+                    if (a > 0) {
+                        bitmap[y * 32 + x] = (byte) 255;
+                        any = true;
+                    }
+                }
+            }
+            if (!any) {
+                continue;
+            }
+            MemorySegment.copy(bitmap, 0, bitmapSeg, ValueLayout.JAVA_BYTE, 0, bitmap.length);
+            ImGui.addMcUnicodeGlyph(page * 256 + idx, 16, 9, bitmapSeg);
         }
     }
 
@@ -227,14 +479,14 @@ public final class MCReImGuiOverlay {
     }
 
     private static void buildUi(final Minecraft mc, final int fbW, final int fbH) {
-        // ---------- Main Window (MCRe) ----------
+        // ---------- MCRe Quick Config ----------
         // 🔧 默认尺寸对齐基岩版开发者窗口（2340x1080 下约 316 x 794）：宽 13.5% 屏宽 / 高 73.5% 屏高
         final float winW = fbW * 0.135f;
         final float winH = fbH * 0.735f;
         ImGui.setNextWindowSize(winW, winH, COND_ONCE);
         ImGui.setNextWindowPos(fbW * 0.037f, fbH * 0.085f, COND_ONCE);
         // 🔧 所有 ImGui 窗口均可自定义大小（去掉 NoResize，恢复右下角 resize 三角）
-        if (ImGui.begin("Main Window (MCRe)", 0)) {
+        if (ImGui.begin("MCRe Quick Config", 0)) {
             // 搜索框（标签 = Search，同基岩版开发者窗口样式）
             ImGui.setNextItemWidth(ImGui.contentRegionAvailX() * 0.62f);
             ImGui.inputText("Search", searchBuf, SEARCH_BUF_SIZE, 0);
@@ -244,7 +496,30 @@ public final class MCReImGuiOverlay {
                 final String query = readString(searchBuf).trim().toLowerCase(Locale.ROOT);
                 if (query.isEmpty() || "player".contains(query)) {
                     if (ImGui.collapsingHeader("Player", 0)) {
-                        ImGui.checkbox("Position Window", positionWindowFlag);
+                        ImGui.checkbox("Teleport Window (快捷传送)", positionWindowFlag);
+
+                        // Player Speed (玩家速度)：abilities.flyingSpeed（0..0.25，默认 0.05），满宽滑块
+                        if (mc.player != null) {
+                            final float curSpeed = mc.player.getAbilities().getFlyingSpeed();
+                            if (curSpeed != lastPlayerSpeedApplied) {
+                                lastPlayerSpeedApplied = curSpeed;
+                                playerSpeedBuf.set(ValueLayout.JAVA_FLOAT, 0, curSpeed);
+                            }
+                            ImGui.setNextItemWidth(ImGui.contentRegionAvailX());
+                            if (ImGui.sliderFloat("Player Speed (玩家速度)", playerSpeedBuf, 0.0f, 0.25f)) {
+                                final float v = playerSpeedBuf.get(ValueLayout.JAVA_FLOAT, 0);
+                                lastPlayerSpeedApplied = v;
+                                applyPlayerSpeed(mc, v);
+                            }
+                        }
+
+                        // Remove Fog (移除雾效)：客户端层不绘制任何雾效（FogRenderer.fogEnabled=false → emptyBuffer）
+                        ImGui.checkbox("Remove Fog (移除雾效)", removeFogFlag);
+                        final boolean removeFog = removeFogFlag.get(ValueLayout.JAVA_INT, 0) != 0;
+                        if (removeFog != lastRemoveFogApplied) {
+                            lastRemoveFogApplied = removeFog;
+                            FogRenderer.setFogEnabled(!removeFog);
+                        }
                     }
                 }
             }
@@ -252,9 +527,20 @@ public final class MCReImGuiOverlay {
         }
         ImGui.end();
 
-        // ---------- Player Position（勾选 Position Window 后显示） ----------
+        // ---------- Player Position（勾选 Teleport Window 后显示） ----------
         if (positionWindowFlag.get(ValueLayout.JAVA_INT, 0) != 0) {
             if (ImGui.begin("Player Position", 0)) {
+                // 🔧 默认横向大小扩大 7 倍：等 ImGui 自动适配完成（AutoFit 2 帧）后取默认宽 × 7，只做一次
+                if (!playerPosWidthExpanded) {
+                    playerPosWidthFrames++;
+                    if (playerPosWidthFrames >= 3) {
+                        final float w = ImGui.getWindowWidth();
+                        if (w > 0.0f) {
+                            ImGui.setWindowSize(w * 7.0f, 0.0f);
+                            playerPosWidthExpanded = true;
+                        }
+                    }
+                }
                 ImGui.inputText("X", xBuf, COORD_BUF_SIZE, 0);
                 ImGui.inputText("Y", yBuf, COORD_BUF_SIZE, 0);
                 ImGui.inputText("Z", zBuf, COORD_BUF_SIZE, 0);
@@ -343,6 +629,27 @@ public final class MCReImGuiOverlay {
     }
 
     // ═════════════════ Teleport（帧架构精确位置） ═════════════════
+
+    /** 应用玩家飞行速度（abilities.flyingSpeed）：客户端本地（移动预测）+ 单人服务端同步包。 */
+    private static void applyPlayerSpeed(final Minecraft mc, final float speed) {
+        if (mc.player == null) {
+            return;
+        }
+        mc.player.getAbilities().setFlyingSpeed(speed);
+        final MinecraftServer server = mc.getSingleplayerServer();
+        if (server != null) {
+            final UUID uuid = mc.player.getUUID();
+            server.execute(() -> {
+                for (final ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                    if (sp.getUUID().equals(uuid)) {
+                        sp.getAbilities().setFlyingSpeed(speed);
+                        sp.onUpdateAbilities();
+                        break;
+                    }
+                }
+            });
+        }
+    }
 
     private static void teleport(final Minecraft mc) {
         final String xs = readString(xBuf).trim();

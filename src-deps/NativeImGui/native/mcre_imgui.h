@@ -61,6 +61,16 @@ void  mcre_imgui_end_child(void);
 int   mcre_imgui_collapsing_header(const char* label, int flags);
 float mcre_imgui_content_region_avail_x(void);
 void  mcre_imgui_set_font_scale(float scale);   /* style.FontScaleMain（全局字体缩放） */
+float mcre_imgui_get_window_width(void);        /* 当前窗口宽（Begin 内调用） */
+void  mcre_imgui_set_window_size(float w, float h); /* 当前窗口尺寸（Begin 内调用；w 或 h <= 0 表示自动） */
+
+/* ---------- Minecraft 原版默认字体（位图 ascii 布局 + advance 表） ---------- */
+/* alpha：位图 alpha 通道（w×h，16×16 格每格 8×8，ascii.png 布局）；advances：256 项 int（每字符 advance 像素，0 = 无字形） */
+void  mcre_imgui_set_mc_font_bitmap(const unsigned char* alpha, int w, int h, const int* advances);
+/* Unicode（Unihex / unifont 或 unicode 页位图）字形：16 行高 × width 列（<=32）位图，每行 32 字节（前 width 列有效，0/255） */
+void  mcre_imgui_add_mc_unicode_glyph(int codepoint, int width, int advance_x, const unsigned char* bitmap_16x32);
+/* 注册 MC 位图字体为默认字体（create 之后、首次 new_frame 之前调用） */
+void  mcre_imgui_use_mc_font(void);
 
 /* ---------- 输入辅助 ---------- */
 int   mcre_imgui_key_from_glfw(int glfw_key);   /* GLFW 键码 → ImGuiKey（0 = 无映射） */

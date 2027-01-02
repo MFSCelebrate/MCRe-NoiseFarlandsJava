@@ -18,7 +18,6 @@
 > 由于该改版使用了特殊的 version.json 用来支持 点对点联机，请你在测试版 Release 或者是 Github Actions 下载该文件并放在和 jar 同目录中
 
 ## 源代码
-
 对于该项目的 Minecraft Java 源码，您需要注意以下几点:
 
 1.  该项目完全使用了 Minecraft Java 的源码，并且 Mojang 完全移除了 26.1+ 的混淆，开放了 Minecraft 的修改
@@ -30,15 +29,6 @@
     - 4. 不公访问：以不公平或不合理的方式允许他人访问我们的内容。
 
 所以，您不得付费售卖、变相卖出该项目的源码，大幅度公开该改版，以及任何违反Minecraft Eula的行为。
-
-3.  该项目作为个人为了学习或开发 Mod 的基础，阅读、修改这些代码，就是官方默许或者鼓励的行为，不构成 [Minecraft Eula](https://www.minecraft.net/zh-hans/eula) 中的“破解”或“非正当访问”。
-
-4.  该改版使用 MCP-Reborn，虽然其协议允许使用它反编译的产物，但最终能做什么，必须遵守 Mojang 的 Minecraft Eula
-
-5.  该改版源码增加了 Minecraft 使用的原生库，均在 [Mojang](https://github.com/Mojang/) 的仓库开源
-
-6.  该改版使用了自实现的 256bit 有/无符号整数与浮点数和数学计算工具，并将Minecraft内部的 version.json 彻底分离到 ModMetadata
-
 ## 技术预览
 
 本改版通过**直接修改 Minecraft 底层**，实现了一些探索边境之地 / 距离现象的工具

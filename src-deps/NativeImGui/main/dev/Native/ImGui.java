@@ -70,6 +70,11 @@ public final class ImGui {
     private static MethodHandle collapsingHeader;
     private static MethodHandle contentRegionAvailX;
     private static MethodHandle setFontScale;
+    private static MethodHandle getWindowWidth;
+    private static MethodHandle setWindowSize;
+    private static MethodHandle setMcFontBitmap;
+    private static MethodHandle useMcFont;
+    private static MethodHandle addMcUnicodeGlyph;
     private static MethodHandle keyFromGlfw;
     private static MethodHandle vulkanInit;
     private static MethodHandle vulkanShutdown;
@@ -170,6 +175,14 @@ public final class ImGui {
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
         contentRegionAvailX = NativeFfm.downcall(lookup, "mcre_imgui_content_region_avail_x", FunctionDescriptor.of(ValueLayout.JAVA_FLOAT));
         setFontScale = NativeFfm.downcall(lookup, "mcre_imgui_set_font_scale", FunctionDescriptor.ofVoid(ValueLayout.JAVA_FLOAT));
+        getWindowWidth = NativeFfm.downcall(lookup, "mcre_imgui_get_window_width", FunctionDescriptor.of(ValueLayout.JAVA_FLOAT));
+        setWindowSize = NativeFfm.downcall(lookup, "mcre_imgui_set_window_size",
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT));
+        setMcFontBitmap = NativeFfm.downcall(lookup, "mcre_imgui_set_mc_font_bitmap",
+                FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+        useMcFont = NativeFfm.downcall(lookup, "mcre_imgui_use_mc_font", FunctionDescriptor.ofVoid());
+        addMcUnicodeGlyph = NativeFfm.downcall(lookup, "mcre_imgui_add_mc_unicode_glyph",
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
         keyFromGlfw = NativeFfm.downcall(lookup, "mcre_imgui_key_from_glfw", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
         vulkanInit = NativeFfm.downcall(lookup, "mcre_imgui_vulkan_init", FunctionDescriptor.of(ValueLayout.JAVA_INT,
                 ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
@@ -477,6 +490,51 @@ public final class ImGui {
     public static void setFontScale(final float scale) {
         try {
             setFontScale.invokeExact(scale);
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** 当前窗口宽（Begin 内调用）。 */
+    public static float getWindowWidth() {
+        try {
+            return (float) getWindowWidth.invokeExact();
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** 当前窗口尺寸（Begin 内调用；w 或 h <= 0 表示自动）。 */
+    public static void setWindowSize(final float w, final float h) {
+        try {
+            setWindowSize.invokeExact(w, h);
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** MC 原版默认字体位图（alpha 通道 w×h，16×16 格每格 8×8）+ 256 项 advance 表（像素）。 */
+    public static void setMcFontBitmap(final MemorySegment alpha, final int w, final int h, final MemorySegment advances) {
+        try {
+            setMcFontBitmap.invokeExact(alpha, w, h, advances);
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** 注册 MC 位图字体为默认字体（create 之后、首次 newFrame 之前调用）。 */
+    public static void useMcFont() {
+        try {
+            useMcFont.invokeExact();
+        } catch (final Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** Unicode（Unihex / unicode 页）字形：16 行 × width 列位图（每行 32 字节，0/255）。 */
+    public static void addMcUnicodeGlyph(final int codepoint, final int width, final int advanceX, final MemorySegment bitmap16x32) {
+        try {
+            addMcUnicodeGlyph.invokeExact(codepoint, width, advanceX, bitmap16x32);
         } catch (final Throwable t) {
             throw new IllegalStateException(t);
         }

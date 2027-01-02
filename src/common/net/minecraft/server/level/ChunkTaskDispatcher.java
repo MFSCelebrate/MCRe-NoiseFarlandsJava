@@ -104,11 +104,23 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
         // → 多个 chunk 的生成任务并行执行。原版：allOf 等批完成 + ConsecutiveExecutor 一次一个 = 全局串行。
         final long lockCenterX = tasksForChunk.chunkPos().x();
         final long lockCenterZ = tasksForChunk.chunkPos().z();
-        GlobalWorldGenExecutors.execute(() -> WorldGenLocks.runLocked(lockCenterX, lockCenterZ, () -> {
-            for (Runnable task : tasksForChunk.tasks()) {
-                task.run();
+        GlobalWorldGenExecutors.execute(() -> {
+            try {
+                WorldGenLocks.runLocked(lockCenterX, lockCenterZ, () -> {
+                    for (Runnable task : tasksForChunk.tasks()) {
+                        try {
+                            task.run();
+                        } catch (Throwable t) {
+                            // 🔧 防御：单个任务抛异常不得中断同批后续任务（原版串行链里异常会吞掉批内后续
+                            //    任务 + 依赖该 chunk 的 future 可能永不完成 → 主线程 managedBlock 永久等待）
+                            LOGGER.error("Chunk generation task failed for {}", tasksForChunk.chunkPos(), t);
+                        }
+                    }
+                });
+            } catch (Throwable t) {
+                LOGGER.error("Chunk generation batch failed for {}", tasksForChunk.chunkPos(), t);
             }
-        }));
+        });
         this.pollTask();
     }
 

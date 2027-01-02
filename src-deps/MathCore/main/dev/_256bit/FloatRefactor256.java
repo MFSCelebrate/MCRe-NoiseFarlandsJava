@@ -194,21 +194,25 @@ public final class FloatRefactor256 implements Comparable<FloatRefactor256> {
         return value;
     }
 
-    /** 从 BigInteger 构造（经 IntRefactor256；超出 256 位补码域按回绕语义，调用方责任）。 */
+    /** 从 BigInteger 构造（任意大小整数精确转二进制浮点：237 位尾数 GRS 舍入，不再经 IntRefactor256 的 256 位回绕）。 */
     public static FloatRefactor256 of(final BigInteger value) {
-        return of(IntRefactor256.of(value));
+        Objects.requireNonNull(value);
+        if (value.signum() == 0) {
+            return ZERO;
+        }
+        final boolean negative = value.signum() < 0;
+        return fromDyadic(negative, toMagnitudeWords(value.abs()), 0L);
     }
 
     /**
-     * 从<b>十进制</b>（{@link java.math.BigDecimal}）构造。
+     * 从<b>十进制</b>（{@link java.math.BigDecimal}）构造——<b>精确十进制 → 二进制（237 位尾数 GRS 最近偶数舍入）</b>。
      *
-     * <p><b>精度边界（重要）</b>：本类是<b>二进制</b>浮点，十进制输入先按 IEEE 754 <b>double</b> 规则舍入
-     * （53 位有效数字），再无损搬进本类的 237 位尾数。
-     * <p>也就是说：<b>十进制超过 53 位有效数字的部分会被舍入</b>（与 double 一致）；
-     * 但一旦进入本类，坐标的<b>后续累加</b>是在 237 位尾数上进行的（不会再有 double 的 ulp 截断）。
+     * <p>🔧 修复（2027-01-01）：旧实现走 {@code of(value.doubleValue())} —— 十进制先按 IEEE 754 <b>double</b>
+     * 规则舍入（53 位有效数字）再搬进 237 位尾数 → 超过 53 位有效数字的十进制输入（例如
+     * {@code /tp 123456789012345678901234567890.5} 或 ImGui 传送框输入的长坐标）被 double 量化。
+     * 现在直接用 BigInteger 精确算术求 237 位尾数（num/den 精确除法 + 余数 GRS 舍入），不再经过 double。
+     *
      * <p>零值按符号返回（{@code -0} → {@link #NEGATIVE_ZERO}）。
-     *
-     * <p>用途：命令输入（{@code /tp} 之类）常是十进制字符串，支持科学记数法 —— 用本入口可直接吃下。
      */
     public static FloatRefactor256 of(final java.math.BigDecimal value) {
         Objects.requireNonNull(value);
@@ -217,8 +221,71 @@ public final class FloatRefactor256 implements Comparable<FloatRefactor256> {
             return ZERO;
         }
 
-        // 十进制 → double（BigDecimal.doubleValue 本身按 double 规则舍入）→ 无损搬进 237 位尾数
-        return of(value.doubleValue());
+        final boolean negative = value.signum() < 0;
+        final java.math.BigDecimal abs = value.abs();
+
+        // 十进制量级早退（避免 10^scale 的巨大幂运算）：|v| < 10^(approxExp10-1..approxExp10)
+        // FloatRefactor256 上限约 10^78913、最小次正规约 10^-78985 → 用保守边界 79000 / -80000
+        final long approxExp10 = (long) abs.precision() - abs.scale();
+        if (approxExp10 > 79000L) {
+            return negative ? NEGATIVE_INFINITY : POSITIVE_INFINITY;
+        }
+        if (approxExp10 < -80000L) {
+            return negative ? NEGATIVE_ZERO : ZERO;
+        }
+
+        final java.math.BigInteger unscaled = abs.unscaledValue();
+        final int scale10 = abs.scale();
+        // 值 = num / den（精确有理数）
+        final java.math.BigInteger num;
+        final java.math.BigInteger den;
+        if (scale10 <= 0) {
+            num = unscaled.multiply(java.math.BigInteger.TEN.pow(-scale10));
+            den = java.math.BigInteger.ONE;
+        } else {
+            num = unscaled;
+            den = java.math.BigInteger.TEN.pow(scale10);
+        }
+
+        // e = floor(log2(num/den))：bitLength 初估 + 精确比较校正
+        int e = num.bitLength() - den.bitLength();
+        while (compareScaled(num, den, e) < 0) {
+            e--;
+        }
+        while (compareScaled(num, den, e + 1) >= 0) {
+            e++;
+        }
+
+        // M = round((num/den) / 2^(e-236))：237 位整数，最近偶数（GRS）
+        final int shift = 236 - e;
+        final java.math.BigInteger mNum = shift >= 0 ? num.shiftLeft(shift) : num;
+        final java.math.BigInteger mDen = shift >= 0 ? den : den.shiftLeft(-shift);
+        java.math.BigInteger q = mNum.divide(mDen);
+        final java.math.BigInteger r = mNum.subtract(q.multiply(mDen));
+        final int cmp = r.shiftLeft(1).compareTo(mDen);
+        if (cmp > 0 || (cmp == 0 && q.testBit(0))) {
+            q = q.add(java.math.BigInteger.ONE);
+        }
+        return fromDyadic(negative, toMagnitudeWords(q), (long) e - 236L);
+    }
+
+    /** 比较 num 与 den × 2^shift（shift 可负）：返回 -1/0/1。 */
+    private static int compareScaled(final java.math.BigInteger num, final java.math.BigInteger den, final int shift) {
+        if (shift >= 0) {
+            return num.compareTo(den.shiftLeft(shift));
+        }
+        return num.shiftLeft(-shift).compareTo(den);
+    }
+
+    /** 无符号 BigInteger → 低组前的 long[]（fromDyadic 的幅值格式）。 */
+    private static long[] toMagnitudeWords(final java.math.BigInteger value) {
+        final int bitLength = value.bitLength();
+        final int words = Math.max(1, (bitLength + 63) >>> 6);
+        final long[] out = new long[words];
+        for (int i = 0; i < words; i++) {
+            out[i] = value.shiftRight(i << 6).longValue();
+        }
+        return out;
     }
 
     /**

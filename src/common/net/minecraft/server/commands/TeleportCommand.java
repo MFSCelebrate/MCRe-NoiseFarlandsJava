@@ -208,10 +208,11 @@ public class TeleportCommand {
          if (entity instanceof net.minecraft.server.level.ServerPlayer sp) {
             // 🔧 MCRe「高精度位置」：玩家走精确通道（落点精确搬进 237 位尾数，后续累加不再被 ulp 截断）
             if (sp.getPrecisePosition() != null) {
+               // 🔧 精确十进制直转（2027-01-01）：不再经 doubleValue()（53 位舍入）——FloatRefactor256.of(BigDecimal) 已精确
                sp.teleportToExact(source.getLevel(),
-                  dev._256bit.FloatRefactor256.of(dx),
-                  dev._256bit.FloatRefactor256.of(dy),
-                  dev._256bit.FloatRefactor256.of(dz),
+                  dev._256bit.FloatRefactor256.of(x),
+                  dev._256bit.FloatRefactor256.of(y),
+                  dev._256bit.FloatRefactor256.of(z),
                   java.util.Set.of(), sp.getYRot(), sp.getXRot(), true);
             } else {
                sp.teleportTo(dx, dy, dz);

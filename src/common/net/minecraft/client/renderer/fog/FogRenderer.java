@@ -166,6 +166,11 @@ public class FogRenderer implements AutoCloseable {
         return fogEnabled = !fogEnabled;
     }
 
+    /** 🔧 MCRe：显式设置雾效开关（ImGui「Remove Fog (移除雾效)」用；fogEnabled=false 时所有 pass 用 emptyBuffer → 无雾）。 */
+    public static void setFogEnabled(final boolean enabled) {
+        fogEnabled = enabled;
+    }
+
     public FogData setupFog(
         final Camera camera, final int renderDistanceInChunks, final DeltaTracker deltaTracker, final float darkenWorldAmount, final ClientLevel level
     ) {

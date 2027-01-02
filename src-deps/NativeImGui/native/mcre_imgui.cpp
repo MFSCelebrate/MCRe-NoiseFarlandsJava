@@ -3,7 +3,12 @@
 
 #include "mcre_imgui.h"
 
+#include <string.h>
+#include <vector>
+#include <unordered_map>
+
 #include "imgui.h"
+#include "imgui_internal.h"   // 🔧 MC 位图字体自定义 ImFontLoader（ImFontAtlasPackAddRect / ImFontAtlasBakedSetFontGlyphBitmap）
 #include "backends/imgui_impl_opengl3.h"
 // 只取声明（imgl3wInit2 等）——实现（IMGL3W_IMPL）在 imgui_impl_opengl3.cpp 里
 #include "backends/imgui_impl_opengl3_loader.h"
@@ -27,6 +32,146 @@ namespace {
     MCRE_PFN_vkCmdBeginRendering g_vk_cmd_begin_rendering = nullptr;
     MCRE_PFN_vkCmdEndRendering g_vk_cmd_end_rendering = nullptr;
 #endif
+
+    // ═══════════ MC 原版默认字体（位图 ascii 布局 + advance 表）自定义 ImFontLoader ═══════════
+    // MC 位图字体：16×16 格，每格 8×8 像素（ascii.png 布局，字符 c 的格子 = (c & 15, c >> 4)）；
+    // 字形高 8、ascent 7（default.json 的 height=8 / ascent=7）；advance 由 Java 侧从 MC Font 读出（像素）。
+    unsigned char g_mc_font_bitmap[256 * 256];
+    int   g_mc_font_w = 0;
+    int   g_mc_font_h = 0;
+    int   g_mc_font_advance[256];
+    float g_mc_font_base_size = 8.0f;
+    float g_mc_font_ascent = 7.0f;
+    bool  g_mc_font_ready = false;
+    ImFontLoader g_mc_font_loader;
+
+    // Unicode（Unihex / unifont 或 unicode 页位图）字形：16 行高 × width 列（<=32）位图，每行 32 字节（0/255）
+    struct McUniGlyph {
+        int codepoint;
+        int width;
+        int advance_x;
+        unsigned char bitmap[16 * 32];
+    };
+    std::vector<McUniGlyph> g_mc_uni_glyphs;
+    std::unordered_map<int, int> g_mc_uni_index;
+
+    bool McFont_SrcInit(ImFontAtlas*, ImFontConfig*) { return true; }
+
+    int McFont_GetGlyphIndex(ImFontAtlas*, ImFontConfig*, ImWchar codepoint) {
+        if (codepoint < 256 && g_mc_font_advance[codepoint] > 0) {
+            return (int)codepoint;
+        }
+        if (g_mc_uni_index.find((int)codepoint) != g_mc_uni_index.end()) {
+            return (int)codepoint;
+        }
+        return 0;
+    }
+
+    bool McFont_ContainsGlyph(ImFontAtlas*, ImFontConfig*, int glyph_index) {
+        if (glyph_index > 0 && glyph_index < 256 && g_mc_font_advance[glyph_index] > 0) {
+            return true;
+        }
+        return g_mc_uni_index.find(glyph_index) != g_mc_uni_index.end();
+    }
+
+    bool McFont_BakedInit(ImFontAtlas*, ImFontConfig*, ImFontBaked* baked, void*) {
+        const float scale = baked->Size / g_mc_font_base_size;
+        baked->Ascent = g_mc_font_ascent * scale;
+        baked->Descent = -(g_mc_font_base_size - g_mc_font_ascent) * scale;
+        return true;
+    }
+
+    bool McFont_LoadGlyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked* baked, void*, int glyph_index,
+                          ImFontGlyph* out_glyph, float* out_advance_x) {
+        const bool ascii = glyph_index > 0 && glyph_index < 256 && g_mc_font_advance[glyph_index] > 0
+                           && g_mc_font_w > 0 && g_mc_font_h > 0;
+        if (!ascii) {
+            // Unicode（Unihex / unicode 页）：16 行 × width 列位图 → 显示 /2（MC 的 oversample 2：16px 位图显示为 8px 高）
+            auto it = g_mc_uni_index.find(glyph_index);
+            if (it == g_mc_uni_index.end()) {
+                return false;
+            }
+            const McUniGlyph& ug = g_mc_uni_glyphs[it->second];
+            const float scale = baked->Size / g_mc_font_base_size;
+            if (out_advance_x != NULL) {
+                *out_advance_x = (float)ug.advance_x * scale;
+                return true;
+            }
+            const int w = ImMax(1, (int)((ug.width / 2.0f) * scale + 0.5f));
+            const int h = ImMax(1, (int)(g_mc_font_base_size * scale + 0.5f));
+            ImFontAtlasRectId pack_id = ImFontAtlasPackAddRect(atlas, w, h);
+            if (pack_id == ImFontAtlasRectId_Invalid) {
+                return false;
+            }
+            ImTextureRect* r = ImFontAtlasPackGetRect(atlas, pack_id);
+            ImFontAtlasBuilder* builder = atlas->Builder;
+            builder->TempBuffer.resize(w * h);
+            unsigned char* pixels = builder->TempBuffer.Data;
+            for (int y = 0; y < h; y++) {
+                int sy = (int)((y + 0.5f) * 16.0f / (float)h);
+                if (sy > 15) sy = 15;
+                for (int x = 0; x < w; x++) {
+                    int sx = (int)((x + 0.5f) * (float)ug.width / (float)w);
+                    if (sx >= ug.width) sx = ug.width - 1;
+                    pixels[y * w + x] = ug.bitmap[sy * 32 + sx];
+                }
+            }
+            out_glyph->AdvanceX = (float)ug.advance_x * scale;
+            out_glyph->X0 = 0.0f;
+            out_glyph->Y0 = -g_mc_font_ascent * scale;
+            out_glyph->X1 = (float)w;
+            out_glyph->Y1 = out_glyph->Y0 + (float)h;
+            out_glyph->Visible = true;
+            out_glyph->PackId = pack_id;
+            ImFontAtlasBakedSetFontGlyphBitmap(atlas, baked, src, out_glyph, r, pixels, ImTextureFormat_Alpha8, w);
+            return true;
+        }
+        const int adv = g_mc_font_advance[glyph_index];
+        if (adv <= 0) {
+            return false;
+        }
+        const float scale = baked->Size / g_mc_font_base_size;
+        if (out_advance_x != NULL) {
+            *out_advance_x = (float)adv * scale;
+            return true;
+        }
+        const int cell_x = (glyph_index & 15) * 8;
+        const int cell_y = (glyph_index >> 4) * 8;
+        const int w = ImMax(1, (int)(8.0f * scale + 0.5f));
+        const int h = ImMax(1, (int)(g_mc_font_base_size * scale + 0.5f));
+        ImFontAtlasRectId pack_id = ImFontAtlasPackAddRect(atlas, w, h);
+        if (pack_id == ImFontAtlasRectId_Invalid) {
+            return false;
+        }
+        ImTextureRect* r = ImFontAtlasPackGetRect(atlas, pack_id);
+        ImFontAtlasBuilder* builder = atlas->Builder;
+        builder->TempBuffer.resize(w * h);
+        unsigned char* pixels = builder->TempBuffer.Data;
+        for (int y = 0; y < h; y++) {
+            int sy = (int)((y + 0.5f) * 8.0f / (float)h);
+            if (sy > 7) sy = 7;
+            for (int x = 0; x < w; x++) {
+                int sx = (int)((x + 0.5f) * 8.0f / (float)w);
+                if (sx > 7) sx = 7;
+                const int px = cell_x + sx;
+                const int py = cell_y + sy;
+                unsigned char a = 0;
+                if (px < g_mc_font_w && py < g_mc_font_h) {
+                    a = g_mc_font_bitmap[py * g_mc_font_w + px];
+                }
+                pixels[y * w + x] = a;
+            }
+        }
+        out_glyph->AdvanceX = (float)adv * scale;
+        out_glyph->X0 = 0.0f;
+        out_glyph->Y0 = -g_mc_font_ascent * scale;
+        out_glyph->X1 = (float)w;
+        out_glyph->Y1 = out_glyph->Y0 + (float)h;
+        out_glyph->Visible = true;
+        out_glyph->PackId = pack_id;
+        ImFontAtlasBakedSetFontGlyphBitmap(atlas, baked, src, out_glyph, r, pixels, ImTextureFormat_Alpha8, w);
+        return true;
+    }
 }
 
 extern "C" {
@@ -303,6 +448,72 @@ float mcre_imgui_content_region_avail_x(void) {
 void mcre_imgui_set_font_scale(float scale) {
     if (g_created && scale > 0.0f) {
         ImGui::GetStyle().FontScaleMain = scale;
+    }
+}
+
+float mcre_imgui_get_window_width(void) {
+    if (!g_created) {
+        return 0.0f;
+    }
+    return ImGui::GetWindowSize().x;
+}
+
+void mcre_imgui_set_window_size(float w, float h) {
+    if (!g_created) {
+        return;
+    }
+    ImGui::SetWindowSize(ImVec2(w, h), 0);
+}
+
+/* ---------- MC 原版默认字体（位图 ascii 布局 + advance 表） ---------- */
+
+void mcre_imgui_set_mc_font_bitmap(const unsigned char* alpha, int w, int h, const int* advances) {
+    if (alpha == nullptr || advances == nullptr || w <= 0 || h <= 0 || w > 256 || h > 256) {
+        return;
+    }
+    memcpy(g_mc_font_bitmap, alpha, (size_t)w * (size_t)h);
+    g_mc_font_w = w;
+    g_mc_font_h = h;
+    memcpy(g_mc_font_advance, advances, sizeof(g_mc_font_advance));
+    g_mc_font_ready = true;
+}
+
+void mcre_imgui_add_mc_unicode_glyph(int codepoint, int width, int advance_x, const unsigned char* bitmap_16x32) {
+    if (codepoint < 0 || width <= 0 || width > 32 || bitmap_16x32 == nullptr) {
+        return;
+    }
+    McUniGlyph g;
+    g.codepoint = codepoint;
+    g.width = width;
+    g.advance_x = advance_x;
+    memset(g.bitmap, 0, sizeof(g.bitmap));
+    memcpy(g.bitmap, bitmap_16x32, sizeof(g.bitmap));
+    g_mc_uni_index[codepoint] = (int)g_mc_uni_glyphs.size();
+    g_mc_uni_glyphs.push_back(g);
+}
+
+void mcre_imgui_use_mc_font(void) {
+    if (!g_created || !g_mc_font_ready) {
+        return;
+    }
+    ImGuiIO& io = ImGui::GetIO();
+    g_mc_font_loader.Name = "mcre_mc_bitmap";
+    g_mc_font_loader.FontSrcInit = McFont_SrcInit;
+    g_mc_font_loader.FontSrcDestroy = NULL;
+    g_mc_font_loader.FontSrcGetGlyphIndexFromCodepoint = McFont_GetGlyphIndex;
+    g_mc_font_loader.FontSrcContainsGlyph = McFont_ContainsGlyph;
+    g_mc_font_loader.FontBakedInit = McFont_BakedInit;
+    g_mc_font_loader.FontBakedDestroy = NULL;
+    g_mc_font_loader.FontBakedLoadGlyph = McFont_LoadGlyph;
+    g_mc_font_loader.FontBakedSrcLoaderDataSize = 0;
+    ImFontConfig cfg;
+    cfg.FontLoader = &g_mc_font_loader;
+    cfg.SizePixels = g_mc_font_base_size;
+    cfg.PixelSnapH = true;
+    ImFormatString(cfg.Name, IM_ARRAYSIZE(cfg.Name), "Minecraft Default");
+    ImFont* font = io.Fonts->AddFont(&cfg);
+    if (font != NULL) {
+        io.FontDefault = font;
     }
 }
 

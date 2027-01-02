@@ -18,7 +18,6 @@
 > Because this mod uses a special `version.json` to support peer-to-peer multiplayer, please download this file from the beta Release or GitHub Actions and place it in the same directory as the jar.
 
 ## Source Code
-
 For this project's Minecraft Java source code, you need to pay attention to the following:
 
 1.  This project fully uses Minecraft Java's source code, and Mojang has completely removed obfuscation starting from 26.1+, opening up Minecraft modifications.
@@ -30,15 +29,6 @@ For this project's Minecraft Java source code, you need to pay attention to the 
     - 4. Unfair access: allowing others to access our content in an unfair or unreasonable way.
 
 Therefore, you must not sell for money, indirectly sell, mass-publicize this project's source code, publicly distribute this mod on a large scale, or commit any act that violates the Minecraft EULA.
-
-3.  As a foundation for individuals learning or developing mods, reading and modifying this code is behavior tacitly permitted or encouraged by the official rules, and does not constitute "cracking" or "unauthorized access" under the [Minecraft EULA](https://www.minecraft.net/en-us/eula).
-
-4.  This mod uses MCP-Reborn. Although its license allows the use of its decompiled output, what you can ultimately do with it must comply with Mojang's Minecraft EULA.
-
-5.  This mod's source code adds native libraries used by Minecraft, all of which are open-sourced in [Mojang](https://github.com/Mojang/) repositories.
-
-6.  This mod uses self-implemented 256-bit signed/unsigned integers, floating-point numbers, and mathematical calculation tools, and completely separates Minecraft's internal `version.json` into `ModMetadata`.
-
 ## Technical Preview
 
 This mod implements some tools for exploring the Far Lands / distance phenomena by **directly modifying Minecraft's internals**.

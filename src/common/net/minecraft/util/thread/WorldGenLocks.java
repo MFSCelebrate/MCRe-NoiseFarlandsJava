@@ -16,14 +16,23 @@ import test.DebugAssertions.OwnerThreadAssertion;
  */
 public class WorldGenLocks {
     private static final int LOCK_RADIUS = 2;
-    private static final ConcurrentMap<Long, ReentrantLock> LOCKS = new ConcurrentHashMap<>();
+
+    /**
+     * 🔧 锁键修复（2027-01-01）：旧键 (chunkX << 32) | (chunkZ & 0xFFFFFFFFL) 在 |chunkX| >= 2^31 区块
+     * （宽坐标 ≥ 2^35 格）时高位截断 → 不同 chunk 撞同一把锁 → 各线程按「逻辑坐标排序」拿锁但实际锁对象
+     * 被碰撞重排 → 锁顺序不再全局一致 → 偶发死锁（worldgen 线程全卡 → 主线程等区块 managedBlock 永久等待
+     * → 服务端线程停摆）。改用值语义 record 键（long 全精度），碰撞根除。
+     */
+    private record Coord(long x, long z) {
+    }
+
+    private static final ConcurrentMap<Coord, ReentrantLock> LOCKS = new ConcurrentHashMap<>();
 
     private WorldGenLocks() {
     }
 
     private static ReentrantLock lockFor(final long chunkX, final long chunkZ) {
-        // 区块坐标在 int 范围内（±1.87 亿 < 2^31），组合键安全
-        return LOCKS.computeIfAbsent((chunkX << 32) | (chunkZ & 0xFFFFFFFFL), key -> new ReentrantLock());
+        return LOCKS.computeIfAbsent(new Coord(chunkX, chunkZ), key -> new ReentrantLock());
     }
 
     public static void runLocked(final long centerX, final long centerZ, final Runnable task) {
