@@ -52,8 +52,10 @@ public class RandomPos {
         }
 
         BlockPos.MutableBlockPos onGroundPos = pos.mutable().move(Direction.UP);
+        // 🔧 MCRe 超高世界防护：上扫钳制到 +MAX_BLOCK_SCAN（maxY 可为 21 亿）
+        final int scanTop = (int)Math.min((long)maxY, (long)pos.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
 
-        while (onGroundPos.getY() <= maxY && solidityTester.test(onGroundPos)) {
+        while (onGroundPos.getY() <= scanTop && solidityTester.test(onGroundPos)) {
             onGroundPos.move(Direction.UP);
         }
 
@@ -71,14 +73,16 @@ public class RandomPos {
         }
 
         BlockPos.MutableBlockPos mutablePos = pos.mutable().move(Direction.UP);
+        // 🔧 MCRe 超高世界防护：上扫钳制到 +MAX_BLOCK_SCAN（maxY 可为 21 亿）
+        final int scanTop = (int)Math.min((long)maxY, (long)pos.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
 
-        while (mutablePos.getY() <= maxY && solidityTester.test(mutablePos)) {
+        while (mutablePos.getY() <= scanTop && solidityTester.test(mutablePos)) {
             mutablePos.move(Direction.UP);
         }
 
         int firstNonSolidY = mutablePos.getY();
 
-        while (mutablePos.getY() <= maxY && mutablePos.getY() - firstNonSolidY < aboveSolidAmount) {
+        while (mutablePos.getY() <= scanTop && mutablePos.getY() - firstNonSolidY < aboveSolidAmount) {
             mutablePos.move(Direction.UP);
             if (solidityTester.test(mutablePos)) {
                 mutablePos.move(Direction.DOWN);

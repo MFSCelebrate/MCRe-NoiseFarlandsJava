@@ -226,8 +226,10 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
          return blockState == null ? Blocks.AIR.defaultBlockState() : blockState;
       } else {
          try {
-            int sectionIndex = this.getSectionIndex(y);
-            LevelChunkSection currentSection = this.getSection(sectionIndex);
+            // 🔧 MCRe 窗口化修复：读路径**不物化** section——原 getSection(index) 在窗口外会 new LevelChunkSection
+            //   塞进 allSections（高 Y 每次读取建一个空段 → 内存无限增长 + allSections 遍历越来越慢）；
+            //   直查 allSections（getSectionAt 只读），缺段 = 空气（与原语义一致）。
+            LevelChunkSection currentSection = this.getSectionAt(SectionPos.blockToSectionCoord(y));
             if (currentSection != null && !currentSection.hasOnlyAir()) {
                short local = SectionPos.sectionRelativePos(pos);
                return currentSection.getBlockState(SectionPos.sectionRelativeX(local), SectionPos.sectionRelativeY(local), SectionPos.sectionRelativeZ(local));
@@ -259,8 +261,8 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
 
    private FluidState getFluidState(final int x, final int y, final int z, final @Nullable BlockPos absolutePos) {
       try {
-         int sectionIndex = this.getSectionIndex(y);
-         LevelChunkSection currentSection = this.getSection(sectionIndex);
+         // 🔧 MCRe 窗口化修复：读路径不物化 section（同 getBlockState——getSectionAt 只读，缺段 = 空流体）
+         LevelChunkSection currentSection = this.getSectionAt(SectionPos.blockToSectionCoord(y));
          return currentSection != null && !currentSection.hasOnlyAir()
             ? currentSection.getFluidState(x & 15, y & 15, z & 15)
             : Fluids.EMPTY.defaultFluidState();

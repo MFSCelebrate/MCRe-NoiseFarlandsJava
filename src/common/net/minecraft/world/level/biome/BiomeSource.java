@@ -94,7 +94,11 @@ public abstract class BiomeSource implements BiomeResolver {
         }
 
         int sampleRadius = Math.floorDiv(searchRadius, sampleResolutionHorizontal);
-        int[] sampleYs = Mth.outFromOrigin(origin.getY(), level.getMinY() + 1, level.getMaxY() + 1, sampleResolutionVertical).toArray();
+        // 🔧 MCRe 超高世界防护：垂直采样范围钳制到 origin ±MAX_BLOCK_SCAN——
+        //    原版扫整个世界高度（2.1e9 / 64 ≈ 3350 万项 → int[134MB] → OOM）
+        final int sampleMinY = (int)Math.max((long)level.getMinY() + 1L, (long)origin.getY() - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
+        final int sampleMaxY = (int)Math.min((long)level.getMaxY() + 1L, (long)origin.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
+        int[] sampleYs = Mth.outFromOrigin(origin.getY(), sampleMinY, sampleMaxY, sampleResolutionVertical).toArray();
 
         for (BlockPos.MutableBlockPos sampleColumn : BlockPos.spiralAround(BlockPos.ZERO, sampleRadius, Direction.EAST, Direction.SOUTH)) {
             int blockX = origin.getX() + sampleColumn.getX() * sampleResolutionHorizontal;

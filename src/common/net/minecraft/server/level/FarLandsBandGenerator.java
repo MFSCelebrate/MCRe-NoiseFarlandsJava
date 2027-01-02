@@ -69,7 +69,9 @@ public final class FarLandsBandGenerator {
     public static final int VERTICAL_SIMULATION_DISTANCE = 17;
 
     /** 每 tick 最多提交的带任务数（限流，避免一次性提交海量异步任务）。 */
-    private static final int MAX_TASKS_PER_TICK = 2;
+    // 🔧 MCRe 分带性能修复：2 → 8（每个带任务本身很重，2/tick 时 81 区块的带要 41 tick 才提交完；
+    //    8/tick 提交 81 区块只需 ~10 tick；实际并发由后台池线程数兜底）
+    private static final int MAX_TASKS_PER_TICK = 8;
 
     /** 触发半径（chunk，相对玩家所在 chunk）。 */
     private static final int CHUNK_RADIUS = 4;
@@ -135,7 +137,11 @@ public final class FarLandsBandGenerator {
             // 🔧 MCRe 修复（NegativeArraySizeException -1/-3/-5/-7）：带窗口钳制到生成域内（见 genMinSectionY 注释）。
             // 域外（维度上/下方虚空）没有可生成地形，此前提交必然在 NoiseChunk 构造期崩溃且永不标记 → 无限重试刷屏。
             final int bandMin = Math.max(playerSectionY - VERTICAL_SIMULATION_DISTANCE, this.genMinSectionY);
-            final int bandMax = Math.min(playerSectionY + VERTICAL_SIMULATION_DISTANCE, this.genMaxSectionY);
+            // 🔧 MCRe 分带性能修复：带上沿 17 → 16（与显示窗口 [c-17, c+16] 完全对齐）——
+            //    新建区块的窗口被锚定到玩家 sectionY（ChunkMap.createEmptyChunk）后，NOISE 阶段会
+            //    markBandGenerated 整个窗口；带对齐后 isBandGenerated 直接命中 → 新区块零带任务
+            //    （原来多出 c+17 一段 → 每 chunk 还要跑一次 1 段带任务 + 整包重发）
+            final int bandMax = Math.min(playerSectionY + VERTICAL_SIMULATION_DISTANCE - 1, this.genMaxSectionY);
             if (bandMin > bandMax) {
                 // 玩家在生成域外的虚空（如飞出 PE 0.6.1 管线世界的 0..128 顶）：无带可生成
                 continue;

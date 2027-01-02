@@ -124,7 +124,10 @@ public class SurfaceSystem {
             int waterHeight = Integer.MIN_VALUE;
             int nextCeilingStoneY = Integer.MAX_VALUE;
             // 🔧 MCRe：钳制列扫描下界（超高世界下 vanilla 会一路扫到世界底）
-            int endY = Math.max(protoChunk.getMinY(), height - FarLandsYScan.MAX_BLOCK_SCAN);
+            // 🔧 MCRe 分带性能修复：分带窗口下用「生成域底」（带底）而非世界底——带只有 544 格高，
+            //    原 max(世界 minY, height-2048) 会白扫 2048 格 × 256 列 ≈ 52 万次 getBlockState / 每个带任务
+            final int genMinY = protoChunk.getHeightAccessorForGeneration().getMinY();
+            int endY = Math.max(genMinY, height - FarLandsYScan.MAX_BLOCK_SCAN);
 
             for (int y = height; y >= endY; y--) {
                BlockState old = column.getBlock(y);
@@ -207,7 +210,7 @@ public class SurfaceSystem {
       return Optional.ofNullable(state);
    }
 
-   private void erodedBadlandsExtension(final BlockColumn column, final long blockX, final long blockZ, final int height, final LevelHeightAccessor protoChunk) {
+   private void erodedBadlandsExtension(final BlockColumn column, final long blockX, final long blockZ, final int height, final ChunkAccess protoChunk) {
       double pillarNoiseScale = 0.2;
       double erodedX = WorldReposition.repositionSurface(blockX, Direction.Axis.X);
       double erodedZ = WorldReposition.repositionSurface(blockZ, Direction.Axis.Z);
@@ -222,8 +225,8 @@ public class SurfaceSystem {
          double extensionTop = 64.0 + Math.min(pillarBuffer * pillarBuffer * 2.5, Math.ceil(pillarFloor * 50.0) + 24.0);
          int startY = Mth.floor(extensionTop);
          if (height <= startY) {
-            // 🔧 MCRe：钳制恶地柱扫描下界
-            int badlandsScanBottom = Math.max(protoChunk.getMinY(), startY - FarLandsYScan.MAX_BLOCK_SCAN);
+            // 🔧 MCRe：钳制恶地柱扫描下界（分带窗口下用生成域底，同主循环）
+            int badlandsScanBottom = Math.max(protoChunk.getHeightAccessorForGeneration().getMinY(), startY - FarLandsYScan.MAX_BLOCK_SCAN);
 
             for (int y = startY; y >= badlandsScanBottom; y--) {
                BlockState oldState = column.getBlock(y);

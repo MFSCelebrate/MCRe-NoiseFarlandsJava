@@ -125,15 +125,17 @@ public class MapItem extends Item {
                                             blockPos.set(averagingAreaMinX + averagingAreaDeltaX, 0, averagingAreaMinZ + averagingAreaDeltaZ);
                                             int columnY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, blockPos.getX(), blockPos.getZ()) + 1;
                                             BlockState state;
+                                            // 🔧 MCRe 超高世界防护：下扫钳制到 -MAX_BLOCK_SCAN（原版扫到 getMinY() 可迭代 21 亿次）
+                                            final int mapScanBottom = (int)Math.max((long)level.getMinY(), (long)columnY - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
                                             if (columnY <= level.getMinY()) {
                                                 state = Blocks.BEDROCK.defaultBlockState();
                                             } else {
                                                 do {
                                                     blockPos.setY(--columnY);
                                                     state = chunk.getBlockState(blockPos);
-                                                } while (state.getMapColor(level, blockPos) == MapColor.NONE && columnY > level.getMinY());
+                                                } while (state.getMapColor(level, blockPos) == MapColor.NONE && columnY > mapScanBottom);
 
-                                                if (columnY > level.getMinY() && !state.getFluidState().isEmpty()) {
+                                                if (columnY > mapScanBottom && !state.getFluidState().isEmpty()) {
                                                     int solidY = columnY - 1;
                                                     belowPos.set(blockPos);
 
@@ -142,7 +144,7 @@ public class MapItem extends Item {
                                                         belowPos.setY(solidY--);
                                                         belowBlock = chunk.getBlockState(belowPos);
                                                         waterDepth++;
-                                                    } while (solidY > level.getMinY() && !belowBlock.getFluidState().isEmpty());
+                                                    } while (solidY > mapScanBottom && !belowBlock.getFluidState().isEmpty());
 
                                                     state = this.getCorrectStateForFluidBlock(level, state, blockPos);
                                                 }

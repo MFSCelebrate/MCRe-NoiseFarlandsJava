@@ -125,6 +125,15 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
    }
 
    void refreshSources(final ChunkPos pos, final ChunkSkyLightSources sources) {
+      this.refreshSources(pos, sources, Integer.MIN_VALUE, Integer.MAX_VALUE);
+   }
+
+   /**
+    * 🔧 MCRe 分带生成性能修复：只刷新 [minSectionY, maxSectionY] 内的光照层。
+    * <p>原版 refreshSources 扫整列所有光照层（底世界 34 段 + 分带 34 段 = 68 段 × 4096 = 27.8 万次操作 / 每个带任务）——
+    * 分带只新增带内段，带外段光照此前已算好，无需重刷。
+    */
+   void refreshSources(final ChunkPos pos, final ChunkSkyLightSources sources, final int minSectionY, final int maxSectionY) {
       SectionPos column = SectionPos.of(pos, 0);
       BlockPos origin = column.origin();
       int[] neighborSourceYs = new int[16 * 16];
@@ -136,6 +145,9 @@ public final class SkyLightEngine extends LightEngine<SkyLightSectionStorage.Sky
 
       // 新建的层可能原本是 0 或 15，不能遇到与目标相等的一格就停止。
       for (int sectionY : this.storage.sectionYs(column)) {
+         if (sectionY < minSectionY || sectionY > maxSectionY) {
+            continue;
+         }
          DataLayer layer = this.storage.getDataLayer(column.withY(sectionY), true);
          int firstY = SectionPos.sectionToBlockCoord(sectionY);
          for (int z = 0; z < 16; z++) {

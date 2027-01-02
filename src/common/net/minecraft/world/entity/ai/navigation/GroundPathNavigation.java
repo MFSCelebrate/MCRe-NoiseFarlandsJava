@@ -55,20 +55,24 @@ public class GroundPathNavigation extends PathNavigation {
    }
 
    private BlockPos findSurfacePosition(final LevelChunk chunk, BlockPos pos, final int reachRange) {
+      // 🔧 MCRe 超高世界防护：下扫/上扫钳制到 ±FarLandsYScan.MAX_BLOCK_SCAN——
+      //    高 Y 虚空列（分带窗口与世界底之间全是空气）原版会一路扫到 getMinY()（2.5e7 次 → 卡死）
+      final int scanBottom = (int)Math.max((long)this.level.getMinY(), (long)pos.getY() - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
+      final int scanTop = (int)Math.min((long)this.level.getMaxY(), (long)pos.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
       if (chunk.getBlockState(pos).isAir()) {
          BlockPos.MutableBlockPos columnPos = pos.mutable().move(Direction.DOWN);
 
-         while (columnPos.getY() >= this.level.getMinY() && chunk.getBlockState(columnPos).isAir()) {
+         while (columnPos.getY() >= scanBottom && chunk.getBlockState(columnPos).isAir()) {
             columnPos.move(Direction.DOWN);
          }
 
-         if (columnPos.getY() >= this.level.getMinY()) {
+         if (columnPos.getY() >= scanBottom) {
             return columnPos.above();
          }
 
          columnPos.setY(pos.getY() + 1);
 
-         while (columnPos.getY() <= this.level.getMaxY() && chunk.getBlockState(columnPos).isAir()) {
+         while (columnPos.getY() <= scanTop && chunk.getBlockState(columnPos).isAir()) {
             columnPos.move(Direction.UP);
          }
 
@@ -81,7 +85,7 @@ public class GroundPathNavigation extends PathNavigation {
 
       BlockPos.MutableBlockPos columnPos = pos.mutable().move(Direction.UP);
 
-      while (columnPos.getY() <= this.level.getMaxY() && chunk.getBlockState(columnPos).isSolid()) {
+      while (columnPos.getY() <= scanTop && chunk.getBlockState(columnPos).isSolid()) {
          columnPos.move(Direction.UP);
       }
 

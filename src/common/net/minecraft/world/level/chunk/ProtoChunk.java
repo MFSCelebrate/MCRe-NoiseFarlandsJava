@@ -97,9 +97,10 @@ public class ProtoChunk extends ChunkAccess {
             return Blocks.VOID_AIR.defaultBlockState();
         }
 
-        LevelChunkSection section = this.getSection(this.getSectionIndex(y));
+        // 🔧 MCRe 窗口化修复：读路径不物化 section（getSectionAt 只读，缺段 = 空气）
+        LevelChunkSection section = this.getSectionAt(SectionPos.blockToSectionCoord(y));
         // 🔧 256bit：只需区块内局部坐标 ⇒ 用 long 取模（绝对坐标超 int 时依然正确）
-        return section.hasOnlyAir()
+        return section == null || section.hasOnlyAir()
             ? Blocks.AIR.defaultBlockState()
             : section.getBlockState((int)(pos.getXAsLong() & 15L), y & 15, (int)(pos.getZAsLong() & 15L));
     }
@@ -111,9 +112,10 @@ public class ProtoChunk extends ChunkAccess {
             return Fluids.EMPTY.defaultFluidState();
         }
 
-        LevelChunkSection section = this.getSection(this.getSectionIndex(y));
+        // 🔧 MCRe 窗口化修复：读路径不物化 section（getSectionAt 只读，缺段 = 空流体）
+        LevelChunkSection section = this.getSectionAt(SectionPos.blockToSectionCoord(y));
         // 🔧 256bit：只需区块内局部坐标 ⇒ 用 long 取模
-        return section.hasOnlyAir()
+        return section == null || section.hasOnlyAir()
             ? Fluids.EMPTY.defaultFluidState()
             : section.getFluidState((int)(pos.getXAsLong() & 15L), y & 15, (int)(pos.getZAsLong() & 15L));
     }

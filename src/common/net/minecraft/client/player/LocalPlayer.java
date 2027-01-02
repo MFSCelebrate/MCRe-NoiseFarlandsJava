@@ -756,7 +756,9 @@ public class LocalPlayer extends AbstractClientPlayer {
    public void resetPos() {
       this.setPose(Pose.STANDING);
       if (this.level() != null) {
-         for (double testY = this.getY(); testY > this.level().getMinY() && testY <= this.level().getMaxY(); testY++) {
+         // 🔧 MCRe 超高世界防护：上扫钳制到 +MAX_BLOCK_SCAN——原版一路扫到 getMaxY()（21 亿次 → 卡死）
+         final double maxTestY = Math.min((double)this.level().getMaxY(), this.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
+         for (double testY = this.getY(); testY > this.level().getMinY() && testY <= maxTestY; testY++) {
             this.setPos(this.getX(), testY, this.getZ());
             if (this.level().noCollision(this)) {
                break;

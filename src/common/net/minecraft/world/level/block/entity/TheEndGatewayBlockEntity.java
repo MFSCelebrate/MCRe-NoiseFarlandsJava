@@ -202,11 +202,14 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 
     private static BlockPos findTallestBlock(final BlockGetter level, final BlockPos around, final int dist, final boolean allowBedrock) {
         BlockPos tallest = null;
+        // 🔧 MCRe 超高世界防护：上扫起点钳制到 around + MAX_BLOCK_SCAN（原版从 getMaxY() 一路扫 → 21 亿次）
+        final int scanTop = (int)Math.min((long)level.getMaxY(), (long)around.getY() + net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
+        final int scanBottom = (int)Math.max((long)level.getMinY(), (long)around.getY() - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
 
         for (int xd = -dist; xd <= dist; xd++) {
             for (int zd = -dist; zd <= dist; zd++) {
                 if (xd != 0 || zd != 0 || allowBedrock) {
-                    for (int y = level.getMaxY(); y > (tallest == null ? level.getMinY() : tallest.getY()); y--) {
+                    for (int y = scanTop; y > (tallest == null ? scanBottom : tallest.getY()); y--) {
                         BlockPos pos = new BlockPos(around.getX() + xd, y, around.getZ() + zd);
                         BlockState state = level.getBlockState(pos);
                         if (state.isCollisionShapeFullBlock(level, pos) && (allowBedrock || !state.is(Blocks.BEDROCK))) {

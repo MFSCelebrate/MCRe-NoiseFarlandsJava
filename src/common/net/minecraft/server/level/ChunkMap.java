@@ -609,7 +609,36 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
 
    private ChunkAccess createEmptyChunk(final ChunkPos pos) {
       this.markPositionReplaceable(pos);
-      return new ProtoChunk(pos, UpgradeData.EMPTY, this.level, this.level.palettedContainerFactory(), null);
+      ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, this.level, this.level.palettedContainerFactory(), null);
+      // 🔧 MCRe 分带性能修复：超高世界（高度远超 34 段窗口）——新 chunk 的默认窗口锚定到最近玩家的 sectionY：
+      //    原默认窗口锚在世界底 → 玩家在 25M 高度载入的每个 chunk 都会先生成一份 -64..480 的整份底世界地形
+      //    （34 段），随后分带生成又生成一份带内地形 → 双倍工作量 + 双倍区块包 + 双倍光照。
+      if (this.level.getHeight() >> 4 > net.minecraft.world.level.LevelHeightAccessor.WINDOW_SECTIONS) {
+         ServerPlayer nearest = null;
+         long bestDist = Long.MAX_VALUE;
+         for (ServerPlayer player : this.level.players()) {
+            long dx = player.chunkPosition().x() - pos.x();
+            long dz = player.chunkPosition().z() - pos.z();
+            if (Math.abs(dx) <= 32 && Math.abs(dz) <= 32) {
+               long dist = dx * dx + dz * dz;
+               if (dist < bestDist) {
+                  bestDist = dist;
+                  nearest = player;
+               }
+            }
+         }
+         if (nearest != null) {
+            // 窗口 [center-17, center+16] 钳到世界 section 范围内（低 Y 玩家 → 窗口 = 世界底默认窗口，不越界）
+            final long worldMinSectionY = net.minecraft.core.SectionPos.blockToSectionCoord(this.level.getMinY());
+            final long worldMaxSectionY = ((long)this.level.getMinY() + this.level.getHeight() - 1L) >> 4;
+            final long minCenter = worldMinSectionY + net.minecraft.world.level.chunk.WindowedChunk.WINDOW_HALF_BELOW;
+            final long maxCenter = worldMaxSectionY - net.minecraft.world.level.chunk.WindowedChunk.WINDOW_HALF_ABOVE;
+            long center = net.minecraft.core.SectionPos.blockToSectionCoord(nearest.getBlockY());
+            center = Math.max(minCenter, Math.min(maxCenter, center));
+            chunk.moveWindowTo((int)center);
+         }
+      }
+      return chunk;
    }
 
    private void markPositionReplaceable(final ChunkPos pos) {

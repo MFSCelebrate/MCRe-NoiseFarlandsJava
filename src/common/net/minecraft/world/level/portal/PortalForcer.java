@@ -72,7 +72,8 @@ public class PortalForcer {
                     if (this.canPortalReplaceBlock(columnPos)) {
                         int firstEmptyY = y;
 
-                        while (y > this.level.getMinY() && this.canPortalReplaceBlock(columnPos.move(Direction.DOWN))) {
+                        // 🔧 MCRe：内层下扫同样钳制到 scanBottom（高 Y 虚空列空气可替换 → 原版会一路扫到 getMinY()）
+                        while (y > scanBottom && this.canPortalReplaceBlock(columnPos.move(Direction.DOWN))) {
                             y--;
                         }
 

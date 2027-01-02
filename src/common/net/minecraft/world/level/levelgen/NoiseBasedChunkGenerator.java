@@ -266,24 +266,40 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       double weirdness = router.ridges().compute(context);
       result.add(
          "NoiseRouter N: "
-            + format.format(this.getInterpolatedNoiseValue(randomState, context))
+            + formatNoiseRouterValue(format, this.getInterpolatedNoiseValue(randomState, context))
             + " T: "
-            + format.format(router.temperature().compute(context))
+            + formatNoiseRouterValue(format, router.temperature().compute(context))
             + " V: "
-            + format.format(router.vegetation().compute(context))
+            + formatNoiseRouterValue(format, router.vegetation().compute(context))
             + " C: "
-            + format.format(router.continents().compute(context))
+            + formatNoiseRouterValue(format, router.continents().compute(context))
             + " E: "
-            + format.format(router.erosion().compute(context))
+            + formatNoiseRouterValue(format, router.erosion().compute(context))
             + " D: "
-            + format.format(router.depth().compute(context))
+            + formatNoiseRouterValue(format, router.depth().compute(context))
             + " W: "
-            + format.format(weirdness)
+            + formatNoiseRouterValue(format, weirdness)
             + " PV: "
-            + format.format(NoiseRouterData.peaksAndValleys((float)weirdness))
+            + formatNoiseRouterValue(format, NoiseRouterData.peaksAndValleys((float)weirdness))
             + " PS: "
-            + format.format(router.preliminarySurfaceLevel().compute(context))
+            + formatNoiseRouterValue(format, router.preliminarySurfaceLevel().compute(context))
       );
+   }
+
+   /**
+    * 🔧 MCRe：NoiseRouter 调试值格式化——数字字符数（不含符号与小数点）超过 12 位时改用科学记数法。
+    * <p>超高坐标下噪声值可达 1e100 级，原 {@code 0.000} 格式会输出上百位数字撑爆调试屏幕行。
+    */
+   private static String formatNoiseRouterValue(final DecimalFormat format, final double value) {
+      final String plain = format.format(value);
+      int digits = 0;
+      for (int i = 0; i < plain.length(); i++) {
+         final char c = plain.charAt(i);
+         if (c >= '0' && c <= '9') {
+            digits++;
+         }
+      }
+      return digits > 12 ? String.format(Locale.ROOT, "%.3E", value) : plain;
    }
 
    private OptionalInt iterateNoiseColumn(

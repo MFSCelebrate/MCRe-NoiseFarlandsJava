@@ -117,7 +117,8 @@ public class LevelLightEngine implements LightEventListener {
 
         ChunkSkyLightSources sources = chunk.getSkyLightSources();
         if (this.skyEngine != null) {
-            this.skyEngine.refreshSources(pos, sources);
+            // 🔧 MCRe 分带性能修复：只刷新本次生成的带内光照层（带外段光照此前已算好，重刷既慢又可能被新 lowestSourceY 误清）
+            this.skyEngine.refreshSources(pos, sources, minSectionY, maxSectionY);
         }
 
         BlockState air = Blocks.AIR.defaultBlockState();

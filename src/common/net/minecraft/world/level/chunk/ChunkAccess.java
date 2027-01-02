@@ -304,6 +304,11 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
 
    @Override
    public void moveWindowTo(final int centerSectionY) {
+      // 🔧 MCRe：世界本身装得进一个窗口（普通世界 384 高 = 24 段 ≤ 34）→ 窗口不滑：
+      //   滑动会把窗口推出世界界外（sections 数组长度 24 < 34 时 buildWindow 不更新数组 → 对齐错乱）
+      if (this.levelHeightAccessor.getHeight() >> 4 <= WINDOW_SECTIONS) {
+         return;
+      }
       int halfBelow = 17;
       int halfAbove = 16;
       if (this.windowSections.length > 0) {

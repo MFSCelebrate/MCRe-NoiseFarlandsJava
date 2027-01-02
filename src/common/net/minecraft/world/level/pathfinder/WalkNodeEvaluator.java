@@ -340,8 +340,10 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 
    private @Nullable Node tryFindFirstNonWaterBelow(final long x, int y, final long z, @Nullable Node best) {
       y--;
+      // 🔧 MCRe 超高世界防护：下扫钳制到 -MAX_BLOCK_SCAN
+      final int scanBottom = Math.max(this.mob.level().getMinY(), y - net.minecraft.world.level.FarLandsYScan.MAX_BLOCK_SCAN);
 
-      while (y > this.mob.level().getMinY()) {
+      while (y > scanBottom) {
          PathType pathTypeLocal = this.getCachedPathType(x, y, z);
          if (pathTypeLocal != PathType.WATER) {
             return best;
