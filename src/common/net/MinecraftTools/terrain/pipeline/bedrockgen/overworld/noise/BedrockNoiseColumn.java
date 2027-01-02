@@ -7,7 +7,7 @@ package net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise;
  * floorY 变化才重算 CellAt；Sum 按 along + slope * h + across 重组（加法顺序与 SampleCell 逐位一致）。
  * second 半的坐标乘 kSecondScale（照抄 MoveTo/Value 的两段式）。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT 路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockNoiseColumn {

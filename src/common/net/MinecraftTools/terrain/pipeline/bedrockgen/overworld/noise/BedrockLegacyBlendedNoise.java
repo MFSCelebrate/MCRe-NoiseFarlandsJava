@@ -16,7 +16,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXo
  * <p>ReadArea：4×4×gridLevels 网格采样；special 分支（y 与 yStart 同 cell 时用 yStart 纯小数），
  * 非 special 用 t 对八度步长取模；cache[4] 按 cachedY 复用（y 缓存）。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockLegacyBlendedNoise {

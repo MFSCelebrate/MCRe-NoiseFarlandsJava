@@ -22,7 +22,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockMe
  * <li>Fill：x/z 4 格一 cell（5 个角点 → 4 cell）、y 8 格一 cell（17 层 → 16 cell × 8 = 128）</li>
  * </ul>
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class NetherDensity {

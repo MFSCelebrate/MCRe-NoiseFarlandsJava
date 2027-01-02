@@ -13,7 +13,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXo
  * <p>Sum2d/Sum3d：每层 Sample 除以 frequency（先乘 frequency 进采样、再除回）；Region：
  * 16x16 网格，AddRegion(buffer, chunkX*16, chunkZ*16, frequency * scale, 0.55f / frequency)。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时委托
+ * <p>🔧 ARMv7 逐位一致计算：全部算术走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时委托
  * ARMv7_MathHelper 的 VFP；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockPerlinSimplex {

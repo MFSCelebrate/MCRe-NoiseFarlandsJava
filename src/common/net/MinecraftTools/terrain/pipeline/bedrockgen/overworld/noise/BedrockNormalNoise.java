@@ -9,7 +9,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXo
  * 0.16666667f / ((1/span + 1) * 0.1f)，span = 非零振幅首尾索引差 + 1（全零时 2.0f）；
  * Value = (first + second * kScale) * valueFactor，kSecondScale = 1.0181268f（与 Java 26.x 同源常量）。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时委托
+ * <p>🔧 ARMv7 逐位一致计算：全部算术走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时委托
  * ARMv7_MathHelper 的 VFP / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockNormalNoise {

@@ -19,7 +19,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockMe
  * <li>Add 输出布局 = width × width × height（x 外层、y 内层），累加语义（out += …/frequency）</li>
  * </ul>
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT / long 进位链与乘法链；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockLegacyOctave {

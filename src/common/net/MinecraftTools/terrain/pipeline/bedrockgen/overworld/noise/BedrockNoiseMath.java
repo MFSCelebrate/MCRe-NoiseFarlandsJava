@@ -1,133 +1,316 @@
 package net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise;
 
 import dev.ARMv7.ARMv7_MathHelper;
+import dev.X86.X86_MathHelper;
+import dev.X86_64.X86_64MathHelper;
 import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockWrap;
 
 /**
- * 🔧 BedrockNoiseMath —— MCBedrockGenPipeline 噪声层的「ARMv7 逐位一致计算」开关与算术封装。
+ * 🔧 BedrockNoiseMath —— MCBedrockGenPipeline 噪声层的「模拟架构逐位一致计算」开关与算术封装。
  *
- * <p>开关 {@link #useARMv7}（由 {@code WorldMainSettingScreen.FarLandsConfigData.useARMv7MathCalculate}
+ * <p>模式 {@link #architectureMode}（由 {@code WorldMainSettingScreen.FarLandsConfigData.useDArchitectureMathCalculate}
  * 经 {@code MCBedrockGenPipeline.syncConfig} 同步，静态 volatile——bedrockgen 保持纯 Java 无 MC 依赖）：
  * <ul>
- *   <li>关闭：走原 Java 语义（{@code a + b}、{@code (int) v}、{@code Math.floor} 等，逐位不变）；</li>
- *   <li>开启：全部委托 {@link ARMv7_MathHelper} 的 ARMv7 路径与链条——
+ *   <li>{@link #ARCH_JAVA}（ARMv8 (Java)）：走原 Java 语义（{@code a + b}、{@code (int) v}、
+ *       {@code Math.floor} 等，逐位不变）——ARMv8/AArch64 的 Java 语义与标量指令一一对应；</li>
+ *   <li>{@link #ARCH_ARMV7}：全部委托 {@link ARMv7_MathHelper} 的 ARMv7 路径与链条——
  *       float/double 走 VFP（FADD/FSUB/FMUL/FDIV/DPOW/FFLOOR/DFLOOR/FMOD），
  *       转换走 VCVT/FTOSIZ（饱和 + NaN→0），int 走 ADDS/SUBS/MULS（NZCV 路径），
- *       long 走 ADDS64/SUBS64/MUL64（ADDS→ADC 进位链、UMULL→MLA 乘法链）。</li>
+ *       long 走 ADDS64/SUBS64/MUL64（ADDS→ADC 进位链、UMULL→MLA 乘法链）；</li>
+ *   <li>{@link #ARCH_X86}：委托 {@link X86_MathHelper} 的 x86-64 路径与链条——
+ *       float/double 走 SSE（ADDSS/DIVSS 等，MXCSR 掩码响应），转换走 CVTT（截断 + 不定值 0x80000000），
+ *       int/long 走 ADD32/ADD64 等全标志路径；除零语义（#DE 建模，算术上仍回绕）；</li>
+ *   <li>{@link #ARCH_X86_64}：委托 {@link X86_64MathHelper}（同 x86-64 路径 + 8/16 位宽度 +
+ *       canonical 地址检查；噪声层标量算术与 x86 相同）。</li>
  * </ul>
  *
- * <p>⚠ 所有运算方法都是「值语义等价」的：Java 的 int/long 回绕、float 的 IEEE 754 单精度、
- * 浮点→整数饱和（NaN→0）与 ARMv7 硬件逐位一致——开启开关走的是同一结果的不同（ARMv7）计算路径。
+ * <p>⚠ 值语义等价性：Java 的 int/long 回绕、float 的 IEEE 754 单精度与 ARMv7/x86 硬件逐位一致——
+ * 各架构模式的算术结果与 Java 相同；差异只出现在「溢出路径」（标志位）与「转换截断/饱和/不定值」
+ * 语义上（f2i/satCast 等转换入口）。
  */
 public final class BedrockNoiseMath {
 
     private BedrockNoiseMath() {
     }
 
-    /** 是否启用 ARMv7 逐位一致计算（MCBedrockGenPipeline.syncConfig 同步）。 */
+    /** 模拟架构模式：Java（默认）。 */
+    public static final String ARCH_JAVA = "ARMv8 (Java)";
+    /** 模拟架构模式：ARMv7。 */
+    public static final String ARCH_ARMV7 = "ARMv7";
+    /** 模拟架构模式：X86。 */
+    public static final String ARCH_X86 = "X86";
+    /** 模拟架构模式：X86_64。 */
+    public static final String ARCH_X86_64 = "X86_64";
+
+    /**
+     * 当前模拟架构模式（由 MCBedrockGenPipeline.syncConfig 从 config.useDArchitectureMathCalculate 同步）。
+     * 兼容旧字段：{@link #useARMv7} 为 true 时等价于 ARCH_ARMV7。
+     */
+    public static volatile String architectureMode = ARCH_JAVA;
+
+    /** 兼容旧开关（true = 强制 ARMv7；syncConfig 会把两者合并成 architectureMode）。 */
     public static volatile boolean useARMv7 = false;
 
-    // ═══════════ float 域（VFP 单精度） ═══════════
+    private static boolean is(final String mode) {
+        return useARMv7 ? mode == ARCH_ARMV7 : architectureMode == mode;
+    }
+
+    public static boolean isARMv7() {
+        return is(ARCH_ARMV7);
+    }
+
+    public static boolean isX86() {
+        return is(ARCH_X86);
+    }
+
+    public static boolean isX8664() {
+        return is(ARCH_X86_64);
+    }
+
+    public static boolean isJava() {
+        return !isARMv7() && !isX86() && !isX8664();
+    }
+
+    // ═══════════ float 域（VFP 单精度 / SSE ADDSS 等） ═══════════
 
     public static float add(final float a, final float b) {
-        return useARMv7 ? ARMv7_MathHelper.FADD(a, b) : a + b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FADD(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.ADDSS(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.ADDSS(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a + b;
     }
 
     public static float sub(final float a, final float b) {
-        return useARMv7 ? ARMv7_MathHelper.FSUB(a, b) : a - b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FSUB(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.SUBSS(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.SUBSS(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a - b;
     }
 
     public static float mul(final float a, final float b) {
-        return useARMv7 ? ARMv7_MathHelper.FMUL(a, b) : a * b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FMUL(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.MULSS(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.MULSS(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a * b;
     }
 
     public static float div(final float a, final float b) {
-        return useARMv7 ? ARMv7_MathHelper.FDIV(a, b) : a / b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FDIV(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.DIVSS(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.DIVSS(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a / b;
     }
 
     public static float rem(final float a, final float b) {
-        return useARMv7 ? ARMv7_MathHelper.FMOD(a, b) : a % b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FMOD(a, b);
+        }
+        return a % b;
     }
 
     public static float floor(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.FFLOOR(v) : (float) Math.floor(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FFLOOR(v);
+        }
+        return (float) Math.floor(v);
     }
 
     public static float sqrt(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.FSQRT(v) : (float) Math.sqrt(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FSQRT(v);
+        }
+        if (isX86()) {
+            return X86_MathHelper.SQRTSS(v, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.SQRTSS(v, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return (float) Math.sqrt(v);
     }
 
     public static float fabs(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.FABS(v) : Math.abs(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FABS(v);
+        }
+        return Math.abs(v);
     }
 
-    // ═══════════ double 域（VFP 双精度） ═══════════
+    // ═══════════ double 域（VFP 双精度 / SSE ADDSD 等） ═══════════
 
     public static double dadd(final double a, final double b) {
-        return useARMv7 ? ARMv7_MathHelper.DADD(a, b) : a + b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DADD(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.ADDSD(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.ADDSD(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a + b;
     }
 
     public static double dsub(final double a, final double b) {
-        return useARMv7 ? ARMv7_MathHelper.DSUB(a, b) : a - b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DSUB(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.SUBSD(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.SUBSD(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a - b;
     }
 
     public static double dmul(final double a, final double b) {
-        return useARMv7 ? ARMv7_MathHelper.DMUL(a, b) : a * b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DMUL(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.MULSD(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.MULSD(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a * b;
     }
 
     public static double ddiv(final double a, final double b) {
-        return useARMv7 ? ARMv7_MathHelper.DDIV(a, b) : a / b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DDIV(a, b);
+        }
+        if (isX86()) {
+            return X86_MathHelper.DIVSD(a, b, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.DIVSD(a, b, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return a / b;
     }
 
     public static double dpow(final double a, final double b) {
-        return useARMv7 ? ARMv7_MathHelper.DPOW(a, b) : Math.pow(a, b);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DPOW(a, b);
+        }
+        return Math.pow(a, b);
     }
 
     public static double dsqrt(final double v) {
-        return useARMv7 ? ARMv7_MathHelper.DSQRT(v) : Math.sqrt(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DSQRT(v);
+        }
+        if (isX86()) {
+            return X86_MathHelper.SQRTSD(v, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.SQRTSD(v, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return Math.sqrt(v);
     }
 
     /** double abs（ARMv7 VABS 清符号位）。 */
     public static double dabs(final double v) {
-        return useARMv7
-                ? Double.longBitsToDouble(Double.doubleToRawLongBits(v) & 0x7FFFFFFFFFFFFFFFL)
-                : Math.abs(v);
+        if (isARMv7()) {
+            return Double.longBitsToDouble(Double.doubleToRawLongBits(v) & 0x7FFFFFFFFFFFFFFFL);
+        }
+        return Math.abs(v);
     }
 
     public static double dfloor(final double v) {
-        return useARMv7 ? ARMv7_MathHelper.DFLOOR(v) : Math.floor(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.DFLOOR(v);
+        }
+        return Math.floor(v);
     }
 
-    // ═══════════ 类型转换（VCVT / FTOSIZ） ═══════════
+    // ═══════════ 类型转换（VCVT / FTOSIZ vs CVTT 截断 + 不定值） ═══════════
 
-    /** double → float（VCVT.F32.F64）。 */
+    /** double → float（VCVT.F32.F64 / CVTSD2SS 按 MXCSR.RC）。 */
     public static float d2f(final double v) {
-        return useARMv7 ? ARMv7_MathHelper.D2F(v) : (float) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.D2F(v);
+        }
+        if (isX86()) {
+            return X86_MathHelper.CVTSD2SS(v, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.CVTSD2SS(v, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return (float) v;
     }
 
     /** float → double（精确扩展）。 */
     public static double f2d(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.F2D(v) : (double) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.F2D(v);
+        }
+        return (double) v;
     }
 
     /** int → float（VCVT.F32.S32）。 */
     public static float i2f(final int v) {
-        return useARMv7 ? ARMv7_MathHelper.VCVT_F32_S32(v) : (float) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.VCVT_F32_S32(v);
+        }
+        return (float) v;
     }
 
     /** long → float（ARMv7 走运行时库，RN-even）。 */
     public static float l2f(final long v) {
-        return useARMv7 ? ARMv7_MathHelper.L2F(v) : (float) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.L2F(v);
+        }
+        return (float) v;
     }
 
-    /** float → int（FTOSIZ：向零截断 + 饱和 + NaN→0）。 */
+    /**
+     * float → int：ARMv7 FTOSIZ（向零截断 + 饱和 + NaN→0）vs x86 CVTTSS2SI（向零截断 +
+     * 超范围/NaN → 不定值 0x80000000）。
+     */
     public static int f2i(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.FTOSIZ(v) : (int) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FTOSIZ(v);
+        }
+        if (isX86()) {
+            return X86_MathHelper.CVTTSS2SI32(v, X86_MathHelper.MXCSR_DEFAULT).value();
+        }
+        if (isX8664()) {
+            return X86_64MathHelper.CVTTSS2SI32(v, X86_64MathHelper.MXCSR_DEFAULT).value();
+        }
+        return (int) v;
     }
 
-    /** float → int 饱和转换（等价 BedrockWrap.satCast；开启走 ARMv7 FTOSIZ）。 */
+    /** float → int 饱和转换（等价 BedrockWrap.satCast；ARMv7 走 FTOSIZ）。 */
     public static int satCast(final float v) {
-        return useARMv7 ? ARMv7_MathHelper.FTOSIZ(v) : BedrockWrap.satCast(v);
+        if (isARMv7()) {
+            return ARMv7_MathHelper.FTOSIZ(v);
+        }
+        return BedrockWrap.satCast(v);
     }
 
     /** int → long（符号扩展）。 */
@@ -142,7 +325,10 @@ public final class BedrockNoiseMath {
 
     /** long → double（ARMv7 L2D）。 */
     public static double l2d(final long v) {
-        return useARMv7 ? ARMv7_MathHelper.L2D(v) : (double) v;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.L2D(v);
+        }
+        return (double) v;
     }
 
     /** 余数用 floor 值：restoreMCBEFarlands 开启时用 satCast 版（cave_floor 等价），否则原 float floor。 */
@@ -150,32 +336,50 @@ public final class BedrockNoiseMath {
         return BedrockWrap.restoreMCBEFarlands ? (float) satCast(floor) : floor;
     }
 
-    // ═══════════ int 域（ADDS/SUBS/MULS 溢出路径） ═══════════
+    // ═══════════ int 域（ADDS/SUBS/MULS vs ADD32 全标志路径） ═══════════
 
     public static int iadd(final int a, final int b) {
-        return useARMv7 ? ARMv7_MathHelper.ADDS(a, b, 0).value() : a + b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.ADDS(a, b, 0).value();
+        }
+        return a + b;
     }
 
     public static int isub(final int a, final int b) {
-        return useARMv7 ? ARMv7_MathHelper.SUBS(a, b, 0).value() : a - b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.SUBS(a, b, 0).value();
+        }
+        return a - b;
     }
 
     public static int imul(final int a, final int b) {
-        return useARMv7 ? ARMv7_MathHelper.MULS(a, b, 0).value() : a * b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.MULS(a, b, 0).value();
+        }
+        return a * b;
     }
 
-    // ═══════════ long 域（ADDS→ADC 进位链 / UMULL→MLA 乘法链） ═══════════
+    // ═══════════ long 域（ADDS→ADC 进位链 / UMULL→MLA 乘法链 vs ADD64 全标志路径） ═══════════
 
     public static long ladd(final long a, final long b) {
-        return useARMv7 ? ARMv7_MathHelper.ADDS64(a, b, 0).value() : a + b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.ADDS64(a, b, 0).value();
+        }
+        return a + b;
     }
 
     public static long lsub(final long a, final long b) {
-        return useARMv7 ? ARMv7_MathHelper.SUBS64(a, b, 0).value() : a - b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.SUBS64(a, b, 0).value();
+        }
+        return a - b;
     }
 
     public static long lmul(final long a, final long b) {
-        return useARMv7 ? ARMv7_MathHelper.MUL64(a, b) : a * b;
+        if (isARMv7()) {
+            return ARMv7_MathHelper.MUL64(a, b);
+        }
+        return a * b;
     }
 
     /** long 左移（移位量 < 64；ARMv7 LSL 与 Java 同值）。 */

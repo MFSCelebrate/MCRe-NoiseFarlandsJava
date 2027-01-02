@@ -77,7 +77,8 @@ public class WorldMainSettingScreen extends Screen {
     // 🔧 MCRe 地形管线系统（MinecraftChunkPyramid）：管线选择按钮 + 联动禁用的边境之地两按钮
     private CycleButton<String> precisionModeButton;
     private CycleButton<String> farlandsStyleButton;
-    // 🔧 MCRe「恢复 基岩版边境之地」/「模拟架构(ARMv7 / ARMv8)」开关：随样式条件构建（Bedrock-Edition 专属块）
+    // 🔧 MCRe「模拟架构」按钮（Bedrock-Edition 专属块，边境之地样式同款 CycleButton）
+    private CycleButton<String> architectureButton;
 
     // ==================== 分页状态 ====================
     /** 当前页码（0 起），进入界面默认为第一页 */
@@ -374,8 +375,8 @@ public class WorldMainSettingScreen extends Screen {
                 );
         this.scrollContent.addChild(this.farlandsStyleButton, s -> s.paddingHorizontal(10));
 
-        // 🔧 MCRe：Bedrock-Edition 专属开关块（仅当边境之地样式 = Bedrock-Edition 时加入本页）
-        //   1. 恢复 基岩版边境之地   2. 模拟架构(ARMv7 / ARMv8)
+        // 🔧 MCRe：Bedrock-Edition 专属块（仅当边境之地样式 = Bedrock-Edition 时加入本页）
+        //   1. 恢复 基岩版边境之地（开关）   2. 模拟架构（边境之地样式同款 CycleButton：ARMv8 (Java) / ARMv7 / X86 / X86_64）
         if ("Bedrock-Edition".equals(this.configData.farlandsStyle)) {
             SwitchGrid.Builder bedrockStyleBuilder = SwitchGrid.builder(CONTENT_WIDTH - 20)
                     .withRowSpacing(4)
@@ -385,12 +386,26 @@ public class WorldMainSettingScreen extends Screen {
                     () -> this.configData.restoreMCBEFarlands,
                     val -> this.configData.restoreMCBEFarlands = val
             ).withInfo(Component.literal("在基岩版中，游戏在 ImprovedNoise 运算中使用了 x − floorf(x) 不溢出运算，导致边境之地永远不会生成，开启这个按钮将会替换成可溢出运算，还原边境之地"));
-            bedrockStyleBuilder.addSwitch(
-                    Component.literal("模拟架构(ARMv7 / ARMv8)"),
-                    () -> this.configData.useARMv7MathCalculate,
-                    val -> this.configData.useARMv7MathCalculate = val
-            ).withInfo(Component.literal("切换 MCBedrockGenPipeline 噪声计算时是否使用 ARMv7 逐位一致计算"));
             this.scrollContent.addChild(bedrockStyleBuilder.build().layout(), s -> s.paddingHorizontal(10));
+
+            // 🔧 模拟架构：CycleButton（与边境之地样式同款），四配置循环
+            this.architectureButton = CycleButton.builder(
+                            mode -> switch (mode) {
+                                case "ARMv8 (Java)" -> Component.literal("ARMv8 (Java)");
+                                case "ARMv7" -> Component.literal("ARMv7");
+                                case "X86" -> Component.literal("X86");
+                                case "X86_64" -> Component.literal("X86_64");
+                                default -> Component.literal(mode);
+                            },
+                            this.configData.useDArchitectureMathCalculate
+                    )
+                    .withInfo(Component.literal("切换 MCBedrockGenPipeline 噪声计算时是否使用其他架构计算地形噪声等"))
+                    .withValues("ARMv8 (Java)", "ARMv7", "X86", "X86_64")
+                    .create(0, 0, CONTENT_WIDTH - 20, 20,
+                            Component.literal("模拟架构"),
+                            (button, val) -> this.configData.useDArchitectureMathCalculate = val
+                    );
+            this.scrollContent.addChild(this.architectureButton, s -> s.paddingHorizontal(10));
         }
         this.scrollContent.addChild(new StringWidget(
         Component.literal("§7用于控制边境之地位置和样式"),
@@ -1030,8 +1045,8 @@ public class WorldMainSettingScreen extends Screen {
         public String farlandsStyle = "Java-1.18.2+";
         // 🔧 MCRe「恢复 基岩版边境之地」：基岩噪声核余数从 float floor 换成 int 饱和 floor（cave_floor 等价）
         public boolean restoreMCBEFarlands = false;
-        // 🔧 MCRe「模拟架构(ARMv7 / ARMv8)」：MCBedrockGenPipeline 噪声计算是否使用 ARMv7 逐位一致计算
-        public boolean useARMv7MathCalculate = false;
+        // 🔧 MCRe「模拟架构」：MCBedrockGenPipeline 噪声计算的模拟架构（ARMv8 (Java) / ARMv7 / X86 / X86_64）
+        public String useDArchitectureMathCalculate = "ARMv8 (Java)";
 
         public boolean fixEndRings = false;
         public boolean fixFloatOverFlowCrash = true;

@@ -9,7 +9,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXo
  * 每八度用 {@code factory.HashOf("octave_" + octave)}（MD5 字符串播种，octave 可为负）；
  * inputFactor = (float)pow(2.0, octave)；valueFactor = (float)(1 &lt;&lt; (count-1-i)) / denominator。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT / long 进位链与乘法链；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockMultiOctaveNoise {

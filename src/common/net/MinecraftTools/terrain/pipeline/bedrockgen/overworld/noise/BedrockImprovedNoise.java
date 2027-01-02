@@ -9,7 +9,7 @@ import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXo
  * {@code P(index) = perm[index & 255]}；origin = (float)(RouterDouble(random) * 256.0)——
  * ⚠️ 先 double 乘再转 float（与 LegacyBlendedNoise::Level 的先转 float 再乘 256.0f 顺序不同，照抄）。
  *
- * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useARMv7MathCalculate 开启时
+ * <p>🔧 ARMv7 逐位一致计算：全部算术/转换走 {@link BedrockNoiseMath}（useDArchitectureMathCalculate = ARMv7 时
  * 委托 ARMv7_MathHelper 的 VFP / VCVT / 整数溢出路径与链条；关闭时原 Java 语义逐位不变）。
  */
 public final class BedrockImprovedNoise {
