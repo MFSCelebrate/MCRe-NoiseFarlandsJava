@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOreVein;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwister;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.feature.BedrockOreVein;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockMersenneTwister;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 4 part 2）：OreVein（矿脉球体链）的 ForEach 方块序列

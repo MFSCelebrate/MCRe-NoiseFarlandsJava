@@ -12,16 +12,16 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockImprovedNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyBlendedNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyOctave;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockMultiOctaveNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNoiseColumn;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNormalNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockLegacyRandom;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwister;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockSeeds;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockImprovedNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockLegacyBlendedNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockLegacyOctave;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockMultiOctaveNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockNoiseColumn;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockNormalNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockLegacyRandom;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockMersenneTwister;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockSeeds;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
 
 /**
  * 🔧 Perlite 移植逐位对照测试：Java 转译 vs C++ 提取器（tmp/bedrock_ref/extractor.cpp）的

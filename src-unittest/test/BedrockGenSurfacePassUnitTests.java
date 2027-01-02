@@ -12,17 +12,17 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockAquiferSampler;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockCornerColumns;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockSurfaceWindow;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockTerrainFill;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockCarvers;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockSurfacePass;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeTree;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockAquiferSampler;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockCornerColumns;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockProtoChunk;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockSurfaceWindow;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockTerrainFill;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockCarvers;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockSurfacePass;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeTree;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 3b 续 2）：端到端 Build 全链（Biomes → Surfaces → Aquifer →

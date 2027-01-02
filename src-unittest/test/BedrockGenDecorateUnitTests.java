@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView.Column;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBackend;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.feature.BedrockOverworldFeatures;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.feature.BedrockRegionView.Column;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockProtoChunk;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockOverworldBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 4 part 2）：OverworldFeatures.Decorate 端到端——

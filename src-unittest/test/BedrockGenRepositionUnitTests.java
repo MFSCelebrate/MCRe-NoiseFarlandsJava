@@ -8,12 +8,12 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyBlendedNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockPerlinSimplex;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockSurfacePass;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.BedrockReposition;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockLegacyBlendedNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockPerlinSimplex;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockSurfacePass;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
 
 /**
  * 🔧 MCRe：WorldReposition 偏移缩放桥（BedrockReposition）单元测试——验证 bedrockgen 各采样入口

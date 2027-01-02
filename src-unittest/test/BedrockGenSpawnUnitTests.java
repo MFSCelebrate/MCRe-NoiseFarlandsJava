@@ -12,8 +12,8 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockProtoChunk;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockOverworldBackend;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 4）：Overworld 主流程——SpawnColumn → FindSpawn → Build(cx,cz) 全链

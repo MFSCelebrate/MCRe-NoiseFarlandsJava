@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.Bedrock0601NoiseSystem;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.TerrainDensity0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.Bedrock0601NoiseSystem;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.TerrainDensity0601;
 
 /**
  * 由 {@code tmp/Diag0601Domain.java} 迁移而来（2026-11-17）。

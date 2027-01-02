@@ -12,11 +12,11 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockMersenneTwister;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockPerlinSimplex;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockSurfaceBands;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.surface.BedrockSurfaceSimplex;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockMersenneTwister;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockPerlinSimplex;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockSurfaceBands;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.surface.BedrockSurfaceSimplex;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 3b）：Surface 噪声层——SurfaceSimplex（2D/3D simplex）、

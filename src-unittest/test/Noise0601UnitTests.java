@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.Mt19937Random;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.noise.ImprovedNoise0601;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.noise.PerlinNoise0601;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.noise.PerlinSimplexNoise0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.Mt19937Random;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.noise.ImprovedNoise0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.noise.PerlinNoise0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.noise.PerlinSimplexNoise0601;
 
 /**
  * 由 {@code tmp/Noise0601Test.java} 迁移而来（2026-11-17）。

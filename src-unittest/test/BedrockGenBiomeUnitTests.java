@@ -12,13 +12,13 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeTable;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeTree;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockClimateBoxes;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockSpline;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeTable;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeTree;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockClimateBoxes;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockSpline;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 3）：生物群系侧——BiomeTree 查找链、BiomeVolume.Resolve/IdAt、
@@ -57,7 +57,7 @@ public class BedrockGenBiomeUnitTests {
         // 资源表完整性
         assertEquals(7594, BedrockClimateBoxes.BOXES.length);
         assertEquals(89, BedrockBiomeTable.COUNT);
-        assertEquals(66, net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockGeneratorBiomes.COUNT);
+        assertEquals(66, net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockGeneratorBiomes.COUNT);
 
         final BedrockXoroshiro.BedrockPositionalFactory f = new BedrockXoroshiro.BedrockPositionalFactory(1, 2);
         final BedrockTerrain terrain = new BedrockTerrain(f);

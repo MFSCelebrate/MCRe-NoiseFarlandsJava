@@ -12,10 +12,10 @@ import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockLegacyBlendedNoise;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockXoroshiro;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockSpline;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockLegacyBlendedNoise;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockXoroshiro;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockSpline;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
 
 /**
  * 🔧 Perlite 移植逐位对照（阶段 2）：Terrain router——三条样条直接采样、ErosionAndOffset、
