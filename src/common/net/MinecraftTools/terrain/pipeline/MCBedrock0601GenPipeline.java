@@ -23,12 +23,12 @@ import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.Bedrock0601NoiseSystem;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.BiomeSource0601;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.Mt19937Random;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.PEBiome;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.PEFeature0601;
-import net.MinecraftTools.terrain.pipeline.mcbedrock0601.TerrainDensity0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.Bedrock0601NoiseSystem;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.BiomeSource0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.Mt19937Random;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.PEBiome;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.PEFeature0601;
+import net.MinecraftTools.terrain.pipeline.mcbedrock0601.overworld.TerrainDensity0601;
 
 /**
  * 🔧 MCRe 地形管线系统——正式管线：<b>MCBedrock0601GenPipeline</b>（携带版 0.6.1 密度链）。

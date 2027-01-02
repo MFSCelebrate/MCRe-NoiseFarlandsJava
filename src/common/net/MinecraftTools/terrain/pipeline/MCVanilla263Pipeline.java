@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.MinecraftTools.terrain.pipeline.vanilla263.Vanilla263NoiseSystem;
+import net.MinecraftTools.terrain.pipeline.vanilla263.overworld.Vanilla263NoiseSystem;
 
 /**
  * 🔧 MCRe 地形管线系统——正式自定义管线（元老）：移植 Inf's Farlands 的 <b>Vanilla263</b> 密度链。

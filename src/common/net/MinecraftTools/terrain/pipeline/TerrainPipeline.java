@@ -40,6 +40,15 @@ public interface TerrainPipeline {
     /** 管线显示名（调试屏幕/日志用） */
     String displayName();
 
+    /**
+     * 🔧 维度支持（2027-01-02）：本管线是否接管该维度。默认仅主世界（null 或 OVERWORLD）——
+     * 下界/末地返回 false → 走原版主线。MCBedrockGenPipeline 三个维度都接管（下界/末地按
+     * Perlite 的 legacy 生成器）。
+     */
+    default boolean handlesDimension(final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return dimension == null || net.minecraft.world.level.Level.OVERWORLD.equals(dimension);
+    }
+
     /** 是否接管 SURFACE 阶段（true = 原版 buildSurface 跳过，防 NPE/覆盖） */
     default boolean takesOverSurface() {
         return false;

@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.screens.worldselection.WorldMainSettingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -16,16 +17,21 @@ import net.minecraft.world.level.levelgen.WorldReposition;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.BedrockReposition;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockOverworldFeatures;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.noise.BedrockNoiseMath;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.random.BedrockWrap;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.feature.BedrockRegionView;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.fill.BedrockProtoChunk;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBackend;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.BedrockReposition;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.ChunkKey;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.feature.BedrockOverworldFeatures;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.noise.BedrockNoiseMath;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.random.BedrockWrap;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.feature.BedrockRegionView;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.fill.BedrockProtoChunk;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockOverworldBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockTerrain;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.nether.NetherBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.nether.NetherDecorate;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.nether.NetherView;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.the_end.EndBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.the_end.EndGen;
 
 /**
  * 🔧 MCRe 地形管线：<b>MCBedrockGenPipeline</b>（Bedrock-Edition 风格）——Perlite 逐位移植的
@@ -61,6 +67,48 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
             this.backendSeed = seed;
         }
         return this.backend;
+    }
+
+    // 🔧 2027-01-02：下界/末地后端（Perlite legacy 生成器；同一管线按维度分流）
+    private volatile NetherBackend netherBackend;
+    private volatile long netherBackendSeed = Long.MIN_VALUE;
+    private volatile EndBackend endBackend;
+    private volatile long endBackendSeed = Long.MIN_VALUE;
+
+    private NetherBackend netherBackend(final long seed) {
+        if (this.netherBackend == null || this.netherBackendSeed != seed) {
+            this.netherBackend = new NetherBackend(seed);
+            this.netherBackendSeed = seed;
+        }
+        return this.netherBackend;
+    }
+
+    private EndBackend endBackend(final long seed) {
+        if (this.endBackend == null || this.endBackendSeed != seed) {
+            this.endBackend = new EndBackend(seed);
+            this.endBackendSeed = seed;
+        }
+        return this.endBackend;
+    }
+
+    /** 维度判定：0 = 主世界（默认）、1 = 下界（settings key minecraft:nether）、2 = 末地（minecraft:end）。 */
+    private static int dimensionOf(final NoiseBasedChunkGenerator generator) {
+        return generator.generatorSettings().unwrapKey().map(key -> {
+            final Identifier id = key.identifier();
+            if ("minecraft".equals(id.getNamespace())) {
+                return switch (id.getPath()) {
+                    case "nether" -> 1;
+                    case "end" -> 2;
+                    default -> 0;
+                };
+            }
+            return 0;
+        }).orElse(0);
+    }
+
+    @Override
+    public boolean handlesDimension(final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return true; // 主世界/下界/末地全接管（下界/末地 = Perlite 的 legacy 生成器）
     }
 
     // 🔧 性能：features 实例缓存（规则表 49 条构造一次；sources 已 ConcurrentHashMap 并发安全）
@@ -123,6 +171,8 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
             this.configSignature = signature;
             this.backend = null;
             this.features = null;
+            this.netherBackend = null;
+            this.endBackend = null;
             this.columnCache.clear();
         }
     }
@@ -163,6 +213,18 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final ChunkAccess chunk
     ) {
         syncConfig();
+        final int dimension = dimensionOf(generator);
+        if (dimension == 2) {
+            this.decorateEnd(randomState.seed(), chunk);
+            return;
+        }
+        if (dimension == 1) {
+            this.decorateNether(randomState.seed(), chunk);
+            return;
+        }
+        if (dimension != 0) {
+            return;
+        }
         final ChunkPos pos = chunk.getPos();
         final long cx = pos.x();
         final long cz = pos.z();
@@ -192,6 +254,73 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
                     final int y = i / 256 - 64;
                     final int col = i % 256;
                     chunk.setBlockState(BlockPos.of(minBlockX + (col & 15), y, minBlockZ + (col >> 4)), BedrockBlockStateMapper.stateFor(b), 3);
+                }
+            }
+        } finally {
+            if (genWrite) {
+                chunk.endGenerationWrite();
+            }
+        }
+    }
+
+    /** 🔧 2027-01-02：末地装饰（Perlite EndGen.Decorate）——5x5 生成 → decorate → 差量写回。 */
+    private void decorateEnd(final long worldSeed, final ChunkAccess chunk) {
+        final ChunkPos pos = chunk.getPos();
+        final long cx = pos.x();
+        final long cz = pos.z();
+        final EndBackend backend = this.endBackend(worldSeed);
+        final EndGen.Column[] cols = new EndGen.Column[EndGen.K_DECORATION_AREA];
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                cols[EndGen.decorationSlot(dx, dz)] = backend.column(cx + dx, cz + dz);
+            }
+        }
+        final EndGen.Column center = cols[EndGen.decorationSlot(0, 0)];
+        final int[] before = center.blocks.clone();
+        final EndGen.Column out = new EndGen.Column(before);
+        EndGen.decorate(worldSeed, cx, cz, cols, out, backend.density());
+        writeDiff(chunk, before, out.blocks, EndGen.K_HEIGHT);
+    }
+
+    /** 🔧 2027-01-02：下界装饰（Perlite DecorateNether）——5x5 生成 → decorate → 差量写回。 */
+    private void decorateNether(final long worldSeed, final ChunkAccess chunk) {
+        final ChunkPos pos = chunk.getPos();
+        final long cx = pos.x();
+        final long cz = pos.z();
+        final NetherBackend backend = this.netherBackend(worldSeed);
+        final NetherView.Column[] cols =
+                new NetherView.Column[NetherView.K_DECORATION_SIDE * NetherView.K_DECORATION_SIDE];
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                cols[NetherView.decorationSlot(dx, dz)] = backend.column(cx + dx, cz + dz);
+            }
+        }
+        final NetherView.Column center = cols[NetherView.decorationSlot(0, 0)];
+        final int[] before = center.blocks.clone();
+        final NetherView.Column out = new NetherView.Column(before);
+        backend.structures().place(cx, cz, out);
+        NetherDecorate.decorateNether(worldSeed, cx, cz, cols, out, backend.sources());
+        writeDiff(chunk, before, out.blocks, NetherView.K_HEIGHT);
+    }
+
+    /** 差量写回（blocks 布局 (x*16 + z)*height + y；y 从 0 起）。 */
+    private static void writeDiff(final ChunkAccess chunk, final int[] before, final int[] after, final int height) {
+        final ChunkPos pos = chunk.getPos();
+        final long minBlockX = pos.getMinBlockX();
+        final long minBlockZ = pos.getMinBlockZ();
+        final boolean genWrite = !chunk.isGenerationWrite();
+        if (genWrite) {
+            chunk.beginGenerationWrite();
+        }
+        try {
+            for (int i = 0; i < after.length; i++) {
+                final int b = after[i];
+                if (b != before[i]) {
+                    final int y = i % height;
+                    final int col = i / height;
+                    final int lx = col / 16;
+                    final int lz = col % 16;
+                    chunk.setBlockState(BlockPos.of(minBlockX + lx, y, minBlockZ + lz), BedrockBlockStateMapper.stateFor(b), 3);
                 }
             }
         } finally {
@@ -268,7 +397,17 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
     ) {
         // 🔧 阶段 5：BiomeVolume 接管（Perlite 的 BiomeTree 群系）——fillBiomesFromNoise 按 quart 查 resolver
         syncConfig();
-        final BedrockBiomeResolver resolver = new BedrockBiomeResolver(this.backend(randomState.seed()), generator.getBiomeSource());
+        final long seed = randomState.seed();
+        final int dimension = dimensionOf(generator);
+        if (dimension == 1) {
+            chunk.fillBiomesFromNoise(new BedrockNetherBiomeResolver(this.netherBackend(seed), generator.getBiomeSource()), randomState.sampler());
+            return CompletableFuture.completedFuture(chunk);
+        }
+        if (dimension == 2) {
+            chunk.fillBiomesFromNoise(new BedrockEndBiomeResolver(this.endBackend(seed), generator.getBiomeSource()), randomState.sampler());
+            return CompletableFuture.completedFuture(chunk);
+        }
+        final BedrockBiomeResolver resolver = new BedrockBiomeResolver(this.backend(seed), generator.getBiomeSource());
         chunk.fillBiomesFromNoise(resolver, randomState.sampler());
         return CompletableFuture.completedFuture(chunk);
     }
@@ -286,6 +425,15 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
         final ChunkPos pos = chunk.getPos();
         final long cx = pos.x();
         final long cz = pos.z();
+        final int dimension = dimensionOf(generator);
+        if (dimension == 1) {
+            writeBlocks(chunk, this.netherBackend(seed).generate(cx, cz).blocks(), NetherBackend.K_HEIGHT);
+            return CompletableFuture.completedFuture(chunk);
+        }
+        if (dimension == 2) {
+            writeBlocks(chunk, this.endBackend(seed).generate(cx, cz).blocks(), EndBackend.K_TERRAIN_HEIGHT);
+            return CompletableFuture.completedFuture(chunk);
+        }
         final BedrockOverworldBackend.Built built = this.backend(seed).build(cx, cz);
         final BedrockProtoChunk proto = built.blocks();
         final long minBlockX = pos.getMinBlockX();
@@ -311,6 +459,33 @@ public final class MCBedrockGenPipeline implements TerrainPipeline {
             }
         }
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /** 🔧 2027-01-02：下界/末地方块写回（布局 (x*16 + z)*height + y，y 从 0 起；空气跳过）。 */
+    private static void writeBlocks(final ChunkAccess chunk, final int[] blocks, final int height) {
+        final ChunkPos pos = chunk.getPos();
+        final long minBlockX = pos.getMinBlockX();
+        final long minBlockZ = pos.getMinBlockZ();
+        final boolean genWrite = !chunk.isGenerationWrite();
+        if (genWrite) {
+            chunk.beginGenerationWrite();
+        }
+        try {
+            for (int y = 0; y < height; y++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        final int b = blocks[(lx * 16 + lz) * height + y];
+                        if (b != 0) {
+                            chunk.setBlockState(BlockPos.of(minBlockX + lx, y, minBlockZ + lz), BedrockBlockStateMapper.stateFor(b), 3);
+                        }
+                    }
+                }
+            }
+        } finally {
+            if (genWrite) {
+                chunk.endGenerationWrite();
+            }
+        }
     }
 
     @Override

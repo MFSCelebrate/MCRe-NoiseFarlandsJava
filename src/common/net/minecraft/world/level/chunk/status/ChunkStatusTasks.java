@@ -142,7 +142,7 @@ public class ChunkStatusTasks {
       );
       WorldGenRegion region = new WorldGenRegion(level, chunks, step, chunk);
       if (!SharedConstants.DEBUG_DISABLE_FEATURES) {
-         TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+         TerrainPipeline pipeline = TerrainPipelineRegistry.active(level.dimension());
          if (pipeline != null && pipeline.takesOverDecorate()) {
             pipeline.applyDecorate(
                (NoiseBasedChunkGenerator)context.generator(),

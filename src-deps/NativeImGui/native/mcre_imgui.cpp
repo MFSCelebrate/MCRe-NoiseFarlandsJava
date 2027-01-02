@@ -118,7 +118,7 @@ namespace {
             }
             out_glyph->AdvanceX = (float)ug.advance_x * scale;
             out_glyph->X0 = 0.0f;
-            out_glyph->Y0 = -g_mc_font_ascent * scale;
+            out_glyph->Y0 = 0.0f;   // 相对文本顶（ImGui glyph 坐标基准）：Ascent(7) + 相对基线 top(-7) = 0（旧写 -7*scale → 文本整体上移 7 行）
             out_glyph->X1 = (float)w;
             out_glyph->Y1 = out_glyph->Y0 + (float)h;
             out_glyph->Visible = true;
@@ -164,7 +164,7 @@ namespace {
         }
         out_glyph->AdvanceX = (float)adv * scale;
         out_glyph->X0 = 0.0f;
-        out_glyph->Y0 = -g_mc_font_ascent * scale;
+        out_glyph->Y0 = 0.0f;   // 相对文本顶（ImGui glyph 坐标基准）：Ascent(7) + 相对基线 top(-7) = 0（旧写 -7*scale → 文本整体上移 7 行）
         out_glyph->X1 = (float)w;
         out_glyph->Y1 = out_glyph->Y0 + (float)h;
         out_glyph->Visible = true;
@@ -508,7 +508,7 @@ void mcre_imgui_use_mc_font(void) {
     g_mc_font_loader.FontBakedSrcLoaderDataSize = 0;
     ImFontConfig cfg;
     cfg.FontLoader = &g_mc_font_loader;
-    cfg.SizePixels = g_mc_font_base_size;
+    cfg.SizePixels = g_mc_font_base_size * 1.5f;   // MC 8px 基准 ×1.5（=12）→ 恢复原先 13px 字体的观感（FontScaleMain 再乘）
     cfg.PixelSnapH = true;
     ImFormatString(cfg.Name, IM_ARRAYSIZE(cfg.Name), "Minecraft Default");
     ImFont* font = io.Fonts->AddFont(&cfg);

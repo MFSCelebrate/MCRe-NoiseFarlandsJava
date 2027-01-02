@@ -74,6 +74,19 @@ public final class TerrainPipelineRegistry {
         return pipeline;
     }
 
+    /**
+     * 🔧 维度分派（2027-01-02）：按 farlandsStyle 取管线后问它 handlesDimension——默认仅主世界；
+     * MCBedrockGenPipeline 三维度全接管（下界/末地 = Perlite legacy 生成器）。不接管 → null 走原版。
+     */
+    @Nullable
+    public static TerrainPipeline active(@Nullable final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        final TerrainPipeline pipeline = active();
+        if (pipeline == null) {
+            return null;
+        }
+        return pipeline.handlesDimension(dimension) ? pipeline : null;
+    }
+
     /** 全部已注册管线（保序 = 注册顺序；vanilla 条目由 UI 自行拼接） */
     public static List<TerrainPipeline> registered() {
         return new ArrayList<>(ORDERED);

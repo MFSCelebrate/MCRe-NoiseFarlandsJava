@@ -29,11 +29,11 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.MinecraftTools.terrain.pipeline.w14inf.DimHash20w14inf;
-import net.MinecraftTools.terrain.pipeline.w14inf.PerlinNoise20w14inf;
-import net.MinecraftTools.terrain.pipeline.w14inf.MultiNoiseBiomeSource20w14inf;
-import net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf;
-import net.MinecraftTools.terrain.pipeline.w14inf.W14infDimensionParams;
+import net.MinecraftTools.terrain.pipeline.w14inf.overworld.DimHash20w14inf;
+import net.MinecraftTools.terrain.pipeline.w14inf.overworld.PerlinNoise20w14inf;
+import net.MinecraftTools.terrain.pipeline.w14inf.overworld.MultiNoiseBiomeSource20w14inf;
+import net.MinecraftTools.terrain.pipeline.w14inf.overworld.TerrainDensity20w14inf;
+import net.MinecraftTools.terrain.pipeline.w14inf.overworld.W14infDimensionParams;
 
 /**
  * 🔧 MCRe 地形管线系统——正式管线：<b>MC20w14infPipeline</b>（Java Edition 20w14infinite 愚人节维度）。
@@ -125,8 +125,8 @@ public final class MC20w14infPipeline implements TerrainPipeline {
         // 5. 地形 DensityFunction 在 fillBiomes 时独立构造（群系源需要 generator.biomeSource() 的 Holder 池）
 
         // 5.5 地形 DensityFunction（1.15 算法单点化——无 biomeSource，depth/scale 用简化值）
-        final net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf density =
-            new net.MinecraftTools.terrain.pipeline.w14inf.TerrainDensity20w14inf(dimensionId, params.seaLevel, params.generatorKind);
+        final net.MinecraftTools.terrain.pipeline.w14inf.overworld.TerrainDensity20w14inf density =
+            new net.MinecraftTools.terrain.pipeline.w14inf.overworld.TerrainDensity20w14inf(dimensionId, params.seaLevel, params.generatorKind);
 
         // 6. 自定义 NoiseRouter（finalDensity = 20w14inf 地形，其余字段照抄 vanilla）
         final NoiseRouter v = vanilla.router();

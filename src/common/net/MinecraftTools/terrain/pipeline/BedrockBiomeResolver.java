@@ -4,15 +4,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import net.MinecraftTools.terrain.pipeline.bedrockgen.ChunkKey;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.ChunkKey;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeTable;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockBiomeVolume;
-import net.MinecraftTools.terrain.pipeline.bedrockgen.terrain.BedrockOverworldBackend;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeTable;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockBiomeVolume;
+import net.MinecraftTools.terrain.pipeline.bedrockgen.overworld.terrain.BedrockOverworldBackend;
 
 /**
  * 🔧 阶段 5：fillBiomes 接管的 BiomeResolver——按 quart 坐标查 Perlite 的 BiomeVolume

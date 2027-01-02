@@ -31,6 +31,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.NoiseColumn;
@@ -70,6 +71,31 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       super(biomeSource);
       this.settings = settings;
       this.globalFluidPicker = Suppliers.memoize(() -> createFluidPicker(settings.value()));
+   }
+
+   /**
+    * 🔧 维度分派（2027-01-02）：按 NoiseGeneratorSettings 的 key 推维度（默认世界 settings 与维度同名：
+    * minecraft:nether → 下界、minecraft:end → 末地、minecraft:overworld → 主世界；其余/未知 → null）。
+    * 下界/末地目前没有接管需求 → activePipeline() 返回 null 走原版主线。
+    */
+   private @Nullable ResourceKey<Level> dimensionKeyForPipeline() {
+      return this.settings.unwrapKey().map(key -> {
+         final Identifier id = key.identifier();
+         if ("minecraft".equals(id.getNamespace())) {
+            return switch (id.getPath()) {
+               case "overworld" -> Level.OVERWORLD;
+               case "nether" -> Level.NETHER;
+               case "end" -> Level.END;
+               default -> null;
+            };
+         }
+         return null;
+      }).orElse(null);
+   }
+
+   /** 当前维度生效的地形管线（null = 原版主线；下界/末地恒 null）。 */
+   private TerrainPipeline activePipeline() {
+      return TerrainPipelineRegistry.active(this.dimensionKeyForPipeline());
    }
 
    private static Aquifer.FluidPicker createFluidPicker(final NoiseGeneratorSettings settings) {
@@ -120,7 +146,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
    public CompletableFuture<ChunkAccess> createBiomes(
       final RandomState randomState, final Blender blender, final StructureManager structureManager, final ChunkAccess protoChunk
    ) {
-      TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+      TerrainPipeline pipeline = this.activePipeline();
       return pipeline != null
          ? pipeline.fillBiomes(this, randomState, blender, structureManager, protoChunk)
          : this.createBiomesVanilla(randomState, blender, structureManager, protoChunk);
@@ -141,7 +167,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
    private NoiseChunk createNoiseChunk(final ChunkAccess chunk, final StructureManager structureManager, final Blender blender, final RandomState randomState) {
       RandomState effective = randomState;
-      TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+      TerrainPipeline pipeline = this.activePipeline();
       if (pipeline != null) {
          RandomState patched = pipeline.patchRandomState(this.settings.value(), randomState);
          if (patched != null) {
@@ -340,7 +366,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
    @Override
    public void buildSurface(final WorldGenRegion region, final StructureManager structureManager, final RandomState randomState, final ChunkAccess protoChunk) {
-      TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+      TerrainPipeline pipeline = this.activePipeline();
       if (pipeline != null && pipeline.takesOverSurface()) {
          pipeline.buildSurface(this, region, structureManager, randomState, protoChunk);
       } else {
@@ -394,7 +420,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
       final StructureManager structureManager,
       final ChunkAccess chunk
    ) {
-      TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+      TerrainPipeline pipeline = this.activePipeline();
       if (pipeline != null && pipeline.takesOverCarvers()) {
          pipeline.applyCarvers(this, region, seed, randomState, biomeManager, structureManager, chunk);
       } else {
@@ -456,7 +482,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
    public CompletableFuture<ChunkAccess> fillFromNoise(
       final Blender blender, final RandomState randomState, final StructureManager structureManager, final ChunkAccess centerChunk, final boolean lockSections
    ) {
-      TerrainPipeline pipeline = TerrainPipelineRegistry.active();
+      TerrainPipeline pipeline = this.activePipeline();
       return pipeline != null
          ? pipeline.fillNoise(this, blender, randomState, structureManager, centerChunk)
          : this.fillFromNoiseVanilla(blender, randomState, structureManager, centerChunk, lockSections);
